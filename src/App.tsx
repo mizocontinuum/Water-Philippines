@@ -15,6 +15,8 @@ import {
   CompletePackageSection,
   type PackageFilterMode,
 } from './components/CompletePackageSection';
+import { CashFormPage } from './components/CashFormPage';
+import { CreditApplicationPage } from './components/CreditApplicationPage';
 import { FeaturedEventsSection } from './components/FeaturedEventsSection';
 import { LifetimeFeaturesSection } from './components/LifetimeFeaturesSection';
 import { Navbar } from './components/Navbar';
@@ -66,8 +68,9 @@ export default function App() {
   const [accountInputName, setAccountInputName] = useState('');
   const [accountInputEmail, setAccountInputEmail] = useState('');
   const [accountError, setAccountError] = useState('');
-  const [activePage, setActivePage] = useState<'home' | 'shop'>('home');
+  const [activePage, setActivePage] = useState<'home' | 'shop' | 'credit' | 'cash'>('home');
   const [shopCategory, setShopCategory] = useState<ShopCategory>('All Products');
+  const [creditPreselectProductId, setCreditPreselectProductId] = useState<string | null>(null);
   const [headerModalMode, setHeaderModalMode] = useState<Odoo20ModalMode>(null);
   const [packageFocusTick, setPackageFocusTick] = useState(0);
   const [packageFilterRequest, setPackageFilterRequest] =
@@ -217,6 +220,17 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const navigateToCredit = (productId?: string) => {
+    setCreditPreselectProductId(productId ?? null);
+    setActivePage('credit');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToCash = () => {
+    setActivePage('cash');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navigateToHomeSection = (sectionId: string) => {
     if (activePage !== 'home') {
       setActivePage('home');
@@ -258,22 +272,35 @@ export default function App() {
         activePage={activePage}
         onNavigateHomeSection={navigateToHomeSection}
         onNavigateShop={navigateToShop}
+        onNavigateCredit={() => navigateToCredit()}
+        onNavigateCash={navigateToCash}
       />
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
-        {activePage === 'shop' ? (
+        {activePage === 'credit' ? (
+          <CreditApplicationPage
+            initialProductId={creditPreselectProductId}
+            onBackHome={() => navigateToHomeSection('top')}
+            onBrowseShop={navigateToShop}
+          />
+        ) : activePage === 'cash' ? (
+          <CashFormPage
+            onBackHome={() => navigateToHomeSection('top')}
+            onBrowseShop={navigateToShop}
+          />
+        ) : activePage === 'shop' ? (
           <ShopPage
             selectedCategory={shopCategory}
             onSelectCategory={setShopCategory}
             onAddToCart={handleAddToCart}
             onBackHome={() => navigateToHomeSection('top')}
-            onApplyInstallment={() => setHeaderModalMode('credit')}
+            onApplyInstallment={() => navigateToCredit()}
           />
         ) : (
           <>
             <OverviewHeroSection
               isDark={isDark}
-              onApplyInstallment={() => setHeaderModalMode('credit')}
+              onApplyInstallment={() => navigateToCredit()}
               onExploreModels={() => {
                 setActiveModelIdx(0);
                 smoothScrollToSection('hero-3d-showcase-section');
@@ -288,7 +315,7 @@ export default function App() {
               isDark={isDark}
               focusTrigger={packageFocusTick}
               requestedFilter={packageFilterRequest}
-              onApplyInstallment={() => setHeaderModalMode('credit')}
+              onApplyInstallment={() => navigateToCredit()}
               onShopReplacementFilters={() =>
                 navigateToShop('Replacement Filters')
               }

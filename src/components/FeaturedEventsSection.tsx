@@ -57,11 +57,13 @@ export function FeaturedEventsSection({
   const [stageSpread, setStageSpread] = useState(205);
   const [isStageDragging, setIsStageDragging] = useState(false);
   const [stageDragX, setStageDragX] = useState(0);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
 
   const stage3DRef = useRef<HTMLDivElement | null>(null);
   const dragStartX = useRef<number | null>(null);
   const didStageDragRef = useRef<boolean>(false);
+  const tiltRafRef = useRef<number | null>(null);
   const wheelAccumRef = useRef<number>(0);
   const lastWheelStepAtRef = useRef<number>(0);
   const wheelResetTimerRef = useRef<number | null>(null);
@@ -148,6 +150,7 @@ export function FeaturedEventsSection({
   useEffect(() => {
     return () => {
       if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
+      if (tiltRafRef.current !== null) cancelAnimationFrame(tiltRafRef.current);
     };
   }, []);
 
@@ -214,7 +217,7 @@ export function FeaturedEventsSection({
     const handleMove = (e: PointerEvent) => {
       if (dragStartX.current === null) return;
       const rawDelta = e.clientX - dragStartX.current;
-      if (Math.abs(rawDelta) > 6) didStageDragRef.current = true;
+      if (Math.abs(rawDelta) > 14) didStageDragRef.current = true;
       if (!prefersReducedMotion) {
         setStageDragX(Math.max(-105, Math.min(105, rawDelta * 0.48)));
       }
@@ -228,6 +231,9 @@ export function FeaturedEventsSection({
       }
       setStageDragX(0);
       setIsStageDragging(false);
+      window.requestAnimationFrame(() => {
+        didStageDragRef.current = false;
+      });
     };
     window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', handleUp);
@@ -251,14 +257,23 @@ export function FeaturedEventsSection({
           const rect = e.currentTarget.getBoundingClientRect();
           const nx = (e.clientX - rect.left) / rect.width - 0.5;
           const ny = (e.clientY - rect.top) / rect.height - 0.5;
-          setTilt({
-            rx: -ny * 9,
-            ry: nx * 15,
-            px: nx * 24,
-            py: ny * 16,
+          if (tiltRafRef.current !== null) cancelAnimationFrame(tiltRafRef.current);
+          tiltRafRef.current = window.requestAnimationFrame(() => {
+            setTilt({
+              rx: -ny * 9,
+              ry: nx * 15,
+              px: nx * 24,
+              py: ny * 16,
+            });
           });
         }}
-        onPointerLeave={() => setTilt({ rx: 0, ry: 0, px: 0, py: 0 })}
+        onPointerLeave={() => {
+          if (tiltRafRef.current !== null) {
+            cancelAnimationFrame(tiltRafRef.current);
+            tiltRafRef.current = null;
+          }
+          setTilt({ rx: 0, ry: 0, px: 0, py: 0 });
+        }}
       >
         {/* Architectural Grid + Dynamic Color-Keyed Studio Aura */}
         <div
@@ -493,11 +508,15 @@ export function FeaturedEventsSection({
                   }
                 }}
                 onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
+                onMouseLeave={() => {
+                  setIsPaused(false);
+                  setHoveredIdx(null);
+                }}
                 onFocus={() => setIsPaused(true)}
                 onBlur={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
                     setIsPaused(false);
+                    setHoveredIdx(null);
                   }
                 }}
                 className={`relative flex h-[360px] w-full touch-pan-y select-none items-center justify-center rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-[#0B4DA2]/40 dark:focus-visible:ring-sky-400/50 sm:h-[450px] lg:h-[520px] ${
@@ -602,7 +621,7 @@ export function FeaturedEventsSection({
                 />
               </motion.div>
 
-              {/* 5-Model Depth-Stepped 3D Coverflow Amphitheater */}
+              {/* 8-Model Depth-Stepped 3D Coverflow Amphitheater */}
               <div
                 className="relative flex h-full w-full items-center justify-center"
                 style={{ transformStyle: 'preserve-3d' }}
@@ -612,26 +631,39 @@ export function FeaturedEventsSection({
                   const abs = Math.abs(diff);
                   const isActive = diff === 0;
                   const isNeighbor = abs === 1;
+                  const isHovered = hoveredIdx === idx;
 
                   const xOffset =
                     diff === 0
                       ? 0
                       : isNeighbor
                         ? diff * stageSpread
-                        : diff * stageSpread * 1.45;
+                        : Math.sign(diff) * stageSpread * 1.45;
 
                   const targetScale = isActive
-                    ? 1.04
+                    ? isHovered && !prefersReducedMotion
+                      ? 1.04
+                      : 1.02
                     : isNeighbor
-                      ? 0.64
-                      : 0.44;
+                      ? isHovered && !prefersReducedMotion
+                        ? 0.72
+                        : 0.66
+                      : 0.48;
                   const targetOpacity = isActive
                     ? 1
                     : isNeighbor
-                      ? 0.68
+                      ? isHovered
+                        ? 0.96
+                        : 0.72
                       : 0;
-                  const targetZ = isActive ? 72 : isNeighbor ? -110 : -240;
-                  const targetY = isActive ? -6 : isNeighbor ? 12 : 24;
+                  const targetZ = isActive ? 36 : isNeighbor ? -90 : -180;
+                  const targetY = isActive
+                    ? -4
+                    : isNeighbor
+                      ? isHovered && !prefersReducedMotion
+                        ? 4
+                        : 12
+                      : 22;
 
                   return (
                     <motion.div
@@ -643,15 +675,16 @@ export function FeaturedEventsSection({
                         y: targetY,
                         z: targetZ,
                         scale: targetScale,
-                        opacity: targetOpacity,
                         rotateY: prefersReducedMotion
                           ? 0
-                          : (isActive ? tilt.ry * 1.2 : diff * -24) +
+                          : (isActive
+                              ? tilt.ry * 1.15
+                              : diff * (isHovered ? -16 : -22)) +
                             stageDragX * 0.11,
                         rotateX: prefersReducedMotion
                           ? 0
                           : isActive
-                            ? tilt.rx * 1.1
+                            ? tilt.rx * 1.05
                             : 0,
                       }}
                       transition={
@@ -671,6 +704,12 @@ export function FeaturedEventsSection({
                                 mass: 0.85,
                               }
                       }
+                      onMouseEnter={() => {
+                        if (isActive || isNeighbor) setHoveredIdx(idx);
+                      }}
+                      onMouseLeave={() => {
+                        setHoveredIdx((prev) => (prev === idx ? null : prev));
+                      }}
                       onClick={() => {
                         if (didStageDragRef.current) return;
                         if (!isActive) selectModel(idx);
@@ -680,131 +719,164 @@ export function FeaturedEventsSection({
                         transformStyle: 'preserve-3d',
                         pointerEvents: isActive || isNeighbor ? 'auto' : 'none',
                       }}
-                      className={`group/unit absolute flex flex-col items-center justify-center ${
+                      className={`group/unit absolute flex flex-col items-center justify-end ${
                         isActive
                           ? 'cursor-grab active:cursor-grabbing'
-                          : 'cursor-pointer hover:opacity-95'
+                          : 'cursor-pointer'
                       }`}
                     >
-                      {/* Levitating Volumetric Cutout Frame */}
+                      {/* Levitating Volumetric Cutout Frame (Floor-Anchored Baseline for All Shapes) */}
                       <motion.div
-                        animate={
-                          isActive && !prefersReducedMotion
-                            ? { y: [0, -9, 0] }
-                            : { y: 0 }
-                        }
-                        transition={
-                          isActive && !prefersReducedMotion
-                            ? {
-                                repeat: Infinity,
-                                duration: 4.8,
-                                ease: 'easeInOut',
-                              }
-                            : { duration: 0.25 }
-                        }
+                        animate={{
+                          y: isActive && !prefersReducedMotion ? [0, -8, 0] : 0,
+                          opacity: targetOpacity,
+                        }}
+                        transition={{
+                          y:
+                            isActive && !prefersReducedMotion
+                              ? {
+                                  repeat: Infinity,
+                                  duration: 4.8,
+                                  ease: 'easeInOut',
+                                }
+                              : { duration: 0.25 },
+                          opacity: { duration: 0.28, ease: 'easeOut' },
+                        }}
                         style={{ transformStyle: 'preserve-3d' }}
-                        className="relative mt-10 flex h-[220px] items-center justify-center sm:mt-14 sm:h-[300px] lg:mt-16 lg:h-[350px]"
+                        className="relative mt-14 flex h-[210px] items-end justify-center pb-1 sm:mt-16 sm:h-[265px] lg:mt-20 lg:h-[310px]"
                       >
-                        {isActive && (
-                          <>
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-x-2 inset-y-4 -z-10 rounded-full blur-2xl transition-transform duration-300"
-                              style={{
-                                transform: `translate3d(${tilt.px * 0.42}px, ${tilt.py * 0.3}px, -46px)`,
-                                background: `radial-gradient(ellipse at 50% 45%, rgba(56,189,248,0.34) 0%, ${slide.auraSoft} 54%, transparent 76%)`,
-                              }}
-                            />
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute -inset-x-6 top-6 bottom-10 -z-20 rounded-full opacity-75 blur-3xl transition-transform duration-300"
-                              style={{
-                                transform: `translate3d(${-tilt.px * 0.35}px, ${-tilt.py * 0.2}px, -78px)`,
-                                background: `radial-gradient(circle at 50% 45%, ${slide.auraEdge} 0%, transparent 74%)`,
-                              }}
-                            />
-                          </>
-                        )}
-
                         <div
-                          className={`relative ${
-                            slide.framed
-                              ? 'flex h-[200px] items-center justify-center overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_64px_-22px_rgba(11,77,162,0.34)] dark:border-white/15 dark:bg-white/95 sm:h-[250px] lg:h-[290px]'
-                              : 'h-full'
-                          }`}
+                          className="relative flex h-full w-auto max-w-[220px] items-end justify-center sm:max-w-[280px] lg:max-w-[320px]"
                           style={{
+                            transformStyle: 'preserve-3d',
                             transform: isActive
-                              ? 'translateZ(24px)'
+                              ? 'translateZ(20px)'
                               : 'translateZ(0px)',
                           }}
                         >
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-2 top-4 -z-10 rounded-full blur-2xl transition-opacity duration-300"
+                            style={{
+                              opacity: isActive ? 0.8 : 0,
+                              transform: `translate3d(${tilt.px * 0.3}px, ${tilt.py * 0.2}px, -24px)`,
+                              background: isDark
+                                ? `radial-gradient(ellipse at 50% 52%, ${slide.auraSoft} 0%, ${slide.auraEdge} 52%, transparent 76%)`
+                                : `radial-gradient(ellipse at 50% 52%, rgba(255,255,255,0.92) 0%, ${slide.auraSoft} 54%, transparent 76%)`,
+                            }}
+                          />
                           <img
                             src={slide.image}
                             alt={slide.title}
                             draggable={false}
                             referrerPolicy="no-referrer"
-                            className={
-                              slide.framed
-                                ? 'h-full w-auto select-none rounded-2xl object-contain'
-                                : 'h-full w-auto select-none object-contain transition-[filter] duration-500'
-                            }
-                            style={
-                              slide.framed
-                                ? undefined
-                                : {
-                                    filter: isActive
-                                      ? isDark
-                                        ? `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 34px rgba(0, 0, 0, 0.72)) drop-shadow(0 6px 20px ${slide.auraSoft}) brightness(0.98) contrast(1.04) saturate(1.04)`
-                                        : `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 28px rgba(15, 35, 85, 0.22)) drop-shadow(0 8px 18px ${slide.auraSoft}) contrast(1.04) saturate(1.05)`
-                                      : isDark
-                                        ? 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.55)) brightness(0.94) contrast(0.98)'
-                                        : 'drop-shadow(0 14px 20px rgba(15, 35, 85, 0.14)) contrast(0.97)',
-                                  }
-                            }
+                            className="max-h-full max-w-full w-auto select-none object-contain"
+                            style={{
+                              transformOrigin: 'bottom center',
+                              transform: `${isActive ? 'translateZ(12px)' : 'translateZ(0px)'}${
+                                slide.stageScale ? ` scale(${slide.stageScale})` : ''
+                              }`,
+                              filter: isActive
+                                ? isDark
+                                  ? `drop-shadow(${Math.round(-tilt.px * 0.32)}px ${Math.round(24 - tilt.py * 0.2)}px 28px rgba(0, 0, 0, 0.76)) drop-shadow(0 8px 22px ${slide.auraSoft}) brightness(1.01) contrast(1.04) saturate(1.05)`
+                                  : `drop-shadow(${Math.round(-tilt.px * 0.32)}px ${Math.round(22 - tilt.py * 0.2)}px 24px rgba(15, 35, 85, 0.24)) drop-shadow(0 10px 18px ${slide.auraSoft}) contrast(1.04) saturate(1.05)`
+                                : isDark
+                                  ? 'drop-shadow(0 14px 20px rgba(0, 0, 0, 0.56)) brightness(0.94) contrast(0.98)'
+                                  : 'drop-shadow(0 12px 18px rgba(15, 35, 85, 0.14)) contrast(0.98)',
+                            }}
                           />
                         </div>
                       </motion.div>
 
-                      {/* Calibrated Studio Contact Floor Shadow & Subtle 3D Pedestal Ring */}
-                      <div
+                      {/* Calibrated Volumetric 3D Studio Pedestal Disc & Contact Floor Shadow */}
+                      <motion.div
                         aria-hidden="true"
-                        className="pointer-events-none relative mt-2 flex flex-col items-center justify-center"
+                        animate={{ opacity: targetOpacity }}
+                        transition={{ duration: 0.28, ease: 'easeOut' }}
+                        className="pointer-events-none relative mt-1 flex flex-col items-center justify-center"
+                        style={{ transformStyle: 'preserve-3d' }}
                       >
-                        {isActive && (
-                          <div
-                            className="absolute -top-1.5 h-8 w-52 rounded-[100%] border sm:w-64"
+                        <div
+                          className="absolute -top-2 h-8 w-52 rounded-[100%] border transition-opacity duration-300 sm:w-68"
+                          style={{
+                            opacity: isActive ? 1 : 0.35,
+                            transform: isActive
+                              ? `translate3d(${-tilt.px * 0.2}px, 0px, -16px)`
+                              : 'translate3d(0px, 0px, -16px)',
+                            borderColor: isDark
+                              ? `${slide.accentHex}55`
+                              : 'rgba(255, 255, 255, 0.92)',
+                            background: isDark
+                              ? `radial-gradient(ellipse at 50% 45%, ${slide.auraSoft} 0%, ${slide.auraEdge} 58%, transparent 88%)`
+                              : `radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.78) 0%, ${slide.auraSoft} 60%, transparent 88%)`,
+                            boxShadow: isActive
+                              ? isDark
+                                ? `0 12px 30px -10px ${slide.auraSoft}`
+                                : `0 10px 24px -10px ${slide.auraSoft}`
+                              : 'none',
+                          }}
+                        />
+                        {isActive && !prefersReducedMotion && (
+                          <motion.div
+                            animate={{
+                              scale: [0.96, 1.07, 0.96],
+                              opacity: [0.4, 0.14, 0.4],
+                            }}
+                            transition={{
+                              repeat: Infinity,
+                              duration: 4.8,
+                              ease: 'easeInOut',
+                            }}
+                            className="absolute -top-1.5 h-7 w-56 rounded-[100%] border sm:w-72"
                             style={{
-                              transform: `translateX(${-tilt.px * 0.18}px)`,
                               borderColor: isDark
-                                ? 'rgba(56, 189, 248, 0.24)'
-                                : 'rgba(11, 77, 162, 0.16)',
-                              background: isDark
-                                ? 'radial-gradient(ellipse at 50% 45%, rgba(56,189,248,0.14) 0%, rgba(11,77,162,0.06) 60%, transparent 88%)'
-                                : 'radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.65) 0%, rgba(56,189,248,0.12) 60%, transparent 88%)',
+                                ? `${slide.secondaryHex}44`
+                                : `${slide.accentHex}33`,
                             }}
                           />
                         )}
-                        <div
-                          className="h-5 w-44 rounded-[100%] blur-md sm:w-56"
+                        <motion.div
+                          animate={
+                            isActive && !prefersReducedMotion
+                              ? {
+                                  scaleX: [1, 0.9, 1],
+                                  opacity: [0.88, 0.58, 0.88],
+                                }
+                              : { scaleX: 1, opacity: 0.65 }
+                          }
+                          transition={
+                            isActive && !prefersReducedMotion
+                              ? {
+                                  repeat: Infinity,
+                                  duration: 4.8,
+                                  ease: 'easeInOut',
+                                }
+                              : { duration: 0.25 }
+                          }
+                          className="h-4 w-44 rounded-[100%] blur-md sm:w-56"
                           style={{
                             transform: isActive
-                              ? `translateX(${-tilt.px * 0.2}px)`
+                              ? `translateX(${-tilt.px * 0.24}px)`
                               : undefined,
                             background: isActive
                               ? isDark
-                                ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.82) 0%, rgba(56,189,248,0.18) 48%, transparent 75%)'
-                                : 'radial-gradient(ellipse at center, rgba(15,35,85,0.22) 0%, rgba(14,165,233,0.12) 48%, transparent 75%)'
+                                ? `radial-gradient(ellipse at center, rgba(0,0,0,0.84) 0%, ${slide.auraSoft} 50%, transparent 76%)`
+                                : `radial-gradient(ellipse at center, rgba(15,35,85,0.26) 0%, ${slide.auraSoft} 52%, transparent 76%)`
                               : isDark
                                 ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.45) 0%, transparent 70%)'
                                 : 'radial-gradient(ellipse at center, rgba(15,35,85,0.14) 0%, transparent 70%)',
                           }}
                         />
-                        {isNeighbor && (
-                          <span className="mt-2 text-[11px] font-semibold tracking-wide text-slate-500 transition-colors group-hover/unit:text-[#0B4DA2] dark:text-slate-400 dark:group-hover/unit:text-sky-300">
-                            {slide.shortRail}
-                          </span>
-                        )}
-                      </div>
+                        <span
+                          className={`mt-2 text-[11px] font-semibold tracking-wide transition-opacity duration-200 ${
+                            isNeighbor
+                              ? 'text-slate-600 group-hover/unit:text-[#0B4DA2] dark:text-slate-300 dark:group-hover/unit:text-sky-300 opacity-100'
+                              : 'opacity-0 pointer-events-none select-none'
+                          }`}
+                        >
+                          {slide.shortRail}
+                        </span>
+                      </motion.div>
                     </motion.div>
                   );
                 })}
@@ -814,7 +886,7 @@ export function FeaturedEventsSection({
           </div>
 
           {/* Bottom Model Dock & Quick Action Rail */}
-          <div className="relative z-30 flex flex-col items-center justify-between gap-3.5 border-t border-slate-200/85 pt-4 dark:border-white/10 lg:flex-row lg:gap-4">
+          <div className="relative z-30 flex flex-col items-center justify-between gap-3.5 border-t border-slate-200/85 pt-4 dark:border-white/10 xl:flex-row xl:gap-4">
             {/* Prev / Animated Model Rail / Next */}
             <div className="flex max-w-full items-center justify-center gap-2 sm:gap-2.5">
               <button
@@ -842,7 +914,7 @@ export function FeaturedEventsSection({
 
               {/* Tablet & Desktop Direct Model Switcher Dock */}
               <div
-                className="hidden max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/90 p-1 shadow-2xs backdrop-blur-md dark:border-white/12 dark:bg-white/[0.04] md:flex"
+                className="no-scrollbar hidden max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/90 p-1 shadow-2xs backdrop-blur-md dark:border-white/12 dark:bg-white/[0.04] md:flex"
                 role="tablist"
                 aria-label="Waters model switcher"
               >
@@ -855,7 +927,7 @@ export function FeaturedEventsSection({
                       role="tab"
                       aria-selected={isCurrent}
                       onClick={() => selectModel(idx)}
-                      className={`relative whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                      className={`relative whitespace-nowrap shrink-0 rounded-lg px-2 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer xl:px-2.5 ${
                         isCurrent
                           ? 'text-white dark:text-slate-950'
                           : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
@@ -1067,25 +1139,34 @@ export function FeaturedEventsSection({
               </div>
 
               <div
-                className={`relative z-10 flex items-center justify-center transition-transform duration-150 ease-out ${
-                  activeSlide.framed
-                    ? 'w-64 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 p-2 shadow-xl sm:w-80 md:w-88'
-                    : 'h-52 w-52 sm:h-68 sm:w-68 md:h-76 md:w-76'
-                }`}
+                className="relative z-10 flex h-56 w-64 items-center justify-center transition-transform duration-150 ease-out sm:h-72 sm:w-80 md:h-80 md:w-96"
                 style={{
+                  transformStyle: 'preserve-3d',
                   transform: `perspective(1000px) rotateX(${inspectTilt.rx}deg) rotateY(${inspectTilt.ry}deg) scale(${inspectZoom})`,
                 }}
               >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-5 left-1/2 h-8 w-48 -translate-x-1/2 rounded-[100%] blur-md sm:w-60"
+                  style={{
+                    transform: 'translateZ(-24px)',
+                    background: isDark
+                      ? `radial-gradient(ellipse at center, rgba(0,0,0,0.82) 0%, ${activeSlide.auraSoft} 55%, transparent 78%)`
+                      : `radial-gradient(ellipse at center, rgba(15,35,85,0.24) 0%, ${activeSlide.auraSoft} 55%, transparent 78%)`,
+                  }}
+                />
                 <img
                   src={activeSlide.image}
                   alt={activeSlide.title}
                   draggable={false}
                   referrerPolicy="no-referrer"
-                  className={
-                    activeSlide.framed
-                      ? 'h-auto w-full rounded-2xl object-contain'
-                      : 'cf-product-img h-full w-auto object-contain'
-                  }
+                  className="max-h-full max-w-full w-auto object-contain"
+                  style={{
+                    transform: 'translateZ(18px)',
+                    filter: isDark
+                      ? `drop-shadow(${Math.round(-inspectTilt.ry * 0.6)}px ${Math.round(24 + inspectTilt.rx * 0.4)}px 30px rgba(0, 0, 0, 0.72)) drop-shadow(0 6px 22px ${activeSlide.auraSoft}) contrast(1.04) saturate(1.05)`
+                      : `drop-shadow(${Math.round(-inspectTilt.ry * 0.6)}px ${Math.round(24 + inspectTilt.rx * 0.4)}px 26px rgba(15, 35, 85, 0.24)) drop-shadow(0 8px 18px ${activeSlide.auraSoft}) contrast(1.04) saturate(1.06)`,
+                  }}
                 />
 
                 {activeSlide.hotspots.map((hs) => {

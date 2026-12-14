@@ -36,12 +36,14 @@ interface NavbarProps {
   onToggleTheme: () => void;
   modalMode?: Odoo20ModalMode;
   onModalModeChange?: (mode: Odoo20ModalMode) => void;
-  activePage?: 'home' | 'shop';
+  activePage?: 'home' | 'shop' | 'credit' | 'cash';
   onNavigateHomeSection?: (sectionId: string) => void;
   onNavigateShop?: (category?: ShopCategory) => void;
+  onNavigateCredit?: () => void;
+  onNavigateCash?: () => void;
 }
 
-type DropdownKey = 'products' | 'company' | null;
+type DropdownKey = 'products' | 'application' | 'company' | null;
 
 export function Navbar({
   onOpenAccount,
@@ -57,6 +59,8 @@ export function Navbar({
   activePage = 'home',
   onNavigateHomeSection,
   onNavigateShop,
+  onNavigateCredit,
+  onNavigateCash,
 }: NavbarProps) {
   const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -148,6 +152,26 @@ export function Navbar({
       onNavigateShop(category);
     } else {
       smoothScrollToSection('hero-3d-showcase-section');
+    }
+  };
+
+  const openCredit = () => {
+    clearHoverTimer();
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+    if (onNavigateCredit) {
+      onNavigateCredit();
+    } else {
+      setModalMode('credit');
+    }
+  };
+
+  const openCashForm = () => {
+    clearHoverTimer();
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+    if (onNavigateCash) {
+      onNavigateCash();
     }
   };
 
@@ -251,17 +275,64 @@ export function Navbar({
                 : 'Shop'}
             </a>
 
-            <button
-              type="button"
-              onMouseEnter={closeProductsImmediately}
-              onClick={() => {
-                setOpenDropdown(null);
-                setModalMode('credit');
-              }}
-              className="relative py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] text-slate-600 transition-colors duration-150 hover:text-[#0B4DA2] cursor-pointer after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-[#0B4DA2] after:transition-transform after:duration-200 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white dark:after:bg-sky-400"
-            >
-              Credit Application
-            </button>
+            {/* Online Application Forms Dropdown */}
+            <div className="relative" onMouseEnter={closeProductsImmediately}>
+              <button
+                type="button"
+                aria-expanded={openDropdown === 'application'}
+                aria-haspopup="true"
+                onClick={() =>
+                  setOpenDropdown((prev) =>
+                    prev === 'application' ? null : 'application'
+                  )
+                }
+                className={`relative inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-[#0B4DA2] after:transition-transform after:duration-200 dark:after:bg-sky-400 ${
+                  openDropdown === 'application' ||
+                  activePage === 'credit' ||
+                  activePage === 'cash'
+                    ? 'text-[#0B4DA2] after:scale-x-100 dark:text-white'
+                    : 'text-slate-600 hover:text-[#0B4DA2] after:scale-x-0 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                <span>Credit Application</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                    openDropdown === 'application'
+                      ? 'rotate-180 text-[#0B4DA2] dark:text-sky-400'
+                      : 'text-slate-400'
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'application' && (
+                <div className="absolute left-0 top-full z-50 mt-3.5 w-60 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_56px_-18px_rgba(15,35,85,0.18)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#0D121B]/95 dark:shadow-[0_28px_64px_-16px_rgba(0,0,0,0.85)]">
+                  <button
+                    type="button"
+                    onClick={openCredit}
+                    aria-current={activePage === 'credit' ? 'page' : undefined}
+                    className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
+                      activePage === 'credit'
+                        ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
+                        : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                    }`}
+                  >
+                    Credit Application
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openCashForm}
+                    aria-current={activePage === 'cash' ? 'page' : undefined}
+                    className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
+                      activePage === 'cash'
+                        ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
+                        : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                    }`}
+                  >
+                    Cash Form Online
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* Company Dropdown */}
             <div className="relative" onMouseEnter={closeProductsImmediately}>
@@ -482,13 +553,25 @@ export function Navbar({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setModalMode('credit');
-                }}
-                className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                onClick={openCredit}
+                className={`min-h-[44px] rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer ${
+                  activePage === 'credit'
+                    ? 'font-semibold text-[#0B4DA2] dark:text-sky-300'
+                    : 'font-medium text-slate-800 dark:text-slate-200'
+                }`}
               >
                 Credit Application
+              </button>
+              <button
+                type="button"
+                onClick={openCashForm}
+                className={`min-h-[44px] rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer ${
+                  activePage === 'cash'
+                    ? 'font-semibold text-[#0B4DA2] dark:text-sky-300'
+                    : 'font-medium text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                Cash Form Online
               </button>
               <button
                 type="button"
