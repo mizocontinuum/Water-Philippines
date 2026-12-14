@@ -1,0 +1,547 @@
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowRight, Check, ChevronRight, CreditCard } from 'lucide-react';
+import bmp1000Img from '../assets/images/waters_bmp_1000_cutout.png';
+
+interface SystemStage {
+  id: string;
+  index: string;
+  title: string;
+  summary: string;
+  metric: string;
+  pinTop: string;
+  pinLeft: string;
+  glowTop: string;
+}
+
+const SYSTEM_STAGES: SystemStage[] = [
+  {
+    id: 'filtration',
+    index: '01',
+    title: 'Multi-Stage Filtration',
+    summary:
+      'Micro-ceramic dome and activated carbon stages purify tap water cleanly with zero electricity.',
+    metric: 'Non-electric gravity',
+    pinTop: '19%',
+    pinLeft: '79%',
+    glowTop: '22%',
+  },
+  {
+    id: 'mineral',
+    index: '02',
+    title: 'Natural Mineral Enrichment',
+    summary:
+      'Natural bio-mineral stones replenish calcium, magnesium, and crisp freshness inside the tank.',
+    metric: 'Natural mineral stones',
+    pinTop: '50%',
+    pinLeft: '17%',
+    glowTop: '51%',
+  },
+  {
+    id: 'alkaline',
+    index: '03',
+    title: 'Alkaline Water Balance',
+    summary:
+      'Alkaline conditioning balances daily drinking water to ~pH 7.5–8.5 through the chrome faucet.',
+    metric: 'pH 7.5–8.5 balanced',
+    pinTop: '68%',
+    pinLeft: '75%',
+    glowTop: '69%',
+  },
+];
+
+const CORE_BENEFITS = [
+  'No Electricity Required',
+  'Complete Filtration System',
+  'Essential Components Included',
+  'Parts & Filters Available',
+];
+
+interface OverviewHeroSectionProps {
+  onApplyInstallment: () => void;
+  onExploreModels: () => void;
+}
+
+function StageWaterDrop({ idSuffix }: { idSuffix: string }) {
+  return (
+    <svg
+      viewBox="0 0 100 116"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-full w-full overflow-visible"
+    >
+      <defs>
+        <radialGradient
+          id={`s1-drop-${idSuffix}`}
+          cx="35%"
+          cy="32%"
+          r="68%"
+          fx="30%"
+          fy="24%"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="32%" stopColor="#E0F2FE" stopOpacity="0.82" />
+          <stop offset="68%" stopColor="#38BDF8" stopOpacity="0.58" />
+          <stop offset="100%" stopColor="#0B4DA2" stopOpacity="0.9" />
+        </radialGradient>
+      </defs>
+      <path
+        d="M50 5C50 5 87 49 87 74C87 95.5 70.4 111 50 111C29.6 111 13 95.5 13 74C13 49 50 5 50 5Z"
+        fill={`url(#s1-drop-${idSuffix})`}
+        stroke="rgba(255,255,255,0.85)"
+        strokeWidth="2"
+      />
+      <path
+        d="M36 42C29 53 25 65 26.5 76C27.2 81.2 31.4 81.8 32.8 76.8C34.8 69.2 36.8 55.6 41.2 46.2C42.8 42.8 38.2 38.8 36 42Z"
+        fill="#FFFFFF"
+        fillOpacity="0.88"
+      />
+      <circle cx="43" cy="31" r="3.4" fill="#FFFFFF" fillOpacity="0.95" />
+    </svg>
+  );
+}
+
+export function OverviewHeroSection({
+  onApplyInstallment,
+  onExploreModels,
+}: OverviewHeroSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const [selectedStageId, setSelectedStageId] = useState<string>('filtration');
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, px: 0, py: 0 });
+
+  const activeStage =
+    SYSTEM_STAGES.find((stage) => stage.id === selectedStageId) ??
+    SYSTEM_STAGES[0];
+
+  return (
+    <section
+      id="top"
+      data-section="Section 1: Overview Hero"
+      aria-label="Bio-Mineral Pot BMP Noah Series Overview"
+      className="relative flex w-full scroll-mt-[76px] flex-col justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#EAF3FF] via-[#F6FAFF] to-[#FFFFFF] lg:min-h-[calc(100svh-76px)]"
+    >
+      {/* Atmospheric architectural backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="grid-tex absolute inset-0 opacity-50" />
+        <div
+          className="absolute -left-24 -top-28 h-[480px] w-[480px] rounded-full blur-[120px]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 72%)',
+          }}
+        />
+        <div
+          className="absolute -bottom-24 right-0 h-[460px] w-[540px] rounded-full blur-[125px]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(11, 77, 162, 0.14) 0%, transparent 72%)',
+          }}
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:py-10 xl:py-12">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-11">
+          {/* Left Editorial Column — Balanced 5-Col Measure */}
+          <div className="lg:col-span-5">
+            <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2]">
+              Bio-Mineral Pot · BMP Noah Series
+            </p>
+
+            <h1 className="mt-3.5 max-w-[16ch] text-balance font-extrabold leading-[1.04] tracking-[-0.035em] text-slate-950 text-[clamp(2.2rem,3.6vw,3.3rem)]">
+              More Than Water.{' '}
+              <span className="text-[#0B4DA2]">
+                See What Comes With Your Waters.
+              </span>
+            </h1>
+
+            <p className="mt-4 max-w-[46ch] text-[15.5px] leading-[1.7] text-slate-600">
+              Bio Mineral Pot Noah+ is more than the water in your glass. It
+              brings together multiple filtration stages, mineral and alkaline
+              features, essential components, non-electric operation, and
+              long-term parts and service support in one complete home water
+              system.
+            </p>
+
+            {/* Clean 2x2 Architectural Benefits */}
+            <ul className="mt-6 grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
+              {CORE_BENEFITS.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-2.5 text-[13.5px] font-semibold text-slate-800"
+                >
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#0B4DA2]/10 text-[#0B4DA2]">
+                    <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Open Hairline-Divided Installment & Primary CTA Strip */}
+            <div className="mt-8 border-t border-slate-200/85 pt-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="text-[13px] font-medium text-slate-500">
+                    As low as
+                  </span>
+                  <span className="tabular-nums font-grotesk text-[30px] font-extrabold leading-none tracking-[-0.03em] text-[#0B4DA2] sm:text-[34px]">
+                    ₱1,250/mo
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
+                  <span className="tabular-nums font-semibold text-slate-800">
+                    ₱1,888 downpayment
+                  </span>
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <span>Service support</span>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onApplyInstallment}
+                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6 text-[13.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] active:translate-y-0 cursor-pointer"
+                >
+                  <CreditCard className="h-4 w-4" />
+                  <span>Apply for Installment</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onExploreModels}
+                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200/90 bg-white px-5 text-[13.5px] font-semibold text-slate-800 shadow-2xs transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer"
+                >
+                  <span>See Noah Models &amp; Prices</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column — Spacious 7-Col Interactive 3D Hardware Card */}
+          <div className="lg:col-span-7">
+            <div className="overflow-hidden rounded-[28px] border border-slate-200/85 bg-white shadow-[0_34px_80px_-28px_rgba(11,77,162,0.18),0_4px_16px_-6px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.04]">
+              {/* Unified Card Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-[#F4F9FF] via-[#FAFDFE] to-white px-6 py-4.5 sm:px-7">
+                <div>
+                  <p className="text-[12px] font-semibold tracking-[0.03em] text-[#0B4DA2]">
+                    What&apos;s Inside Your Waters?
+                  </p>
+                  <h2 className="mt-0.5 text-lg font-bold tracking-[-0.02em] text-slate-950 sm:text-[21px]">
+                    More Than What You See in the Glass.
+                  </h2>
+                </div>
+                <div className="text-left sm:text-right">
+                  <p className="text-xs font-bold text-slate-900">
+                    BMP 1000 Noah+
+                  </p>
+                  <p className="tabular-nums text-[12px] font-semibold text-[#0B4DA2]">
+                    25,800.00 Php
+                  </p>
+                </div>
+              </div>
+
+              {/* Side-by-Side Split: 3D Product Showcase Left + Interactive Stages Right */}
+              <div className="grid grid-cols-1 items-stretch sm:grid-cols-12">
+                {/* Left: Flush 3D Studio Product Chamber */}
+                <div
+                  onPointerMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+                    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+                    setTilt({
+                      rx: -ny * 10,
+                      ry: nx * 16,
+                      px: nx * 14,
+                      py: ny * 10,
+                    });
+                  }}
+                  onPointerLeave={() =>
+                    setTilt({ rx: 0, ry: 0, px: 0, py: 0 })
+                  }
+                  className="relative flex min-h-[285px] touch-pan-y items-center justify-center overflow-hidden bg-gradient-to-b from-[#ECF4FF] via-[#F6FAFF] to-[#FFFFFF] px-4 py-5 sm:col-span-6 sm:min-h-[360px]"
+                  style={{
+                    perspective: '1250px',
+                    transformStyle: 'preserve-3d',
+                  }}
+                >
+                  {/* Dual Studio Key-Light & Rim Bloom Behind Product */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl transition-transform duration-300"
+                    style={{
+                      transform: `translate3d(calc(-50% + ${tilt.px * 0.45}px), calc(-50% + ${tilt.py * 0.35}px), -42px)`,
+                      background:
+                        'radial-gradient(ellipse at 50% 42%, rgba(255,255,255,0.96) 0%, rgba(11, 77, 162, 0.2) 54%, transparent 76%)',
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-[46%] h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl opacity-80 transition-transform duration-300"
+                    style={{
+                      transform: `translate3d(calc(-50% - ${tilt.px * 0.35}px), calc(-50% - ${tilt.py * 0.25}px), -72px)`,
+                      background:
+                        'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, transparent 72%)',
+                    }}
+                  />
+
+                  {/* Depth-of-Field Floating 3D Water Droplets */}
+                  <motion.div
+                    aria-hidden="true"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            y: [0, -7, 0],
+                            x: -tilt.px * 0.45,
+                          }
+                    }
+                    transition={{
+                      y: { repeat: Infinity, duration: 4.8, ease: 'easeInOut' },
+                      x: { type: 'spring', stiffness: 140, damping: 20 },
+                    }}
+                    className="pointer-events-none absolute left-[12%] top-[16%] z-0 h-7 w-6 opacity-60 blur-[0.8px]"
+                    style={{
+                      transform: 'translateZ(-32px) rotate(-14deg)',
+                    }}
+                  >
+                    <StageWaterDrop idSuffix="bg" />
+                  </motion.div>
+
+                  <motion.div
+                    aria-hidden="true"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            y: [0, -9, 0],
+                            x: tilt.px * 1.1,
+                          }
+                    }
+                    transition={{
+                      y: { repeat: Infinity, duration: 4.1, ease: 'easeInOut' },
+                      x: { type: 'spring', stiffness: 150, damping: 18 },
+                    }}
+                    className="pointer-events-none absolute bottom-[18%] right-[12%] z-20 h-6 w-5"
+                    style={{
+                      transform: 'translateZ(58px) rotate(12deg)',
+                      filter:
+                        'drop-shadow(0 12px 16px rgba(11, 77, 162, 0.22))',
+                    }}
+                  >
+                    <StageWaterDrop idSuffix="fg" />
+                  </motion.div>
+
+                  {/* 3D Volumetric Studio Floor Disc + Breathing Cast Shadow */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center justify-center"
+                    style={{ transformStyle: 'preserve-3d' }}
+                  >
+                    <div
+                      className="absolute h-10 w-48 rounded-[100%] border"
+                      style={{
+                        transform: `translate3d(${-tilt.px * 0.2}px, 2px, -20px)`,
+                        borderColor: 'rgba(255, 255, 255, 0.9)',
+                        background:
+                          'radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.72) 0%, rgba(56,189,248,0.16) 62%, transparent 88%)',
+                        boxShadow: '0 10px 26px -10px rgba(11, 77, 162, 0.22)',
+                      }}
+                    />
+                    {!prefersReducedMotion && (
+                      <motion.div
+                        animate={{
+                          scale: [0.95, 1.09, 0.95],
+                          opacity: [0.38, 0.12, 0.38],
+                        }}
+                        transition={{
+                          repeat: Infinity,
+                          duration: 4.4,
+                          ease: 'easeInOut',
+                        }}
+                        className="absolute h-9 w-52 rounded-[100%] border border-[#0B4DA2]/25"
+                      />
+                    )}
+                    <motion.div
+                      animate={
+                        prefersReducedMotion
+                          ? undefined
+                          : {
+                              scaleX: [1, 0.89, 1],
+                              opacity: [0.85, 0.55, 0.85],
+                            }
+                      }
+                      transition={{
+                        repeat: Infinity,
+                        duration: 4.4,
+                        ease: 'easeInOut',
+                      }}
+                      className="h-5 w-40 rounded-[100%] blur-md"
+                      style={{
+                        transform: `translateX(${-tilt.px * 0.25}px)`,
+                        background:
+                          'radial-gradient(ellipse at center, rgba(15,35,85,0.28) 0%, rgba(11,77,162,0.10) 50%, transparent 76%)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Interactive 3D Spring-Tilting & Levitating Cutout */}
+                  <motion.div
+                    animate={{
+                      rotateX: tilt.rx,
+                      rotateY: tilt.ry,
+                      x: tilt.px * 0.3,
+                      y: prefersReducedMotion ? 0 : [0, -7, 0],
+                      z: 24,
+                    }}
+                    transition={{
+                      rotateX: { type: 'spring', stiffness: 185, damping: 22 },
+                      rotateY: { type: 'spring', stiffness: 185, damping: 22 },
+                      x: { type: 'spring', stiffness: 185, damping: 22 },
+                      y: prefersReducedMotion
+                        ? { duration: 0.2 }
+                        : { repeat: Infinity, duration: 4.4, ease: 'easeInOut' },
+                    }}
+                    className="relative z-10 flex h-[235px] items-center justify-center sm:h-[268px]"
+                    style={{ transformStyle: 'preserve-3d' }}
+                  >
+                    {/* Active Stage Zone Target Backlight */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 h-24 w-32 -translate-x-1/2 -translate-y-1/2 -z-10 rounded-full blur-2xl transition-all duration-300"
+                      style={{
+                        top: activeStage.glowTop,
+                        transform: 'translate(-50%, -50%) translateZ(-12px)',
+                        background:
+                          'radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(11, 77, 162, 0.14) 55%, transparent 75%)',
+                      }}
+                    />
+
+                    <img
+                      src={bmp1000Img}
+                      alt="Waters Bio-Mineral Pot BMP 1000 Noah+"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="h-full w-auto select-none object-contain transition-[filter] duration-300"
+                      style={{
+                        transform: 'translateZ(20px)',
+                        filter: `drop-shadow(${Math.round(-tilt.px * 0.35)}px 28px 30px rgba(15, 35, 85, 0.24)) drop-shadow(0 8px 16px rgba(11, 77, 162, 0.18)) drop-shadow(0 2px 5px rgba(15, 35, 85, 0.12)) brightness(1.01) contrast(1.05) saturate(1.08)`,
+                      }}
+                    />
+
+                    {/* Perimeter Numbered Target Pins (Never Obscure Center Product Details) */}
+                    {SYSTEM_STAGES.map((stage) => {
+                      const isActive = stage.id === activeStage.id;
+                      return (
+                        <button
+                          key={stage.id}
+                          type="button"
+                          onClick={() => setSelectedStageId(stage.id)}
+                          aria-label={`Inspect ${stage.index} ${stage.title}`}
+                          aria-pressed={isActive}
+                          style={{
+                            top: stage.pinTop,
+                            left: stage.pinLeft,
+                            transform: 'translate(-50%, -50%) translateZ(48px)',
+                          }}
+                          className="group absolute p-1 cursor-pointer focus:outline-none"
+                        >
+                          {isActive && (
+                            <span className="hotspot-ping absolute inset-0.5 rounded-full bg-[#0B4DA2]/35" />
+                          )}
+                          <span
+                            className={`tabular-nums relative flex items-center justify-center rounded-full border font-bold tracking-tight transition-all duration-200 ${
+                              isActive
+                                ? 'h-6 w-6 border-white bg-[#0B4DA2] text-[10px] text-white shadow-[0_6px_16px_-4px_rgba(11,77,162,0.65)] ring-2 ring-[#0B4DA2]/25 scale-105'
+                                : 'h-5 w-5 border-white/95 bg-white/92 text-[9px] text-slate-700 shadow-[0_4px_12px_-3px_rgba(15,35,85,0.28)] backdrop-blur-sm group-hover:scale-110 group-hover:border-[#0B4DA2] group-hover:bg-[#0B4DA2] group-hover:text-white'
+                            }`}
+                          >
+                            {stage.index}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                </div>
+
+                {/* Right: Spacious Interactive System Details Stack */}
+                <div
+                  role="tablist"
+                  aria-label="Inside BMP Noah filtration stages"
+                  className="flex flex-col justify-stretch divide-y divide-slate-100 border-t border-slate-100 bg-white sm:col-span-6 sm:border-l sm:border-t-0"
+                >
+                  {SYSTEM_STAGES.map((stage) => {
+                    const isActive = stage.id === activeStage.id;
+                    return (
+                      <button
+                        key={stage.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setSelectedStageId(stage.id)}
+                        className={`group flex flex-1 flex-col justify-center px-5 py-4.5 text-left transition-colors duration-150 cursor-pointer sm:px-6 ${
+                          isActive
+                            ? 'bg-gradient-to-r from-sky-50/90 via-sky-50/45 to-white'
+                            : 'bg-white hover:bg-slate-50/85'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2.5">
+                            <span
+                              className={`tabular-nums inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10.5px] font-bold transition-all duration-150 ${
+                                isActive
+                                  ? 'bg-[#0B4DA2] text-white shadow-[0_6px_14px_-4px_rgba(11,77,162,0.55)]'
+                                  : 'bg-slate-100 text-slate-500 group-hover:bg-sky-50 group-hover:text-[#0B4DA2]'
+                              }`}
+                            >
+                              {stage.index}
+                            </span>
+                            <span
+                              className={`text-[14px] font-bold tracking-[-0.015em] transition-colors ${
+                                isActive
+                                  ? 'text-[#0B4DA2]'
+                                  : 'text-slate-900 group-hover:text-[#0B4DA2]'
+                              }`}
+                            >
+                              {stage.title}
+                            </span>
+                          </span>
+                          <ChevronRight
+                            className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                              isActive
+                                ? 'translate-x-0.5 text-[#0B4DA2]'
+                                : 'text-slate-300 group-hover:translate-x-0.5 group-hover:text-slate-500'
+                            }`}
+                          />
+                        </div>
+
+                        <p className="mt-2 pl-8.5 text-[13px] leading-[1.58] text-slate-600">
+                          {stage.summary}
+                        </p>
+
+                        <p
+                          className={`tabular-nums mt-2 pl-8.5 text-[11.5px] font-semibold ${
+                            isActive ? 'text-[#0B4DA2]' : 'text-slate-400'
+                          }`}
+                        >
+                          {stage.metric}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
