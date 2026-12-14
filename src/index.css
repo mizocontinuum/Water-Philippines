@@ -12,11 +12,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 76px;
+    scroll-padding-top: 84px;
     background-color: #f7faff;
     color: #0f172a;
     font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     color-scheme: light;
   }
 
@@ -43,7 +45,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.028em;
     text-wrap: balance;
   }
 
@@ -89,7 +91,7 @@
 }
 
 html.dark .cf-root {
-  background: linear-gradient(180deg, #06080d 0%, #090e17 52%, #06080d 100%);
+  background: linear-gradient(180deg, #05070c 0%, #090e18 52%, #05070c 100%);
   color: #f8fafc;
 }
 
@@ -106,32 +108,32 @@ html.dark .cf-root {
   left: 50%;
   top: 24%;
   transform: translateX(-50%);
-  width: 580px;
-  height: 320px;
+  width: 620px;
+  height: 340px;
   border-radius: 9999px;
   background: radial-gradient(
     ellipse at center,
-    rgba(56, 189, 248, 0.2),
+    rgba(56, 189, 248, 0.22),
     rgba(15, 93, 187, 0.11) 55%,
     transparent 78%
   );
-  filter: blur(110px);
+  filter: blur(115px);
   pointer-events: none;
 }
 
 html.dark .aurora-mid {
   background: radial-gradient(
     ellipse at center,
-    rgba(56, 189, 248, 0.16),
-    rgba(14, 165, 233, 0.08) 55%,
+    rgba(56, 189, 248, 0.18),
+    rgba(14, 165, 233, 0.09) 55%,
     transparent 78%
   );
 }
 
 .grid-tex {
   background-image:
-    linear-gradient(to right, rgba(15, 93, 187, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 93, 187, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 93, 187, 0.042) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 93, 187, 0.042) 1px, transparent 1px);
   background-size: 56px 56px;
   -webkit-mask-image: radial-gradient(
     ellipse 92% 68% at 50% 42%,
@@ -148,8 +150,8 @@ html.dark .aurora-mid {
 
 html.dark .grid-tex {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.038) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.038) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.036) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.036) 1px, transparent 1px);
 }
 
 .cf-product-img {

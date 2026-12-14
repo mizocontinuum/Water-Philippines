@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { WATERS_PRODUCTS, type ProductSlide } from '../data/products';
 import { WaterDropSvg } from './WaterDropSvg';
+import { smoothScrollToSection } from '../utils/scroll';
 
 function getCircularDiff(index: number, active: number, total: number): number {
   let diff = index - active;
@@ -55,6 +56,7 @@ export function FeaturedEventsSection({
   const [inspectZoom, setInspectZoom] = useState(1);
   const [stageSpread, setStageSpread] = useState(205);
   const [isStageDragging, setIsStageDragging] = useState(false);
+  const [stageDragX, setStageDragX] = useState(0);
   const [addedId, setAddedId] = useState<string | null>(null);
 
   const stage3DRef = useRef<HTMLDivElement | null>(null);
@@ -185,10 +187,10 @@ export function FeaturedEventsSection({
       }, 160);
 
       const now = performance.now();
-      if (now - lastWheelStepAtRef.current < 280) return;
+      if (now - lastWheelStepAtRef.current < 260) return;
 
       wheelAccumRef.current += horizontalDelta;
-      if (Math.abs(wheelAccumRef.current) >= 24) {
+      if (Math.abs(wheelAccumRef.current) >= 20) {
         const dir = wheelAccumRef.current > 0 ? 1 : -1;
         wheelAccumRef.current = 0;
         lastWheelStepAtRef.current = now;
@@ -206,25 +208,36 @@ export function FeaturedEventsSection({
     };
   }, [total]);
 
-  // Global drag completion when pointer leaves the 3D stage
+  // Smooth real-time drag tracking & snap on the 3D stage
   useEffect(() => {
     if (!isStageDragging) return;
+    const handleMove = (e: PointerEvent) => {
+      if (dragStartX.current === null) return;
+      const rawDelta = e.clientX - dragStartX.current;
+      if (Math.abs(rawDelta) > 6) didStageDragRef.current = true;
+      if (!prefersReducedMotion) {
+        setStageDragX(Math.max(-105, Math.min(105, rawDelta * 0.48)));
+      }
+    };
     const handleUp = (e: PointerEvent) => {
       if (dragStartX.current !== null) {
         const delta = e.clientX - dragStartX.current;
         dragStartX.current = null;
-        if (delta > 28) goPrev();
-        else if (delta < -28) goNext();
+        if (delta > 24) goPrev();
+        else if (delta < -24) goNext();
       }
+      setStageDragX(0);
       setIsStageDragging(false);
     };
+    window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', handleUp);
     window.addEventListener('pointercancel', handleUp);
     return () => {
+      window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
     };
-  }, [isStageDragging, active]);
+  }, [isStageDragging, active, prefersReducedMotion]);
 
   return (
     <div className="cf-root antialiased">
@@ -626,16 +639,15 @@ export function FeaturedEventsSection({
                       aria-hidden={!isActive && !isNeighbor}
                       initial={false}
                       animate={{
-                        x: xOffset,
+                        x: xOffset + stageDragX,
                         y: targetY,
                         z: targetZ,
                         scale: targetScale,
                         opacity: targetOpacity,
                         rotateY: prefersReducedMotion
                           ? 0
-                          : isActive
-                            ? tilt.ry * 1.2
-                            : diff * -24,
+                          : (isActive ? tilt.ry * 1.2 : diff * -24) +
+                            stageDragX * 0.11,
                         rotateX: prefersReducedMotion
                           ? 0
                           : isActive
@@ -645,12 +657,19 @@ export function FeaturedEventsSection({
                       transition={
                         prefersReducedMotion
                           ? { duration: 0.15 }
-                          : {
-                              type: 'spring',
-                              stiffness: 190,
-                              damping: 24,
-                              mass: 0.9,
-                            }
+                          : isStageDragging
+                            ? {
+                                type: 'spring',
+                                stiffness: 420,
+                                damping: 36,
+                                mass: 0.45,
+                              }
+                            : {
+                                type: 'spring',
+                                stiffness: 215,
+                                damping: 24,
+                                mass: 0.85,
+                              }
                       }
                       onClick={() => {
                         if (didStageDragRef.current) return;
@@ -708,7 +727,11 @@ export function FeaturedEventsSection({
                         )}
 
                         <div
-                          className="relative h-full"
+                          className={`relative ${
+                            slide.framed
+                              ? 'flex h-[200px] items-center justify-center overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_64px_-22px_rgba(11,77,162,0.34)] dark:border-white/15 dark:bg-white/95 sm:h-[250px] lg:h-[290px]'
+                              : 'h-full'
+                          }`}
                           style={{
                             transform: isActive
                               ? 'translateZ(24px)'
@@ -719,16 +742,25 @@ export function FeaturedEventsSection({
                             src={slide.image}
                             alt={slide.title}
                             draggable={false}
-                            className="h-full w-auto select-none object-contain transition-[filter] duration-500"
-                            style={{
-                              filter: isActive
-                                ? isDark
-                                  ? `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 34px rgba(0, 0, 0, 0.72)) drop-shadow(0 6px 20px ${slide.auraSoft}) brightness(0.98) contrast(1.04) saturate(1.04)`
-                                  : `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 28px rgba(15, 35, 85, 0.22)) drop-shadow(0 8px 18px ${slide.auraSoft}) contrast(1.04) saturate(1.05)`
-                                : isDark
-                                  ? 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.55)) brightness(0.94) contrast(0.98)'
-                                  : 'drop-shadow(0 14px 20px rgba(15, 35, 85, 0.14)) contrast(0.97)',
-                            }}
+                            referrerPolicy="no-referrer"
+                            className={
+                              slide.framed
+                                ? 'h-full w-auto select-none rounded-2xl object-contain'
+                                : 'h-full w-auto select-none object-contain transition-[filter] duration-500'
+                            }
+                            style={
+                              slide.framed
+                                ? undefined
+                                : {
+                                    filter: isActive
+                                      ? isDark
+                                        ? `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 34px rgba(0, 0, 0, 0.72)) drop-shadow(0 6px 20px ${slide.auraSoft}) brightness(0.98) contrast(1.04) saturate(1.04)`
+                                        : `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 28px rgba(15, 35, 85, 0.22)) drop-shadow(0 8px 18px ${slide.auraSoft}) contrast(1.04) saturate(1.05)`
+                                      : isDark
+                                        ? 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.55)) brightness(0.94) contrast(0.98)'
+                                        : 'drop-shadow(0 14px 20px rgba(15, 35, 85, 0.14)) contrast(0.97)',
+                                  }
+                            }
                           />
                         </div>
                       </motion.div>
@@ -871,6 +903,10 @@ export function FeaturedEventsSection({
 
               <a
                 href="#complete-package"
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothScrollToSection('complete-package');
+                }}
                 className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white"
               >
                 <span>Complete Package</span>
@@ -878,9 +914,13 @@ export function FeaturedEventsSection({
 
               <a
                 href="#inquiries"
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothScrollToSection('inquiries');
+                }}
                 className="inline-flex h-10 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-4.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 sm:px-5"
               >
-                <span>Order &amp; Inquire</span>
+                <span>Home Privilege</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -892,27 +932,33 @@ export function FeaturedEventsSection({
       <section
         id="inquiries"
         aria-labelledby="inquiries-heading"
-        className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] py-14 dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#080D17] dark:to-[#05070B] sm:py-16 lg:py-20"
+        className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] py-16 dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#080D17] dark:to-[#05070B] sm:py-20 lg:py-24"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
           <div
-            className="absolute left-1/2 top-1/3 h-[380px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
+            className="absolute left-1/2 top-1/2 h-[380px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
             style={{
               background: isDark
-                ? 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 72%)'
-                : 'radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, transparent 72%)',
+                ? 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%)'
+                : 'radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, transparent 72%)',
             }}
           />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8"
+        >
           <p className="text-xs font-semibold tracking-[0.06em] text-[#0B4DA2] dark:text-sky-400">
             Complimentary Privilege · Free With Your Package
           </p>
           <h2
             id="inquiries-heading"
-            className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.038em] text-slate-950 dark:text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.06]"
+            className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.038em] text-slate-950 dark:text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.06]"
           >
             Taste the difference at home first.
           </h2>
@@ -920,20 +966,28 @@ export function FeaturedEventsSection({
             Experience Waters at home or a Home Detox Party. It is a free
             privilege with your package.
           </p>
-        </div>
+        </motion.div>
       </section>
 
       {/* Footer */}
       <footer className="relative w-full border-t border-slate-200/80 bg-white dark:border-white/[0.08] dark:bg-[#05070B]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-7 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-white px-2.5 py-1 ring-1 ring-slate-200/80 dark:ring-0">
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                smoothScrollToSection('top');
+              }}
+              aria-label="Back to top"
+              className="rounded-xl bg-white px-2.5 py-1 ring-1 ring-slate-200/80 transition-opacity hover:opacity-85 dark:ring-0"
+            >
               <img
                 src="/assets/aistudio/image_b79e76a7.png"
                 alt="Waters Philippines"
                 className="h-7 w-auto object-contain"
               />
-            </div>
+            </a>
           </div>
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -943,19 +997,31 @@ export function FeaturedEventsSection({
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-[#0B4DA2] dark:text-sky-400">
             <a
               href="#hero-3d-showcase-section"
-              className="hover:text-[#093E85] dark:hover:text-sky-300"
+              onClick={(e) => {
+                e.preventDefault();
+                smoothScrollToSection('hero-3d-showcase-section');
+              }}
+              className="transition-colors hover:text-[#093E85] dark:hover:text-sky-300"
             >
               3D Showcase
             </a>
             <a
               href="#comparison-showcase"
-              className="hover:text-[#093E85] dark:hover:text-sky-300"
+              onClick={(e) => {
+                e.preventDefault();
+                smoothScrollToSection('comparison-showcase');
+              }}
+              className="transition-colors hover:text-[#093E85] dark:hover:text-sky-300"
             >
               Comparison Tests
             </a>
             <a
               href="#complete-package"
-              className="hover:text-[#093E85] dark:hover:text-sky-300"
+              onClick={(e) => {
+                e.preventDefault();
+                smoothScrollToSection('complete-package');
+              }}
+              className="transition-colors hover:text-[#093E85] dark:hover:text-sky-300"
             >
               Complete Package
             </a>
@@ -1001,7 +1067,11 @@ export function FeaturedEventsSection({
               </div>
 
               <div
-                className="relative z-10 flex h-52 w-52 items-center justify-center transition-transform duration-150 ease-out sm:h-68 sm:w-68 md:h-76 md:w-76"
+                className={`relative z-10 flex items-center justify-center transition-transform duration-150 ease-out ${
+                  activeSlide.framed
+                    ? 'w-64 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 p-2 shadow-xl sm:w-80 md:w-88'
+                    : 'h-52 w-52 sm:h-68 sm:w-68 md:h-76 md:w-76'
+                }`}
                 style={{
                   transform: `perspective(1000px) rotateX(${inspectTilt.rx}deg) rotateY(${inspectTilt.ry}deg) scale(${inspectZoom})`,
                 }}
@@ -1010,7 +1080,12 @@ export function FeaturedEventsSection({
                   src={activeSlide.image}
                   alt={activeSlide.title}
                   draggable={false}
-                  className="cf-product-img h-full w-auto object-contain"
+                  referrerPolicy="no-referrer"
+                  className={
+                    activeSlide.framed
+                      ? 'h-auto w-full rounded-2xl object-contain'
+                      : 'cf-product-img h-full w-auto object-contain'
+                  }
                 />
 
                 {activeSlide.hotspots.map((hs) => {

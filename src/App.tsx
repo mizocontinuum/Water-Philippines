@@ -20,11 +20,15 @@ import { LifetimeFeaturesSection } from './components/LifetimeFeaturesSection';
 import { Navbar } from './components/Navbar';
 import type { Odoo20ModalMode } from './components/Odoo20HeaderModal';
 import { OverviewHeroSection } from './components/OverviewHeroSection';
+import { ShopPage } from './components/ShopPage';
 import {
+  SHOP_CATALOG,
   WATERS_PRODUCTS,
   isValidEmail,
   type ProductSlide,
+  type ShopCategory,
 } from './data/products';
+import { smoothScrollToSection } from './utils/scroll';
 
 interface CartEntry {
   product: ProductSlide;
@@ -62,6 +66,8 @@ export default function App() {
   const [accountInputName, setAccountInputName] = useState('');
   const [accountInputEmail, setAccountInputEmail] = useState('');
   const [accountError, setAccountError] = useState('');
+  const [activePage, setActivePage] = useState<'home' | 'shop'>('home');
+  const [shopCategory, setShopCategory] = useState<ShopCategory>('All Products');
   const [headerModalMode, setHeaderModalMode] = useState<Odoo20ModalMode>(null);
   const [packageFocusTick, setPackageFocusTick] = useState(0);
   const [packageFilterRequest, setPackageFilterRequest] =
@@ -114,11 +120,12 @@ export default function App() {
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return WATERS_PRODUCTS;
-    return WATERS_PRODUCTS.filter(
+    if (!q) return SHOP_CATALOG;
+    return SHOP_CATALOG.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
         item.sub.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
         item.spec.toLowerCase().includes(q) ||
         item.priceLabel.toLowerCase().includes(q)
     );
@@ -197,19 +204,32 @@ export default function App() {
     setPackageFilterRequest(mode);
     setPackageFocusTick((prev) => prev + 1);
     window.requestAnimationFrame(() => {
-      const target =
-        document.getElementById('complete-package-interactive') ??
-        document.getElementById('complete-package');
-      if (!target) return;
-      const headerHeight =
-        document.querySelector('header')?.getBoundingClientRect().height ?? 76;
-      const top =
-        target.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
-      window.scrollTo({
-        top: Math.max(0, top),
-        behavior: 'smooth',
-      });
+      const targetId = document.getElementById('complete-package-interactive')
+        ? 'complete-package-interactive'
+        : 'complete-package';
+      smoothScrollToSection(targetId, 16);
     });
+  };
+
+  const navigateToShop = (category: ShopCategory = 'All Products') => {
+    setShopCategory(category);
+    setActivePage('shop');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToHomeSection = (sectionId: string) => {
+    if (activePage !== 'home') {
+      setActivePage('home');
+      window.setTimeout(() => {
+        if (sectionId === 'top') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          smoothScrollToSection(sectionId);
+        }
+      }, 60);
+      return;
+    }
+    smoothScrollToSection(sectionId);
   };
 
   const isDark = theme === 'dark';
@@ -235,47 +255,55 @@ export default function App() {
         }
         modalMode={headerModalMode}
         onModalModeChange={setHeaderModalMode}
+        activePage={activePage}
+        onNavigateHomeSection={navigateToHomeSection}
+        onNavigateShop={navigateToShop}
       />
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
-        <OverviewHeroSection
-          isDark={isDark}
-          onApplyInstallment={() => setHeaderModalMode('credit')}
-          onExploreModels={() => {
-            setActiveModelIdx(0);
-            document
-              .getElementById('hero-3d-showcase-section')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-        />
-        <LifetimeFeaturesSection isDark={isDark} />
-        <ComparisonSection
-          isDark={isDark}
-          onExploreNoahPlus={() => jumpToPackageSection('all')}
-        />
-        <CompletePackageSection
-          isDark={isDark}
-          focusTrigger={packageFocusTick}
-          requestedFilter={packageFilterRequest}
-          onApplyInstallment={() => setHeaderModalMode('credit')}
-          onShopReplacementFilters={() => {
-            setActiveModelIdx(0);
-            document
-              .getElementById('hero-3d-showcase-section')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-          onAskAboutService={() => {
-            document
-              .getElementById('inquiries')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-        />
-        <FeaturedEventsSection
-          isDark={isDark}
-          onAddToCart={handleAddToCart}
-          activeIndex={activeModelIdx}
-          onActiveIndexChange={setActiveModelIdx}
-        />
+        {activePage === 'shop' ? (
+          <ShopPage
+            selectedCategory={shopCategory}
+            onSelectCategory={setShopCategory}
+            onAddToCart={handleAddToCart}
+            onBackHome={() => navigateToHomeSection('top')}
+            onApplyInstallment={() => setHeaderModalMode('credit')}
+          />
+        ) : (
+          <>
+            <OverviewHeroSection
+              isDark={isDark}
+              onApplyInstallment={() => setHeaderModalMode('credit')}
+              onExploreModels={() => {
+                setActiveModelIdx(0);
+                smoothScrollToSection('hero-3d-showcase-section');
+              }}
+            />
+            <LifetimeFeaturesSection isDark={isDark} />
+            <ComparisonSection
+              isDark={isDark}
+              onExploreNoahPlus={() => jumpToPackageSection('all')}
+            />
+            <CompletePackageSection
+              isDark={isDark}
+              focusTrigger={packageFocusTick}
+              requestedFilter={packageFilterRequest}
+              onApplyInstallment={() => setHeaderModalMode('credit')}
+              onShopReplacementFilters={() =>
+                navigateToShop('Replacement Filters')
+              }
+              onAskAboutService={() => {
+                smoothScrollToSection('inquiries');
+              }}
+            />
+            <FeaturedEventsSection
+              isDark={isDark}
+              onAddToCart={handleAddToCart}
+              activeIndex={activeModelIdx}
+              onActiveIndexChange={setActiveModelIdx}
+            />
+          </>
+        )}
       </main>
 
       {/* Catalog Search Modal */}
@@ -323,20 +351,26 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (idx >= 0) setActiveModelIdx(idx);
                           setSearchOpen(false);
-                          document
-                            .getElementById('hero-3d-showcase-section')
-                            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          if (idx >= 0 && activePage === 'home') {
+                            setActiveModelIdx(idx);
+                            smoothScrollToSection('hero-3d-showcase-section');
+                          } else {
+                            navigateToShop(item.category);
+                          }
                         }}
                         className="flex min-w-0 flex-1 items-center gap-3.5 text-left cursor-pointer"
                       >
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-sky-100 bg-[#EDF5FF] p-1 dark:border-white/10 dark:bg-[#11192A]">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-sky-100 bg-[#EDF5FF] p-1 dark:border-white/10 dark:bg-[#11192A]">
                           <img
                             src={item.image}
                             alt={item.title}
                             referrerPolicy="no-referrer"
-                            className="h-full w-auto object-contain"
+                            className={
+                              item.imageFit === 'cover'
+                                ? 'h-full w-full rounded object-cover'
+                                : 'h-full w-auto object-contain'
+                            }
                           />
                         </div>
                         <div className="min-w-0">
@@ -344,7 +378,7 @@ export default function App() {
                             {item.title}
                           </p>
                           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                            {item.sub} · {item.priceLabel}
+                            {item.category} · {item.priceLabel}
                           </p>
                         </div>
                       </button>
@@ -626,8 +660,18 @@ export default function App() {
                     Your cart is empty
                   </p>
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    Select any Bio-Mineral Pot or Dispenser from the 3D showcase to get started.
+                    Explore Waters purifiers, filters, and wellness systems in the Shop.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCartOpen(false);
+                      navigateToShop('All Products');
+                    }}
+                    className="mt-5 inline-flex h-10 items-center rounded-xl bg-[#0B4DA2] px-5 text-xs font-semibold text-white transition hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                  >
+                    Browse Shop
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-4">

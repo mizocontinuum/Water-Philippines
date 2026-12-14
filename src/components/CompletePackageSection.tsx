@@ -231,6 +231,7 @@ export function CompletePackageSection({
   });
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [dragOffset, setDragOffset] = useState<number>(0);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pointerStartX = useRef<number | null>(null);
@@ -329,7 +330,7 @@ export function CompletePackageSection({
       }
 
       wheelAccumRef.current += horizontalDelta;
-      if (Math.abs(wheelAccumRef.current) >= 34) {
+      if (Math.abs(wheelAccumRef.current) >= 24) {
         const dir = wheelAccumRef.current > 0 ? 1 : -1;
         wheelAccumRef.current = 0;
         lastWheelStepAtRef.current = now;
@@ -346,27 +347,39 @@ export function CompletePackageSection({
     };
   }, [totalItems]);
 
-  // Complete mouse/trackpad drag even if pointer releases outside the 3D stage
+  // Real-time mouse/trackpad drag tracking & smooth release snap
   useEffect(() => {
     if (!isDragging) return;
+
+    const handleWindowPointerMove = (e: PointerEvent) => {
+      if (pointerStartX.current === null) return;
+      const rawDelta = e.clientX - pointerStartX.current;
+      if (Math.abs(rawDelta) > 6) didDragRef.current = true;
+      if (!prefersReducedMotion) {
+        setDragOffset(Math.max(-96, Math.min(96, rawDelta * 0.45)));
+      }
+    };
 
     const handleWindowPointerUp = (e: PointerEvent) => {
       if (pointerStartX.current !== null) {
         const delta = e.clientX - pointerStartX.current;
         pointerStartX.current = null;
-        if (delta > 36) stepToIndex(clampedIndex - 1);
-        else if (delta < -36) stepToIndex(clampedIndex + 1);
+        if (delta > 28) stepToIndex(clampedIndex - 1);
+        else if (delta < -28) stepToIndex(clampedIndex + 1);
       }
+      setDragOffset(0);
       setIsDragging(false);
     };
 
+    window.addEventListener('pointermove', handleWindowPointerMove);
     window.addEventListener('pointerup', handleWindowPointerUp);
     window.addEventListener('pointercancel', handleWindowPointerUp);
     return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove);
       window.removeEventListener('pointerup', handleWindowPointerUp);
       window.removeEventListener('pointercancel', handleWindowPointerUp);
     };
-  }, [isDragging, clampedIndex, stepToIndex]);
+  }, [isDragging, clampedIndex, stepToIndex, prefersReducedMotion]);
 
   const handleAction = (actionType?: PackageItem['actionType']) => {
     if (actionType === 'shop') onShopReplacementFilters();
@@ -484,20 +497,27 @@ export function CompletePackageSection({
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Editorial Header */}
-        <div className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10"
+        >
           <div className="lg:col-span-8">
             <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
-              Complete System Package · BMP Noah+
+              Complete System Package · 12-Element Kit
             </p>
             <h2
               id="complete-package-heading"
               className="mt-2.5 max-w-[24ch] text-balance font-extrabold leading-[1.06] tracking-[-0.032em] text-slate-950 dark:text-white text-[clamp(1.75rem,3.2vw,2.85rem)]"
             >
-              One Waters. One complete package.
+              One System. Everything Included.
             </h2>
             <p className="mt-3.5 max-w-[64ch] text-[15px] leading-[1.68] text-slate-600 dark:text-slate-300 sm:text-[15.5px]">
-              See what comes with your Bio Mineral Pot Noah+. Essential
-              filtration components are already included as part of the system.
+              Every Bio-Mineral Pot Noah+ ships ready for daily use—complete
+              with multi-stage filtration cartridges, non-plastic glass storage,
+              and ongoing service support.
             </p>
           </div>
 
@@ -509,7 +529,7 @@ export function CompletePackageSection({
               {includedCount} Included · {optionalCount} Optional Services
             </span>
           </div>
-        </div>
+        </motion.div>
 
         {/* Precision Filter Deck + Slide Telemetry & Controls */}
         <div
@@ -758,22 +778,31 @@ export function CompletePackageSection({
                   aria-hidden={!pose.visible}
                   initial={false}
                   animate={{
-                    x: pose.x,
+                    x: pose.x + dragOffset,
                     z: pose.z,
                     scale: pose.scale,
-                    rotateY: pose.rotateY,
+                    rotateY:
+                      pose.rotateY +
+                      (prefersReducedMotion ? 0 : dragOffset * 0.12),
                     rotateX: pose.rotateX,
                     opacity: pose.opacity,
                   }}
                   transition={
                     prefersReducedMotion
                       ? { duration: 0.15 }
-                      : {
-                          type: 'spring',
-                          stiffness: 230,
-                          damping: 26,
-                          mass: 0.9,
-                        }
+                      : isDragging
+                        ? {
+                            type: 'spring',
+                            stiffness: 460,
+                            damping: 38,
+                            mass: 0.45,
+                          }
+                        : {
+                            type: 'spring',
+                            stiffness: 250,
+                            damping: 27,
+                            mass: 0.85,
+                          }
                   }
                   onPointerMove={isCenter ? handleCenterTiltMove : undefined}
                   onPointerLeave={isCenter ? resetCenterTilt : undefined}
@@ -950,7 +979,7 @@ export function CompletePackageSection({
           )}
 
           <p className="tabular-nums text-xs font-medium text-slate-500 dark:text-slate-400">
-            Swipe with trackpad, drag, use arrow keys, or select any side card
+            Two-finger trackpad swipe, drag, arrow keys, or select any side card
           </p>
         </div>
       </div>

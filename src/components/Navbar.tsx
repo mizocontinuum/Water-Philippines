@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from 'motion/react';
+import {
   ChevronDown,
-  CreditCard,
-  Droplets,
   Menu,
   Moon,
   Search,
   ShoppingCart,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -17,6 +21,9 @@ import {
   type Odoo20SyncedMenu,
   type Odoo20SyncedProduct,
 } from './Odoo20HeaderModal';
+import { WatersMegaMenu } from './WatersMegaMenu';
+import type { ShopCategory } from '../data/products';
+import { smoothScrollToSection } from '../utils/scroll';
 
 interface NavbarProps {
   onOpenAccount: () => void;
@@ -29,6 +36,9 @@ interface NavbarProps {
   onToggleTheme: () => void;
   modalMode?: Odoo20ModalMode;
   onModalModeChange?: (mode: Odoo20ModalMode) => void;
+  activePage?: 'home' | 'shop';
+  onNavigateHomeSection?: (sectionId: string) => void;
+  onNavigateShop?: (category?: ShopCategory) => void;
 }
 
 type DropdownKey = 'products' | 'company' | null;
@@ -44,6 +54,9 @@ export function Navbar({
   onToggleTheme,
   modalMode: controlledModalMode,
   onModalModeChange,
+  activePage = 'home',
+  onNavigateHomeSection,
+  onNavigateShop,
 }: NavbarProps) {
   const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -57,10 +70,44 @@ export function Navbar({
   const [syncedProducts, setSyncedProducts] = useState<Odoo20SyncedProduct[]>([]);
   const [syncedMenus, setSyncedMenus] = useState<Odoo20SyncedMenu[]>([]);
   const headerRef = useRef<HTMLElement | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  const clearHoverTimer = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  const openProductsOnHover = () => {
+    clearHoverTimer();
+    setMobileMenuOpen(false);
+    setOpenDropdown('products');
+  };
+
+  const scheduleProductsClose = () => {
+    clearHoverTimer();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      setOpenDropdown((prev) => (prev === 'products' ? null : prev));
+    }, 150);
+  };
+
+  const closeProductsImmediately = () => {
+    clearHoverTimer();
+    setOpenDropdown((prev) => (prev === 'products' ? null : prev));
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        clearHoverTimer();
         setOpenDropdown(null);
         setMobileMenuOpen(false);
         if (controlledModalMode === undefined) setInternalModalMode(null);
@@ -68,6 +115,7 @@ export function Navbar({
     };
     const onClickOutside = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        clearHoverTimer();
         setOpenDropdown(null);
         setMobileMenuOpen(false);
       }
@@ -75,17 +123,31 @@ export function Navbar({
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousedown', onClickOutside);
     return () => {
+      clearHoverTimer();
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onClickOutside);
     };
   }, [controlledModalMode]);
 
   const scrollToSection = (sectionId: string) => {
+    clearHoverTimer();
     setOpenDropdown(null);
     setMobileMenuOpen(false);
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (onNavigateHomeSection) {
+      onNavigateHomeSection(sectionId);
+    } else {
+      smoothScrollToSection(sectionId);
+    }
+  };
+
+  const openShop = (category: ShopCategory = 'All Products') => {
+    clearHoverTimer();
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+    if (onNavigateShop) {
+      onNavigateShop(category);
+    } else {
+      smoothScrollToSection('hero-3d-showcase-section');
     }
   };
 
@@ -93,8 +155,15 @@ export function Navbar({
     <>
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 text-slate-800 backdrop-blur-2xl shadow-[0_1px_0_rgba(15,35,85,0.04),0_12px_32px_-16px_rgba(15,35,85,0.08)] dark:border-white/[0.08] dark:bg-[#06080D]/85 dark:text-slate-200 dark:shadow-[0_12px_36px_-18px_rgba(0,0,0,0.8)]"
+        className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/88 text-slate-800 backdrop-blur-2xl shadow-[0_1px_0_rgba(15,35,85,0.04),0_12px_32px_-16px_rgba(15,35,85,0.08)] dark:border-white/[0.08] dark:bg-[#05070C]/84 dark:text-slate-200 dark:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.88)]"
       >
+        {!prefersReducedMotion && (
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleX, transformOrigin: '0% 50%' }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-[#0B4DA2] via-sky-400 to-cyan-300 opacity-85"
+          />
+        )}
         <div className="mx-auto flex h-[64px] max-w-7xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:gap-6 sm:px-6 lg:h-[76px] lg:gap-8 lg:px-8">
           {/* Zone 1: Brand Mark */}
           <a
@@ -120,6 +189,7 @@ export function Navbar({
           >
             <a
               href="#top"
+              onMouseEnter={closeProductsImmediately}
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('top');
@@ -129,109 +199,52 @@ export function Navbar({
               Home
             </a>
 
-            {/* Waters Products Dropdown */}
-            <div className="relative">
+            {/* Waters Products Hover & Click Mega-Menu Trigger */}
+            <div
+              className="relative -my-3 py-3"
+              onMouseEnter={openProductsOnHover}
+              onMouseLeave={scheduleProductsClose}
+            >
               <button
                 type="button"
                 aria-expanded={openDropdown === 'products'}
                 aria-haspopup="true"
-                onClick={() =>
+                onClick={() => {
+                  clearHoverTimer();
                   setOpenDropdown((prev) =>
                     prev === 'products' ? null : 'products'
-                  )
-                }
-                className={`relative inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer ${
+                  );
+                }}
+                className={`relative inline-flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-[#0B4DA2] after:transition-transform after:duration-200 dark:after:bg-sky-400 ${
                   openDropdown === 'products'
-                    ? 'text-[#0B4DA2] dark:text-white'
-                    : 'text-slate-600 hover:text-[#0B4DA2] dark:text-slate-300 dark:hover:text-white'
+                    ? 'text-[#0B4DA2] after:scale-x-100 dark:text-white'
+                    : 'text-slate-600 hover:text-[#0B4DA2] after:scale-x-0 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 <span>Waters Products</span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
                     openDropdown === 'products'
                       ? 'rotate-180 text-[#0B4DA2] dark:text-sky-400'
                       : 'text-slate-400'
                   }`}
                 />
               </button>
-
-              {openDropdown === 'products' && (
-                <div className="absolute left-0 top-full z-50 mt-3.5 w-80 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_56px_-18px_rgba(15,35,85,0.18)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#0D121B]/95 dark:shadow-[0_28px_64px_-16px_rgba(0,0,0,0.85)]">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('lifetime-features')}
-                    className="flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-sky-50/75 dark:hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
-                    <div>
-                      <span className="block text-sm font-semibold text-slate-900 dark:text-white">
-                        Included Lifetime Features
-                      </span>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400">
-                        Alkalite Diskette &amp; Nano-Silver Ceramic
-                      </span>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('complete-package')}
-                    className="flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-sky-50/75 dark:hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
-                    <div>
-                      <span className="block text-sm font-semibold text-slate-900 dark:text-white">
-                        Complete System Package
-                      </span>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400">
-                        All 12 included filters, glass pot &amp; services
-                      </span>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('hero-3d-showcase-section')}
-                    className="flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-sky-50/75 dark:hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    <Droplets className="mt-0.5 h-4 w-4 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
-                    <div>
-                      <span className="block text-sm font-semibold text-slate-900 dark:text-white">
-                        BMP Noah Series
-                      </span>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400">
-                        1000 Noah+, 1100, 2000 &amp; 1100S / 1100A H/C
-                      </span>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenDropdown(null);
-                      setModalMode('credit');
-                    }}
-                    className="flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-sky-50/75 dark:hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
-                    <div>
-                      <span className="block text-sm font-semibold text-slate-900 dark:text-white">
-                        Installment Plans
-                      </span>
-                      <span className="tabular-nums block text-xs text-slate-500 dark:text-slate-400">
-                        As low as ₱1,250/mo · ₱1,888 downpayment
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              )}
             </div>
 
             <a
-              href="#hero-3d-showcase-section"
+              href="#shop"
+              onMouseEnter={closeProductsImmediately}
               onClick={(e) => {
                 e.preventDefault();
-                scrollToSection('hero-3d-showcase-section');
+                openShop('All Products');
               }}
-              className="relative py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] text-slate-600 transition-colors duration-150 hover:text-[#0B4DA2] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-[#0B4DA2] after:transition-transform after:duration-200 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white dark:after:bg-sky-400"
+              aria-current={activePage === 'shop' ? 'page' : undefined}
+              className={`relative py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-[#0B4DA2] after:transition-transform after:duration-200 dark:after:bg-sky-400 ${
+                activePage === 'shop'
+                  ? 'text-[#0B4DA2] after:scale-x-100 dark:text-white'
+                  : 'text-slate-600 hover:text-[#0B4DA2] after:scale-x-0 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white'
+              }`}
             >
               {syncedProducts.length > 0
                 ? `Shop (${syncedProducts.length})`
@@ -240,6 +253,7 @@ export function Navbar({
 
             <button
               type="button"
+              onMouseEnter={closeProductsImmediately}
               onClick={() => {
                 setOpenDropdown(null);
                 setModalMode('credit');
@@ -250,7 +264,7 @@ export function Navbar({
             </button>
 
             {/* Company Dropdown */}
-            <div className="relative">
+            <div className="relative" onMouseEnter={closeProductsImmediately}>
               <button
                 type="button"
                 aria-expanded={openDropdown === 'company'}
@@ -311,6 +325,7 @@ export function Navbar({
 
             <a
               href="#inquiries"
+              onMouseEnter={closeProductsImmediately}
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('inquiries');
@@ -405,6 +420,20 @@ export function Navbar({
           </div>
         </div>
 
+        {/* Full-Width Desktop Waters Products 3x3 Mega-Menu */}
+        <AnimatePresence>
+          {openDropdown === 'products' && (
+            <WatersMegaMenu
+              onClose={closeProductsImmediately}
+              onScrollToSection={scrollToSection}
+              onSelectCategory={openShop}
+              onMouseEnter={openProductsOnHover}
+              onMouseLeave={scheduleProductsClose}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+          )}
+        </AnimatePresence>
+
         {/* Mobile & Tablet Drawer */}
         {mobileMenuOpen && (
           <div className="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 dark:border-white/10 dark:bg-[#0A0E16] sm:px-6 lg:hidden">
@@ -415,6 +444,13 @@ export function Navbar({
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
               >
                 Home
+              </button>
+              <button
+                type="button"
+                onClick={() => openShop('All Products')}
+                className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#0B4DA2] hover:bg-slate-100 dark:text-sky-300 dark:hover:bg-white/[0.06] cursor-pointer"
+              >
+                Shop All Products
               </button>
               <button
                 type="button"

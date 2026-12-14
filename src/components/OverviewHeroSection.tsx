@@ -19,9 +19,9 @@ const SYSTEM_STAGES: SystemStage[] = [
   {
     id: 'filtration',
     index: '01',
-    title: 'Multi-Stage Filtration',
+    title: 'Micro-Ceramic Filtration',
     summary:
-      'Micro-ceramic dome and activated carbon stages purify tap water cleanly with zero electricity.',
+      'Fine-pore ceramic dome and activated carbon stages purify tap water cleanly with zero power.',
     metric: 'Non-electric gravity',
     pinTop: '19%',
     pinLeft: '79%',
@@ -30,10 +30,10 @@ const SYSTEM_STAGES: SystemStage[] = [
   {
     id: 'mineral',
     index: '02',
-    title: 'Natural Mineral Enrichment',
+    title: 'Bio-Mineral Enrichment',
     summary:
-      'Natural bio-mineral stones replenish calcium, magnesium, and crisp freshness inside the tank.',
-    metric: 'Natural mineral stones',
+      'Natural bio-mineral stones replenish essential trace minerals for crisp freshness in the glass tank.',
+    metric: '20+ trace minerals',
     pinTop: '50%',
     pinLeft: '17%',
     glowTop: '51%',
@@ -41,10 +41,10 @@ const SYSTEM_STAGES: SystemStage[] = [
   {
     id: 'alkaline',
     index: '03',
-    title: 'Alkaline Water Balance',
+    title: 'Balanced Alkaline pH',
     summary:
-      'Alkaline conditioning balances daily drinking water to ~pH 7.5–8.5 through the chrome faucet.',
-    metric: 'pH 7.5–8.5 balanced',
+      'Alkaline conditioning maintains an approximate pH 7.5–8.5 balance through the stainless faucet.',
+    metric: '~pH 7.5–8.5 balanced',
     pinTop: '68%',
     pinLeft: '75%',
     glowTop: '69%',
@@ -52,10 +52,10 @@ const SYSTEM_STAGES: SystemStage[] = [
 ];
 
 const CORE_BENEFITS = [
-  'No Electricity Required',
-  'Complete Filtration System',
-  'Essential Components Included',
-  'Parts & Filters Available',
+  'Zero Electricity Required',
+  'Multi-Stage Purification',
+  'Complete System Included',
+  'Parts & Service Support',
 ];
 
 interface OverviewHeroSectionProps {
@@ -111,24 +111,27 @@ export function OverviewHeroSection({
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-11">
           {/* Left Editorial Column — Balanced 5-Col Measure */}
-          <div className="lg:col-span-5">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5"
+          >
             <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
               Bio-Mineral Pot · BMP Noah Series
             </p>
 
-            <h1 className="mt-3.5 max-w-[17ch] text-balance font-extrabold leading-[1.04] tracking-[-0.038em] text-slate-950 dark:text-white text-[clamp(2rem,3.8vw,3.35rem)]">
-              More Than Water.{' '}
+            <h1 className="mt-3.5 max-w-[16ch] text-balance font-extrabold leading-[1.03] tracking-[-0.04em] text-slate-950 dark:text-white text-[clamp(2.1rem,3.9vw,3.45rem)]">
+              Pure Mineral Water.{' '}
               <span className="text-[#0B4DA2] dark:bg-gradient-to-r dark:from-sky-300 dark:via-sky-400 dark:to-blue-400 dark:bg-clip-text dark:text-transparent">
-                See What Comes With Your Waters.
+                Engineered Beyond the Glass.
               </span>
             </h1>
 
             <p className="mt-4 max-w-[46ch] text-[15.5px] leading-[1.7] text-slate-600 dark:text-slate-300">
-              Bio Mineral Pot Noah+ is more than the water in your glass. It
-              brings together multiple filtration stages, mineral and alkaline
-              features, essential components, non-electric operation, and
-              long-term parts and service support in one complete home water
-              system.
+              The Bio-Mineral Pot Noah+ unites multi-stage gravity purification,
+              natural mineral conditioning, non-electric operation, and lifetime
+              parts support inside one countertop system built for Filipino homes.
             </p>
 
             {/* Clean 2x2 Architectural Benefits */}
@@ -192,16 +195,21 @@ export function OverviewHeroSection({
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Right Column — Dual-Theme Interactive 3D Hardware Card */}
-          <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-[24px] sm:rounded-[28px] border border-slate-200/85 bg-white shadow-[0_34px_80px_-28px_rgba(11,77,162,0.18),0_4px_16px_-6px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-[#0C1018] dark:shadow-[0_38px_90px_-28px_rgba(0,0,0,0.85)]">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-7"
+          >
+            <div className="overflow-hidden rounded-[24px] sm:rounded-[28px] border border-slate-200/85 bg-white shadow-[0_34px_80px_-28px_rgba(11,77,162,0.18),0_4px_16px_-6px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-[#0B0F18] dark:shadow-[0_38px_90px_-28px_rgba(0,0,0,0.88)]">
               {/* Unified Card Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-[#F4F9FF] via-[#FAFDFE] to-white px-4 py-4 dark:border-white/[0.08] dark:bg-none dark:bg-white/[0.02] sm:px-7 sm:py-4.5">
                 <div>
                   <p className="text-[12px] font-semibold tracking-[0.03em] text-[#0B4DA2] dark:text-sky-400">
-                    What&apos;s Inside Your Waters?
+                    Inside Your Waters Unit
                   </p>
                   <h2 className="mt-0.5 text-base font-bold tracking-[-0.02em] text-slate-950 dark:text-white sm:text-[21px]">
                     More Than What You See in the Glass.
@@ -521,7 +529,7 @@ export function OverviewHeroSection({
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

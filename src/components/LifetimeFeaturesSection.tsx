@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from 'motion/react';
 import { CheckCircle2, Droplets, ShieldCheck } from 'lucide-react';
 
 interface FeatureSpec {
@@ -20,33 +21,34 @@ const LIFETIME_FEATURES: LifetimeFeatureItem[] = [
   {
     id: 'alkalite',
     index: '01',
-    kicker: 'Included · Free Lifetime Feature',
+    kicker: 'Standard · Free Lifetime Feature',
     chamberLocation: 'Lower Mineral Chamber',
     title: 'Alkalite Diskette',
     description:
-      'Supports an approximate pH of 7.5–8.5 and helps give water a fresh, pleasant taste.',
+      'Balances daily drinking water to an approximate pH of 7.5–8.5 while delivering a crisp, naturally smooth taste.',
     specs: [
       { label: 'Target Range', value: 'pH 7.5–8.5*' },
-      { label: 'Water Profile', value: 'Smooth & fresh' },
+      { label: 'Water Profile', value: 'Crisp & smooth' },
       { label: 'Upgrade Cost', value: '₱0 Included' },
     ],
     reassurance:
-      'Already part of your Waters system. No separate upgrade purchase.',
+      'Included standard in every Waters system—zero separate upgrade fee.',
   },
   {
     id: 'nanosilver',
     index: '02',
-    kicker: 'Included · Free Lifetime Feature',
+    kicker: 'Standard · Free Lifetime Feature',
     chamberLocation: 'Upper Filtration Dome',
     title: 'Nano-Silver Bio Ceramic Filter',
-    description: 'Prevents bacterial growth within the system.',
+    description:
+      'Micro-porous ceramic infused with nano-silver actively inhibits bacterial buildup inside the upper chamber.',
     specs: [
       { label: 'Protection', value: 'Anti-bacterial' },
       { label: 'Stage Layer', value: 'Bio Ceramic' },
       { label: 'Upgrade Cost', value: '₱0 Included' },
     ],
     reassurance:
-      'Already part of your Waters system. No separate upgrade purchase.',
+      'Included standard in every Waters system—zero separate upgrade fee.',
   },
 ];
 
@@ -487,6 +489,8 @@ interface LifetimeFeaturesSectionProps {
 export function LifetimeFeaturesSection({
   isDark,
 }: LifetimeFeaturesSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <section
       id="lifetime-features"
@@ -523,21 +527,21 @@ export function LifetimeFeaturesSection({
         <div className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-8">
             <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
-              Included Standard · Free Lifetime Features
+              Standard Equipment · Free Lifetime Features
             </p>
             <h2
               id="lifetime-features-heading"
-              className="mt-2.5 max-w-[24ch] text-balance font-extrabold leading-[1.06] tracking-[-0.032em] text-slate-950 dark:text-white text-[clamp(1.75rem,3.2vw,2.85rem)]"
+              className="mt-2.5 max-w-[23ch] text-balance font-extrabold leading-[1.06] tracking-[-0.032em] text-slate-950 dark:text-white text-[clamp(1.75rem,3.2vw,2.85rem)]"
             >
-              They&apos;re Part of Your Waters System, Not Extra Upgrades.
+              Built Into Every System. Never Sold as Add-Ons.
             </h2>
             <p className="mt-3.5 max-w-[60ch] text-[15px] leading-[1.68] text-slate-600 dark:text-slate-300 sm:text-[15.5px]">
-              Two specialized components are already included as{' '}
+              Two specialized filtration layers come standard as{' '}
               <strong className="font-semibold text-slate-900 dark:text-white">
-                FREE Lifetime Features
+                Free Lifetime Features
               </strong>
-              , so they are part of your Waters system rather than separate
-              premium upgrades.
+              —engineered directly into every Noah unit rather than reserved as
+              paid upgrades.
             </p>
           </div>
 
@@ -551,12 +555,20 @@ export function LifetimeFeaturesSection({
           </div>
         </div>
 
-        {/* Dual Hardware Feature Grid (Static detailed cards) */}
+        {/* Dual Hardware Feature Grid */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:mt-10 lg:grid-cols-2 lg:gap-7">
-          {LIFETIME_FEATURES.map((item) => (
-            <article
+          {LIFETIME_FEATURES.map((item, idx) => (
+            <motion.article
               key={item.id}
-              className="relative flex w-full flex-col overflow-hidden rounded-[26px] border border-slate-200/90 bg-white shadow-[0_22px_54px_-30px_rgba(11,77,162,0.18)] dark:border-white/10 dark:bg-[#0C1018] dark:shadow-[0_28px_68px_-30px_rgba(0,0,0,0.88)]"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.18 }}
+              transition={{
+                duration: 0.45,
+                delay: idx * 0.08,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="relative flex w-full flex-col overflow-hidden rounded-[26px] border border-slate-200/90 bg-white shadow-[0_22px_54px_-30px_rgba(11,77,162,0.18)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/10 dark:bg-[#0B0F18] dark:shadow-[0_28px_68px_-30px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/30"
             >
               {/* Seamless Studio Chamber Viewport */}
               <div className="relative w-full border-b border-slate-200/70 bg-gradient-to-b from-[#EDF5FF] via-[#F7FAFF] to-white px-5 pt-5 pb-3 dark:border-white/[0.07] dark:from-[#111A2C] dark:via-[#0E1523] dark:to-[#0C1018] sm:px-7 sm:pt-6">
@@ -634,7 +646,7 @@ export function LifetimeFeaturesSection({
                   </div>
                 </div>
               </div>
-            </article>
+            </motion.article>
           ))}
         </div>
       </div>

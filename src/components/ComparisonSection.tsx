@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Droplets, Maximize2, X } from 'lucide-react';
 import plantComparisonImg from '../assets/images/plant_growth_comparison_1797222088908.jpg';
 import waterBeakerImg from '../assets/images/water_beaker_comparison_1797222087045.jpg';
@@ -28,9 +29,9 @@ const COMPARISON_CARDS: ComparisonCard[] = [
     index: '01',
     kicker: 'Plant Growth Test',
     sampleCount: '3 Water Samples',
-    title: 'See the Difference Over Time.',
+    title: 'Sustained Vitality Over Time.',
     description:
-      'View the plant samples shown using Waters, refilling-station water and an imitation sample.',
+      'Observe living plant growth nourished with Waters bio-mineral water versus standard refilling-station and imitation samples.',
     image: plantComparisonImg,
     imageAlt:
       'Side-by-side plant growth demonstration in three clear glasses comparing Waters, refilling-station water, and an imitation sample.',
@@ -60,9 +61,9 @@ const COMPARISON_CARDS: ComparisonCard[] = [
     index: '02',
     kicker: 'Water Comparison Test',
     sampleCount: '3 Test Stages',
-    title: 'See the Water Comparison.',
+    title: 'Alkalinity, Chlorine & Mineral Proof.',
     description:
-      'Look more closely at the demonstration samples labeled alkaline, chlorine removal and mineral.',
+      'Inspect reagent test stages side by side—showing alkaline balance, chlorine removal, and natural mineral enrichment.',
     image: waterBeakerImg,
     imageAlt:
       'Side-by-side laboratory beaker demonstration comparing alkaline (blue), chlorine removal (clear), and mineral (magenta) stages.',
@@ -98,6 +99,7 @@ export function ComparisonSection({
   isDark,
   onExploreNoahPlus,
 }: ComparisonSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [zoomedCard, setZoomedCard] = useState<ComparisonCard | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
@@ -146,17 +148,17 @@ export function ComparisonSection({
         <div className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-8">
             <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
-              Visual Proof · Side-by-Side Tests
+              Side-by-Side Proof · Verified Live Tests
             </p>
             <h2
               id="comparison-showcase-heading"
-              className="mt-2.5 max-w-[26ch] text-balance font-extrabold leading-[1.06] tracking-[-0.032em] text-slate-950 dark:text-white text-[clamp(1.75rem,3.2vw,2.85rem)]"
+              className="mt-2.5 max-w-[24ch] text-balance font-extrabold leading-[1.06] tracking-[-0.032em] text-slate-950 dark:text-white text-[clamp(1.75rem,3.2vw,2.85rem)]"
             >
-              See the Difference. Compare for Yourself.
+              Visual Clarity You Can Test Yourself.
             </h2>
             <p className="mt-3.5 max-w-[62ch] text-[15px] leading-[1.68] text-slate-600 dark:text-slate-300 sm:text-[15.5px]">
-              Two clear demonstration views, designed side by side so you can
-              compare each sample without visual clutter.
+              Two unfiltered demonstrations presented side by side so you can
+              evaluate clarity, mineral enrichment, and growth directly.
             </p>
           </div>
 
@@ -172,12 +174,20 @@ export function ComparisonSection({
 
         {/* Side-by-Side Comparison Cards */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:mt-10 lg:grid-cols-2 lg:gap-7">
-          {COMPARISON_CARDS.map((card) => {
+          {COMPARISON_CARDS.map((card, idx) => {
             const imgFailed = Boolean(failedImages[card.id]);
             return (
-              <article
+              <motion.article
                 key={card.id}
-                className="flex h-full flex-col justify-between rounded-[26px] border border-slate-200/85 bg-white p-5 shadow-[0_20px_52px_-30px_rgba(11,77,162,0.16)] dark:border-white/10 dark:bg-[#0C1018] dark:shadow-[0_26px_64px_-30px_rgba(0,0,0,0.85)] sm:p-7"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.18 }}
+                transition={{
+                  duration: 0.45,
+                  delay: idx * 0.08,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="group flex h-full flex-col justify-between rounded-[26px] border border-slate-200/85 bg-white p-5 shadow-[0_20px_52px_-30px_rgba(11,77,162,0.16)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/10 dark:bg-[#0B0F18] dark:shadow-[0_26px_64px_-30px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/30 sm:p-7"
               >
                 {/* Card Header & Description */}
                 <div>
@@ -232,7 +242,7 @@ export function ComparisonSection({
                             [card.id]: true,
                           }))
                         }
-                        className="h-full w-full object-cover object-center"
+                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       />
                     )}
 
@@ -266,7 +276,7 @@ export function ComparisonSection({
                     ))}
                   </div>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
         </div>
