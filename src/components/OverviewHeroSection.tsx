@@ -59,11 +59,13 @@ const CORE_BENEFITS = [
 ];
 
 interface OverviewHeroSectionProps {
+  isDark: boolean;
   onApplyInstallment: () => void;
   onExploreModels: () => void;
 }
 
 export function OverviewHeroSection({
+  isDark,
   onApplyInstallment,
   onExploreModels,
 }: OverviewHeroSectionProps) {
@@ -80,46 +82,48 @@ export function OverviewHeroSection({
       id="top"
       data-section="Section 1: Overview Hero"
       aria-label="Bio-Mineral Pot BMP Noah Series Overview"
-      className="relative flex w-full scroll-mt-[76px] flex-col justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#EAF3FF] via-[#F6FAFF] to-[#FFFFFF] lg:min-h-[calc(100svh-76px)]"
+      className="relative flex w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] flex-col justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#EAF3FF] via-[#F6FAFF] to-[#FFFFFF] dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] lg:min-h-[calc(100svh-76px)]"
     >
       {/* Atmospheric architectural backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="grid-tex absolute inset-0 opacity-50" />
+        <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-75" />
         <div
-          className="absolute -left-24 -top-28 h-[480px] w-[480px] rounded-full blur-[120px]"
+          className="absolute -left-24 -top-28 h-[500px] w-[500px] rounded-full blur-[130px]"
           style={{
-            background:
-              'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 72%)',
+            background: isDark
+              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 72%)',
           }}
         />
         <div
-          className="absolute -bottom-24 right-0 h-[460px] w-[540px] rounded-full blur-[125px]"
+          className="absolute -bottom-24 right-0 h-[480px] w-[560px] rounded-full blur-[135px]"
           style={{
-            background:
-              'radial-gradient(circle, rgba(11, 77, 162, 0.14) 0%, transparent 72%)',
+            background: isDark
+              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.14) 0%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(11, 77, 162, 0.14) 0%, transparent 72%)',
           }}
         />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:py-10 xl:py-12">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-11">
           {/* Left Editorial Column — Balanced 5-Col Measure */}
           <div className="lg:col-span-5">
-            <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2]">
+            <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
               Bio-Mineral Pot · BMP Noah Series
             </p>
 
-            <h1 className="mt-3.5 max-w-[16ch] text-balance font-extrabold leading-[1.04] tracking-[-0.035em] text-slate-950 text-[clamp(2.2rem,3.6vw,3.3rem)]">
+            <h1 className="mt-3.5 max-w-[17ch] text-balance font-extrabold leading-[1.04] tracking-[-0.038em] text-slate-950 dark:text-white text-[clamp(2rem,3.8vw,3.35rem)]">
               More Than Water.{' '}
-              <span className="text-[#0B4DA2]">
+              <span className="text-[#0B4DA2] dark:bg-gradient-to-r dark:from-sky-300 dark:via-sky-400 dark:to-blue-400 dark:bg-clip-text dark:text-transparent">
                 See What Comes With Your Waters.
               </span>
             </h1>
 
-            <p className="mt-4 max-w-[46ch] text-[15.5px] leading-[1.7] text-slate-600">
+            <p className="mt-4 max-w-[46ch] text-[15.5px] leading-[1.7] text-slate-600 dark:text-slate-300">
               Bio Mineral Pot Noah+ is more than the water in your glass. It
               brings together multiple filtration stages, mineral and alkaline
               features, essential components, non-electric operation, and
@@ -132,9 +136,9 @@ export function OverviewHeroSection({
               {CORE_BENEFITS.map((item) => (
                 <li
                   key={item}
-                  className="flex items-center gap-2.5 text-[13.5px] font-semibold text-slate-800"
+                  className="flex items-center gap-2.5 text-[13.5px] font-semibold text-slate-800 dark:text-slate-200"
                 >
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#0B4DA2]/10 text-[#0B4DA2]">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#0B4DA2]/10 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-400">
                     <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                   </span>
                   <span>{item}</span>
@@ -143,33 +147,36 @@ export function OverviewHeroSection({
             </ul>
 
             {/* Open Hairline-Divided Installment & Primary CTA Strip */}
-            <div className="mt-8 border-t border-slate-200/85 pt-6">
+            <div className="mt-8 border-t border-slate-200/85 pt-6 dark:border-white/10">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
                 <div className="flex items-baseline gap-2.5">
-                  <span className="text-[13px] font-medium text-slate-500">
+                  <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
                     As low as
                   </span>
-                  <span className="tabular-nums font-grotesk text-[30px] font-extrabold leading-none tracking-[-0.03em] text-[#0B4DA2] sm:text-[34px]">
+                  <span className="tabular-nums font-grotesk text-[30px] font-extrabold leading-none tracking-[-0.03em] text-[#0B4DA2] dark:text-white sm:text-[34px]">
                     ₱1,250/mo
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
-                  <span className="tabular-nums font-semibold text-slate-800">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600 dark:text-slate-400">
+                  <span className="tabular-nums font-semibold text-slate-800 dark:text-sky-300">
                     ₱1,888 downpayment
                   </span>
-                  <span aria-hidden="true" className="text-slate-300">
+                  <span
+                    aria-hidden="true"
+                    className="text-slate-300 dark:text-slate-600"
+                  >
                     ·
                   </span>
                   <span>Service support</span>
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   onClick={onApplyInstallment}
-                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6 text-[13.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] active:translate-y-0 cursor-pointer"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6 text-[13.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] active:translate-y-0 dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                 >
                   <CreditCard className="h-4 w-4" />
                   <span>Apply for Installment</span>
@@ -178,41 +185,41 @@ export function OverviewHeroSection({
                 <button
                   type="button"
                   onClick={onExploreModels}
-                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200/90 bg-white px-5 text-[13.5px] font-semibold text-slate-800 shadow-2xs transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200/90 bg-white px-5 text-[13.5px] font-semibold text-slate-800 shadow-2xs transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/14 dark:bg-white/[0.04] dark:text-white dark:shadow-none dark:hover:border-sky-400/50 dark:hover:bg-white/[0.08] cursor-pointer sm:w-auto"
                 >
                   <span>See Noah Models &amp; Prices</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 dark:text-sky-400" />
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Right Column — Spacious 7-Col Interactive 3D Hardware Card */}
+          {/* Right Column — Dual-Theme Interactive 3D Hardware Card */}
           <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-[28px] border border-slate-200/85 bg-white shadow-[0_34px_80px_-28px_rgba(11,77,162,0.18),0_4px_16px_-6px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.04]">
+            <div className="overflow-hidden rounded-[24px] sm:rounded-[28px] border border-slate-200/85 bg-white shadow-[0_34px_80px_-28px_rgba(11,77,162,0.18),0_4px_16px_-6px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-[#0C1018] dark:shadow-[0_38px_90px_-28px_rgba(0,0,0,0.85)]">
               {/* Unified Card Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-[#F4F9FF] via-[#FAFDFE] to-white px-6 py-4.5 sm:px-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-[#F4F9FF] via-[#FAFDFE] to-white px-4 py-4 dark:border-white/[0.08] dark:bg-none dark:bg-white/[0.02] sm:px-7 sm:py-4.5">
                 <div>
-                  <p className="text-[12px] font-semibold tracking-[0.03em] text-[#0B4DA2]">
+                  <p className="text-[12px] font-semibold tracking-[0.03em] text-[#0B4DA2] dark:text-sky-400">
                     What&apos;s Inside Your Waters?
                   </p>
-                  <h2 className="mt-0.5 text-lg font-bold tracking-[-0.02em] text-slate-950 sm:text-[21px]">
+                  <h2 className="mt-0.5 text-base font-bold tracking-[-0.02em] text-slate-950 dark:text-white sm:text-[21px]">
                     More Than What You See in the Glass.
                   </h2>
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-xs font-bold text-slate-900">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
                     BMP 1000 Noah+
                   </p>
-                  <p className="tabular-nums text-[12px] font-semibold text-[#0B4DA2]">
+                  <p className="tabular-nums text-[12px] font-semibold text-[#0B4DA2] dark:text-sky-400">
                     25,800.00 Php
                   </p>
                 </div>
               </div>
 
-              {/* Side-by-Side Split: 3D Product Showcase Left + Interactive Stages Right */}
-              <div className="grid grid-cols-1 items-stretch sm:grid-cols-12">
-                {/* Left: Flush 3D Studio Product Chamber */}
+              {/* Side-by-Side Split */}
+              <div className="grid grid-cols-1 items-stretch md:grid-cols-12">
+                {/* Left: Volumetric Studio Product Chamber */}
                 <div
                   onPointerMove={(e) => {
                     const rect = e.currentTarget.getBoundingClientRect();
@@ -228,29 +235,31 @@ export function OverviewHeroSection({
                   onPointerLeave={() =>
                     setTilt({ rx: 0, ry: 0, px: 0, py: 0 })
                   }
-                  className="relative flex min-h-[285px] touch-pan-y items-center justify-center overflow-hidden bg-gradient-to-b from-[#ECF4FF] via-[#F6FAFF] to-[#FFFFFF] px-4 py-5 sm:col-span-6 sm:min-h-[360px]"
+                  className="relative flex min-h-[280px] touch-pan-y items-center justify-center overflow-hidden bg-gradient-to-b from-[#ECF4FF] via-[#F6FAFF] to-[#FFFFFF] px-4 py-6 dark:from-[#11192A] dark:via-[#0B101B] dark:to-[#080B12] md:col-span-6 md:min-h-[340px] lg:min-h-[360px]"
                   style={{
                     perspective: '1250px',
                     transformStyle: 'preserve-3d',
                   }}
                 >
-                  {/* Dual Studio Key-Light & Rim Bloom Behind Product */}
+                  {/* Dual Studio Key-Light */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl transition-transform duration-300"
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl transition-transform duration-300"
                     style={{
                       transform: `translate3d(calc(-50% + ${tilt.px * 0.45}px), calc(-50% + ${tilt.py * 0.35}px), -42px)`,
-                      background:
-                        'radial-gradient(ellipse at 50% 42%, rgba(255,255,255,0.96) 0%, rgba(11, 77, 162, 0.2) 54%, transparent 76%)',
+                      background: isDark
+                        ? 'radial-gradient(ellipse at 50% 42%, rgba(56, 189, 248, 0.34) 0%, rgba(11, 77, 162, 0.24) 52%, transparent 76%)'
+                        : 'radial-gradient(ellipse at 50% 42%, rgba(255,255,255,0.96) 0%, rgba(11, 77, 162, 0.2) 54%, transparent 76%)',
                     }}
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 top-[46%] h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl opacity-80 transition-transform duration-300"
+                    className="pointer-events-none absolute left-1/2 top-[46%] h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl opacity-80 transition-transform duration-300"
                     style={{
                       transform: `translate3d(calc(-50% - ${tilt.px * 0.35}px), calc(-50% - ${tilt.py * 0.25}px), -72px)`,
-                      background:
-                        'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, transparent 72%)',
+                      background: isDark
+                        ? 'radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.28) 0%, transparent 72%)'
+                        : 'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, transparent 72%)',
                     }}
                   />
 
@@ -269,7 +278,7 @@ export function OverviewHeroSection({
                       y: { repeat: Infinity, duration: 4.8, ease: 'easeInOut' },
                       x: { type: 'spring', stiffness: 140, damping: 20 },
                     }}
-                    className="pointer-events-none absolute left-[12%] top-[16%] z-0 h-7 w-6 opacity-60 blur-[0.8px]"
+                    className="pointer-events-none absolute left-[12%] top-[16%] z-0 h-7 w-6 opacity-60 blur-[0.7px]"
                     style={{
                       transform: 'translateZ(-32px) rotate(-14deg)',
                     }}
@@ -291,17 +300,18 @@ export function OverviewHeroSection({
                       y: { repeat: Infinity, duration: 4.1, ease: 'easeInOut' },
                       x: { type: 'spring', stiffness: 150, damping: 18 },
                     }}
-                    className="pointer-events-none absolute bottom-[18%] right-[12%] z-20 h-6 w-5"
+                    className="pointer-events-none absolute bottom-[14%] right-[8%] z-0 h-6 w-5 opacity-85"
                     style={{
-                      transform: 'translateZ(58px) rotate(12deg)',
-                      filter:
-                        'drop-shadow(0 12px 16px rgba(11, 77, 162, 0.22))',
+                      transform: 'translateZ(18px) rotate(12deg)',
+                      filter: isDark
+                        ? 'drop-shadow(0 12px 18px rgba(56, 189, 248, 0.32))'
+                        : 'drop-shadow(0 12px 16px rgba(11, 77, 162, 0.22))',
                     }}
                   >
                     <WaterDropSvg idPrefix="s1-fg" showCaustic={false} />
                   </motion.div>
 
-                  {/* 3D Volumetric Studio Floor Disc + Breathing Cast Shadow */}
+                  {/* 3D Volumetric Studio Floor Disc */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center justify-center"
@@ -311,10 +321,15 @@ export function OverviewHeroSection({
                       className="absolute h-10 w-48 rounded-[100%] border"
                       style={{
                         transform: `translate3d(${-tilt.px * 0.2}px, 2px, -20px)`,
-                        borderColor: 'rgba(255, 255, 255, 0.9)',
-                        background:
-                          'radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.72) 0%, rgba(56,189,248,0.16) 62%, transparent 88%)',
-                        boxShadow: '0 10px 26px -10px rgba(11, 77, 162, 0.22)',
+                        borderColor: isDark
+                          ? 'rgba(56, 189, 248, 0.32)'
+                          : 'rgba(255, 255, 255, 0.9)',
+                        background: isDark
+                          ? 'radial-gradient(ellipse at 50% 45%, rgba(56,189,248,0.22) 0%, rgba(11,77,162,0.12) 62%, transparent 88%)'
+                          : 'radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.72) 0%, rgba(56,189,248,0.16) 62%, transparent 88%)',
+                        boxShadow: isDark
+                          ? '0 10px 30px -10px rgba(56, 189, 248, 0.35)'
+                          : '0 10px 26px -10px rgba(11, 77, 162, 0.22)',
                       }}
                     />
                     {!prefersReducedMotion && (
@@ -328,7 +343,7 @@ export function OverviewHeroSection({
                           duration: 4.4,
                           ease: 'easeInOut',
                         }}
-                        className="absolute h-9 w-52 rounded-[100%] border border-[#0B4DA2]/25"
+                        className="absolute h-9 w-52 rounded-[100%] border border-[#0B4DA2]/25 dark:border-sky-400/30"
                       />
                     )}
                     <motion.div
@@ -348,8 +363,9 @@ export function OverviewHeroSection({
                       className="h-5 w-40 rounded-[100%] blur-md"
                       style={{
                         transform: `translateX(${-tilt.px * 0.25}px)`,
-                        background:
-                          'radial-gradient(ellipse at center, rgba(15,35,85,0.28) 0%, rgba(11,77,162,0.10) 50%, transparent 76%)',
+                        background: isDark
+                          ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.65) 0%, rgba(56,189,248,0.16) 52%, transparent 76%)'
+                          : 'radial-gradient(ellipse at center, rgba(15,35,85,0.28) 0%, rgba(11,77,162,0.10) 50%, transparent 76%)',
                       }}
                     />
                   </div>
@@ -371,18 +387,18 @@ export function OverviewHeroSection({
                         ? { duration: 0.2 }
                         : { repeat: Infinity, duration: 4.4, ease: 'easeInOut' },
                     }}
-                    className="relative z-10 flex h-[235px] items-center justify-center sm:h-[268px]"
+                    className="relative z-10 flex h-[215px] items-center justify-center sm:h-[260px]"
                     style={{ transformStyle: 'preserve-3d' }}
                   >
-                    {/* Active Stage Zone Target Backlight */}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute left-1/2 h-24 w-32 -translate-x-1/2 -translate-y-1/2 -z-10 rounded-full blur-2xl transition-all duration-300"
                       style={{
                         top: activeStage.glowTop,
                         transform: 'translate(-50%, -50%) translateZ(-12px)',
-                        background:
-                          'radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(11, 77, 162, 0.14) 55%, transparent 75%)',
+                        background: isDark
+                          ? 'radial-gradient(circle, rgba(56, 189, 248, 0.52) 0%, rgba(11, 77, 162, 0.2) 55%, transparent 75%)'
+                          : 'radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(11, 77, 162, 0.14) 55%, transparent 75%)',
                       }}
                     />
 
@@ -394,11 +410,13 @@ export function OverviewHeroSection({
                       className="h-full w-auto select-none object-contain transition-[filter] duration-300"
                       style={{
                         transform: 'translateZ(20px)',
-                        filter: `drop-shadow(${Math.round(-tilt.px * 0.35)}px 28px 30px rgba(15, 35, 85, 0.24)) drop-shadow(0 8px 16px rgba(11, 77, 162, 0.18)) drop-shadow(0 2px 5px rgba(15, 35, 85, 0.12)) brightness(1.01) contrast(1.05) saturate(1.08)`,
+                        filter: isDark
+                          ? `drop-shadow(${Math.round(-tilt.px * 0.35)}px 28px 34px rgba(0, 0, 0, 0.65)) drop-shadow(0 8px 20px rgba(56, 189, 248, 0.25)) brightness(1.02) contrast(1.04) saturate(1.06)`
+                          : `drop-shadow(${Math.round(-tilt.px * 0.35)}px 28px 30px rgba(15, 35, 85, 0.24)) drop-shadow(0 8px 16px rgba(11, 77, 162, 0.18)) drop-shadow(0 2px 5px rgba(15, 35, 85, 0.12)) brightness(1.01) contrast(1.05) saturate(1.08)`,
                       }}
                     />
 
-                    {/* Perimeter Numbered Target Pins (Never Obscure Center Product Details) */}
+                    {/* Perimeter Numbered Target Pins */}
                     {SYSTEM_STAGES.map((stage) => {
                       const isActive = stage.id === activeStage.id;
                       return (
@@ -413,16 +431,16 @@ export function OverviewHeroSection({
                             left: stage.pinLeft,
                             transform: 'translate(-50%, -50%) translateZ(48px)',
                           }}
-                          className="group absolute p-1 cursor-pointer focus:outline-none"
+                          className="group absolute flex min-h-[36px] min-w-[36px] items-center justify-center p-1.5 cursor-pointer focus:outline-none"
                         >
                           {isActive && (
-                            <span className="hotspot-ping absolute inset-0.5 rounded-full bg-[#0B4DA2]/35" />
+                            <span className="hotspot-ping absolute inset-1 rounded-full bg-[#0B4DA2]/35 dark:bg-sky-400/45" />
                           )}
                           <span
                             className={`tabular-nums relative flex items-center justify-center rounded-full border font-bold tracking-tight transition-all duration-200 ${
                               isActive
-                                ? 'h-6 w-6 border-white bg-[#0B4DA2] text-[10px] text-white shadow-[0_6px_16px_-4px_rgba(11,77,162,0.65)] ring-2 ring-[#0B4DA2]/25 scale-105'
-                                : 'h-5 w-5 border-white/95 bg-white/92 text-[9px] text-slate-700 shadow-[0_4px_12px_-3px_rgba(15,35,85,0.28)] backdrop-blur-sm group-hover:scale-110 group-hover:border-[#0B4DA2] group-hover:bg-[#0B4DA2] group-hover:text-white'
+                                ? 'h-6 w-6 border-white bg-[#0B4DA2] text-[10px] text-white shadow-[0_6px_16px_-4px_rgba(11,77,162,0.65)] ring-2 ring-[#0B4DA2]/25 scale-105 dark:bg-sky-400 dark:text-slate-950 dark:shadow-[0_6px_18px_-2px_rgba(56,189,248,0.7)] dark:ring-sky-400/35'
+                                : 'h-5 w-5 border-white/95 bg-white/92 text-[9px] text-slate-700 shadow-[0_4px_12px_-3px_rgba(15,35,85,0.28)] backdrop-blur-sm group-hover:scale-110 group-hover:border-[#0B4DA2] group-hover:bg-[#0B4DA2] group-hover:text-white dark:border-white/40 dark:bg-slate-900/90 dark:text-slate-200 dark:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.65)] dark:group-hover:border-sky-300 dark:group-hover:bg-sky-400 dark:group-hover:text-slate-950'
                             }`}
                           >
                             {stage.index}
@@ -437,7 +455,7 @@ export function OverviewHeroSection({
                 <div
                   role="tablist"
                   aria-label="Inside BMP Noah filtration stages"
-                  className="flex flex-col justify-stretch divide-y divide-slate-100 border-t border-slate-100 bg-white sm:col-span-6 sm:border-l sm:border-t-0"
+                  className="flex flex-col justify-stretch divide-y divide-slate-100 border-t border-slate-100 bg-white dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#0B0F17] md:col-span-6 md:border-l md:border-t-0"
                 >
                   {SYSTEM_STAGES.map((stage) => {
                     const isActive = stage.id === activeStage.id;
@@ -448,10 +466,10 @@ export function OverviewHeroSection({
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => setSelectedStageId(stage.id)}
-                        className={`group flex flex-1 flex-col justify-center px-5 py-4.5 text-left transition-colors duration-150 cursor-pointer sm:px-6 ${
+                        className={`group flex flex-1 flex-col justify-center px-4 py-4 text-left transition-colors duration-150 cursor-pointer sm:px-6 sm:py-4.5 ${
                           isActive
-                            ? 'bg-gradient-to-r from-sky-50/90 via-sky-50/45 to-white'
-                            : 'bg-white hover:bg-slate-50/85'
+                            ? 'bg-gradient-to-r from-sky-50/90 via-sky-50/45 to-white dark:from-sky-500/14 dark:via-sky-500/5 dark:to-transparent'
+                            : 'bg-white hover:bg-slate-50/85 dark:bg-transparent dark:hover:bg-white/[0.03]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -459,8 +477,8 @@ export function OverviewHeroSection({
                             <span
                               className={`tabular-nums inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10.5px] font-bold transition-all duration-150 ${
                                 isActive
-                                  ? 'bg-[#0B4DA2] text-white shadow-[0_6px_14px_-4px_rgba(11,77,162,0.55)]'
-                                  : 'bg-slate-100 text-slate-500 group-hover:bg-sky-50 group-hover:text-[#0B4DA2]'
+                                  ? 'bg-[#0B4DA2] text-white shadow-[0_6px_14px_-4px_rgba(11,77,162,0.55)] dark:bg-sky-400 dark:text-slate-950 dark:shadow-[0_6px_16px_-4px_rgba(56,189,248,0.6)]'
+                                  : 'bg-slate-100 text-slate-500 group-hover:bg-sky-50 group-hover:text-[#0B4DA2] dark:bg-white/[0.06] dark:text-slate-400 dark:group-hover:bg-sky-400/15 dark:group-hover:text-sky-300'
                               }`}
                             >
                               {stage.index}
@@ -468,8 +486,8 @@ export function OverviewHeroSection({
                             <span
                               className={`text-[14px] font-bold tracking-[-0.015em] transition-colors ${
                                 isActive
-                                  ? 'text-[#0B4DA2]'
-                                  : 'text-slate-900 group-hover:text-[#0B4DA2]'
+                                  ? 'text-[#0B4DA2] dark:text-white'
+                                  : 'text-slate-900 group-hover:text-[#0B4DA2] dark:text-slate-200 dark:group-hover:text-white'
                               }`}
                             >
                               {stage.title}
@@ -478,19 +496,21 @@ export function OverviewHeroSection({
                           <ChevronRight
                             className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
                               isActive
-                                ? 'translate-x-0.5 text-[#0B4DA2]'
-                                : 'text-slate-300 group-hover:translate-x-0.5 group-hover:text-slate-500'
+                                ? 'translate-x-0.5 text-[#0B4DA2] dark:text-sky-400'
+                                : 'text-slate-300 group-hover:translate-x-0.5 group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-400'
                             }`}
                           />
                         </div>
 
-                        <p className="mt-2 pl-8.5 text-[13px] leading-[1.58] text-slate-600">
+                        <p className="mt-2 pl-8.5 text-[13px] leading-[1.58] text-slate-600 dark:text-slate-400">
                           {stage.summary}
                         </p>
 
                         <p
                           className={`tabular-nums mt-2 pl-8.5 text-[11.5px] font-semibold ${
-                            isActive ? 'text-[#0B4DA2]' : 'text-slate-400'
+                            isActive
+                              ? 'text-[#0B4DA2] dark:text-sky-400'
+                              : 'text-slate-400 dark:text-slate-500'
                           }`}
                         >
                           {stage.metric}

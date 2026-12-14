@@ -209,19 +209,19 @@ export function Odoo20HeaderModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="odoo20-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm dark:bg-black/80"
     >
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl sm:p-8">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#0C1018] dark:text-slate-100 sm:p-6 lg:p-8">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-white/10 pb-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F5DBB]">
+            <p className="text-xs font-semibold tracking-[0.06em] text-[#0B4DA2] dark:text-sky-400">
               {mode === 'credit'
                 ? 'Waters Philippines · Installment Program'
                 : 'Odoo 20 Addon Module · waters_philippines_website'}
             </p>
             <h3
               id="odoo20-modal-title"
-              className="mt-1 font-display text-2xl font-bold tracking-tight text-[#1E2A78]"
+              className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-950 dark:text-white"
             >
               {mode === 'credit'
                 ? 'Apply for Installment'
@@ -232,7 +232,7 @@ export function Odoo20HeaderModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -240,19 +240,22 @@ export function Odoo20HeaderModal({
 
         {mode === 'credit' ? (
           creditResult ? (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-6">
-              <div className="flex items-center gap-3 text-emerald-800">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-                <p className="font-display text-lg font-bold">
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 dark:border-emerald-400/30 dark:bg-emerald-500/10">
+              <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <p className="font-display text-lg font-bold text-slate-950 dark:text-white">
                   Installment Application Recorded
                 </p>
               </div>
-              <p className="mt-2 text-sm text-slate-700">
+              <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
                 Reference CRM Lead{' '}
-                <span className="tabular-nums font-semibold">#{creditResult.leadId}</span> for{' '}
-                <span className="font-semibold">{activePlanObj.planLabel}</span> ({activePlanObj.monthly}).
+                <span className="tabular-nums font-semibold text-slate-950 dark:text-white">
+                  #{creditResult.leadId}
+                </span>{' '}
+                for <span className="font-semibold text-slate-950 dark:text-white">{activePlanObj.planLabel}</span> (
+                {activePlanObj.monthly}).
               </p>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
                 {creditResult.isPreview
                   ? 'Preview mode: configure ODOO_URL and ODOO_API_KEY on the server to forward leads directly to Odoo 20 CRM.'
                   : 'Submitted directly to your Odoo 20 CRM via /json/2/crm.lead/create.'}
@@ -261,14 +264,14 @@ export function Odoo20HeaderModal({
                 <button
                   type="button"
                   onClick={() => setCreditResult(null)}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                 >
                   Submit Another
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg bg-[#0F5DBB] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B4B98] cursor-pointer"
+                  className="rounded-lg bg-[#0B4DA2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   Done
                 </button>
@@ -277,7 +280,7 @@ export function Odoo20HeaderModal({
           ) : (
             <form onSubmit={handleCreditSubmit} className="mt-6 grid gap-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <label className="block text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-300">
                   Select System Plan
                 </label>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -290,17 +293,17 @@ export function Odoo20HeaderModal({
                         onClick={() => setSelectedPlan(plan.planLabel)}
                         className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                           selected
-                            ? 'border-[#0F5DBB] bg-sky-50/70 text-[#1E2A78]'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                            ? 'border-[#0B4DA2] bg-sky-50/90 text-slate-950 dark:border-sky-400/60 dark:bg-sky-400/10 dark:text-white'
+                            : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-300 dark:hover:border-white/25'
                         }`}
                       >
-                        <span className="block text-sm font-semibold">
+                        <span className="block text-sm font-semibold text-slate-950 dark:text-white">
                           {plan.planLabel}
                         </span>
-                        <span className="tabular-nums mt-1 block text-sm font-bold text-[#0F5DBB]">
+                        <span className="tabular-nums mt-1 block text-sm font-bold text-[#0B4DA2] dark:text-sky-400">
                           {plan.monthly}
                         </span>
-                        <span className="tabular-nums block text-xs text-slate-500">
+                        <span className="tabular-nums block text-xs text-slate-500 dark:text-slate-400">
                           {plan.downpayment}
                         </span>
                       </button>
@@ -313,7 +316,7 @@ export function Odoo20HeaderModal({
                 <div>
                   <label
                     htmlFor="credit-name"
-                    className="block text-sm font-medium text-slate-700"
+                    className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
                     Full Name
                   </label>
@@ -323,13 +326,13 @@ export function Odoo20HeaderModal({
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="Juan Dela Cruz"
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F5DBB] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="credit-phone"
-                    className="block text-sm font-medium text-slate-700"
+                    className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
                     Mobile Number
                   </label>
@@ -339,7 +342,7 @@ export function Odoo20HeaderModal({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="0917 000 0000"
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#0F5DBB] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 tabular-nums focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                   />
                 </div>
               </div>
@@ -347,7 +350,7 @@ export function Odoo20HeaderModal({
               <div>
                 <label
                   htmlFor="credit-email"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Email Address
                 </label>
@@ -357,14 +360,14 @@ export function Odoo20HeaderModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F5DBB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="credit-notes"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Delivery City &amp; Preferred Schedule (Optional)
                 </label>
@@ -374,22 +377,22 @@ export function Odoo20HeaderModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Metro Manila / preferred call time..."
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F5DBB] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                 />
               </div>
 
               {creditError && (
-                <p className="text-sm font-medium text-rose-600">{creditError}</p>
+                <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{creditError}</p>
               )}
 
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                <span className="text-xs text-slate-500">
-                  Routes securely via <code className="font-mono">/api/odoo/leads</code>
+              <div className="flex flex-col-reverse items-stretch gap-3 border-t border-slate-200 dark:border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-center text-xs text-slate-500 dark:text-slate-400 sm:text-left">
+                  Routes securely via <code className="font-mono text-[#0B4DA2] dark:text-sky-400">/api/odoo/leads</code>
                 </span>
                 <button
                   type="submit"
                   disabled={creditLoading}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0F5DBB] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B4B98] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#093E85] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <CreditCard className="h-4 w-4" />
                   {creditLoading ? 'Submitting...' : 'Submit Credit Application'}
@@ -399,16 +402,16 @@ export function Odoo20HeaderModal({
           )
         ) : (
           <div className="mt-5 grid gap-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex items-start gap-3">
-                <Server className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#0F5DBB]" />
+                <Server className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-slate-950 dark:text-white">
                     {serverConfigured
                       ? `Connected to Odoo 20 (${serverHost ?? 'configured'})`
                       : 'Odoo 20 Server Proxy Ready'}
                   </p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     {serverConfigured
                       ? 'Server-side JSON-2 API is active for CRM leads and catalog sync.'
                       : 'Set ODOO_URL, ODOO_DB, and ODOO_API_KEY in server environment variables to enable live Odoo 20 sync.'}
@@ -420,7 +423,7 @@ export function Odoo20HeaderModal({
                 type="button"
                 onClick={handleSyncCatalog}
                 disabled={syncLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5DBB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B4B98] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B4DA2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#093E85] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncLoading ? 'animate-spin' : ''}`} />
                 {syncLoading ? 'Syncing...' : 'Sync Odoo 20 Catalog'}
@@ -428,15 +431,15 @@ export function Odoo20HeaderModal({
             </div>
 
             {syncMessage && (
-              <p className="text-xs font-medium text-emerald-700">{syncMessage}</p>
+              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{syncMessage}</p>
             )}
             {syncError && (
-              <p className="text-xs font-medium text-rose-600">{syncError}</p>
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{syncError}</p>
             )}
 
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
+                <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-white/[0.04]">
                   {moduleFiles.map((file) => (
                     <button
                       key={file.id}
@@ -444,8 +447,8 @@ export function Odoo20HeaderModal({
                       onClick={() => setActiveFileId(file.id)}
                       className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         activeFile?.id === file.id
-                          ? 'bg-white text-[#1E2A78] shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white text-slate-950 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
                       {file.label.split('/').pop()}
@@ -457,11 +460,11 @@ export function Odoo20HeaderModal({
                   type="button"
                   onClick={handleCopyCode}
                   disabled={!activeFile}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                 >
                   {copiedCode ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       Copied
                     </>
                   ) : (
@@ -473,14 +476,14 @@ export function Odoo20HeaderModal({
                 </button>
               </div>
 
-              <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-950">
-                <div className="flex items-center gap-2 border-b border-slate-800 px-3.5 py-2 text-[11px] font-medium text-slate-400">
-                  <Code2 className="h-3.5 w-3.5 text-sky-400" />
-                  <span>
+              <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-white/10 dark:bg-[#06080D]">
+                <div className="flex items-center gap-2 border-b border-white/10 px-3.5 py-2 text-[11px] font-medium text-slate-400">
+                  <Code2 className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                  <span className="truncate">
                     odoo_20_module/waters_philippines_website/{activeFile?.relPath ?? ''}
                   </span>
                 </div>
-                <pre className="max-h-80 overflow-auto p-4 font-mono text-xs leading-relaxed text-slate-200">
+                <pre className="max-h-72 max-w-full overflow-auto p-3.5 font-mono text-xs leading-relaxed text-slate-200 sm:max-h-80 sm:p-4">
                   <code>{activeFile?.content ?? 'Loading module files...'}</code>
                 </pre>
               </div>

@@ -10,7 +10,13 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { ComparisonSection } from './components/ComparisonSection';
+import {
+  CompletePackageSection,
+  type PackageFilterMode,
+} from './components/CompletePackageSection';
 import { FeaturedEventsSection } from './components/FeaturedEventsSection';
+import { LifetimeFeaturesSection } from './components/LifetimeFeaturesSection';
 import { Navbar } from './components/Navbar';
 import type { Odoo20ModalMode } from './components/Odoo20HeaderModal';
 import { OverviewHeroSection } from './components/OverviewHeroSection';
@@ -57,6 +63,27 @@ export default function App() {
   const [accountInputEmail, setAccountInputEmail] = useState('');
   const [accountError, setAccountError] = useState('');
   const [headerModalMode, setHeaderModalMode] = useState<Odoo20ModalMode>(null);
+  const [packageFocusTick, setPackageFocusTick] = useState(0);
+  const [packageFilterRequest, setPackageFilterRequest] =
+    useState<PackageFilterMode>('all');
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof document !== 'undefined') {
+      return document.documentElement.classList.contains('dark')
+        ? 'dark'
+        : 'light';
+    }
+    return 'dark';
+  });
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      window.localStorage.setItem('waters-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -166,8 +193,29 @@ export default function App() {
     setAccountOpen(false);
   };
 
+  const jumpToPackageSection = (mode: PackageFilterMode = 'all') => {
+    setPackageFilterRequest(mode);
+    setPackageFocusTick((prev) => prev + 1);
+    window.requestAnimationFrame(() => {
+      const target =
+        document.getElementById('complete-package-interactive') ??
+        document.getElementById('complete-package');
+      if (!target) return;
+      const headerHeight =
+        document.querySelector('header')?.getBoundingClientRect().height ?? 76;
+      const top =
+        target.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: 'smooth',
+      });
+    });
+  };
+
+  const isDark = theme === 'dark';
+
   return (
-    <div className="min-h-screen bg-[#F7FAFF] text-slate-900">
+    <div className="min-h-screen bg-[#F7FAFF] text-slate-900 dark:bg-[#06080D] dark:text-slate-100">
       <Navbar
         onOpenAccount={() => setAccountOpen(true)}
         onOpenCart={() => {
@@ -181,12 +229,17 @@ export default function App() {
         bagCount={bagCount}
         isSignedIn={isSignedIn}
         memberName={memberName}
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+        }
         modalMode={headerModalMode}
         onModalModeChange={setHeaderModalMode}
       />
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <OverviewHeroSection
+          isDark={isDark}
           onApplyInstallment={() => setHeaderModalMode('credit')}
           onExploreModels={() => {
             setActiveModelIdx(0);
@@ -195,7 +248,30 @@ export default function App() {
               ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }}
         />
+        <LifetimeFeaturesSection isDark={isDark} />
+        <ComparisonSection
+          isDark={isDark}
+          onExploreNoahPlus={() => jumpToPackageSection('all')}
+        />
+        <CompletePackageSection
+          isDark={isDark}
+          focusTrigger={packageFocusTick}
+          requestedFilter={packageFilterRequest}
+          onApplyInstallment={() => setHeaderModalMode('credit')}
+          onShopReplacementFilters={() => {
+            setActiveModelIdx(0);
+            document
+              .getElementById('hero-3d-showcase-section')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          onAskAboutService={() => {
+            document
+              .getElementById('inquiries')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
         <FeaturedEventsSection
+          isDark={isDark}
           onAddToCart={handleAddToCart}
           activeIndex={activeModelIdx}
           onActiveIndexChange={setActiveModelIdx}
@@ -208,32 +284,32 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Search Waters lineup"
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-20 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-3 pt-10 backdrop-blur-sm dark:bg-black/80 sm:p-4 sm:pt-20"
         >
-          <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-3.5">
-              <Search className="h-4.5 w-4.5 shrink-0 text-[#0F5DBB]" />
+          <div className="flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#0C1018]">
+            <div className="flex items-center gap-3 border-b border-slate-200 dark:border-white/10 px-4 py-3 sm:px-5 sm:py-3.5">
+              <Search className="h-4.5 w-4.5 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
               <input
                 type="search"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search BMP 1000 Noah+, 1100 Noah, 2000 Noah+, 1100S / 1100A H/C..."
-                className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                className="w-full min-w-0 bg-transparent text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto p-2">
+            <div className="flex-1 divide-y divide-slate-200/80 dark:divide-white/[0.08] overflow-y-auto p-2">
               {filteredProducts.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-slate-500">
+                <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
                   No Waters models matched &ldquo;{searchQuery}&rdquo;.
                 </p>
               ) : (
@@ -242,7 +318,7 @@ export default function App() {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 transition hover:bg-sky-50/70"
+                      className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 transition hover:bg-slate-50 dark:hover:bg-white/[0.05]"
                     >
                       <button
                         type="button"
@@ -255,7 +331,7 @@ export default function App() {
                         }}
                         className="flex min-w-0 flex-1 items-center gap-3.5 text-left cursor-pointer"
                       >
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#F4F8FF] p-1">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-sky-100 bg-[#EDF5FF] p-1 dark:border-white/10 dark:bg-[#11192A]">
                           <img
                             src={item.image}
                             alt={item.title}
@@ -264,10 +340,10 @@ export default function App() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900">
+                          <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
                             {item.title}
                           </p>
-                          <p className="truncate text-xs text-slate-500">
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {item.sub} · {item.priceLabel}
                           </p>
                         </div>
@@ -279,7 +355,7 @@ export default function App() {
                           setSearchOpen(false);
                           handleAddToCart(item);
                         }}
-                        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#0F5DBB] px-3 text-xs font-semibold text-white hover:bg-[#0B4B98] cursor-pointer"
+                        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#0B4DA2] px-3 text-xs font-semibold text-white hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                       >
                         <span>Add</span>
                         <ArrowRight className="h-3 w-3" />
@@ -299,19 +375,19 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Customer account"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm dark:bg-black/80 sm:p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-[#0C1018] sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-sky-50 text-[#0F5DBB]">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-sky-50 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-400">
                   <User className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
+                  <h2 className="text-lg font-bold text-slate-950 dark:text-white">
                     {isSignedIn ? `Welcome, ${memberName}` : 'Customer Sign In'}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Waters Philippines member portal
                   </p>
                 </div>
@@ -320,7 +396,7 @@ export default function App() {
                 type="button"
                 onClick={() => setAccountOpen(false)}
                 aria-label="Close account dialog"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4.5 w-4.5" />
               </button>
@@ -328,9 +404,9 @@ export default function App() {
 
             {isSignedIn ? (
               <div className="mt-5 space-y-4">
-                <div className="rounded-xl border border-slate-200 bg-[#F8FBFF] p-4 text-sm">
-                  <p className="font-semibold text-slate-900">{memberName}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-white/10 dark:bg-white/[0.03]">
+                  <p className="font-semibold text-slate-950 dark:text-white">{memberName}</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {accountInputEmail || 'Member verified for faster checkout'}
                   </p>
                 </div>
@@ -341,7 +417,7 @@ export default function App() {
                     setMemberName('');
                     setAccountOpen(false);
                   }}
-                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                 >
                   Sign out
                 </button>
@@ -349,7 +425,7 @@ export default function App() {
             ) : (
               <form onSubmit={handleAccountSubmit} className="mt-5 space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Full Name
                   </label>
                   <input
@@ -357,11 +433,11 @@ export default function App() {
                     value={accountInputName}
                     onChange={(e) => setAccountInputName(e.target.value)}
                     placeholder="e.g. Maria Santos"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0F5DBB] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Email Address
                   </label>
                   <input
@@ -369,17 +445,17 @@ export default function App() {
                     value={accountInputEmail}
                     onChange={(e) => setAccountInputEmail(e.target.value)}
                     placeholder="maria@example.com"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0F5DBB] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                   />
                 </div>
                 {accountError && (
-                  <p className="text-xs font-medium text-rose-600">
+                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                     {accountError}
                   </p>
                 )}
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-[#0F5DBB] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B4B98] cursor-pointer"
+                  className="w-full rounded-xl bg-[#0B4DA2] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   Continue as Member
                 </button>
@@ -395,13 +471,13 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Shopping cart"
-          className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-sm dark:bg-black/80"
         >
-          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="flex h-dvh w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-white/12 dark:bg-[#0C1018]">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 px-4 py-4 sm:px-6">
               <div className="flex items-center gap-2">
-                <ShoppingBag className="h-5 w-5 text-[#0F5DBB]" />
-                <h2 className="text-lg font-bold text-slate-900">
+                <ShoppingBag className="h-5 w-5 text-[#0B4DA2] dark:text-sky-400" />
+                <h2 className="text-lg font-bold text-slate-950 dark:text-white">
                   {checkoutStep === 'details'
                     ? 'Delivery & Payment'
                     : checkoutStep === 'confirmed'
@@ -413,43 +489,43 @@ export default function App() {
                 type="button"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close cart"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
               {checkoutStep === 'confirmed' && confirmedOrder ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <div className="grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+                  <div className="grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
-                  <p className="mt-4 text-xs font-semibold tracking-wide text-emerald-700">
+                  <p className="mt-4 text-xs font-semibold tracking-wide text-emerald-700 dark:text-emerald-400">
                     Order #{confirmedOrder.orderNo} Confirmed — Preparing Shipment
                   </p>
-                  <h3 className="mt-1.5 text-xl font-bold text-slate-900">
+                  <h3 className="mt-1.5 text-xl font-bold text-slate-950 dark:text-white">
                     Thank you, {confirmedOrder.recipient}
                   </h3>
-                  <p className="mt-2 text-sm text-slate-600">
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                     Our Waters Philippines delivery team will reach out shortly to confirm dispatch to{' '}
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-slate-950 dark:text-white">
                       {confirmedOrder.address}
                     </span>
                     .
                   </p>
-                  <div className="mt-6 w-full divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-[#F8FBFF] px-4 text-left text-sm">
+                  <div className="mt-6 w-full divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-left text-sm dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
                     <div className="flex items-center justify-between py-3">
-                      <span className="text-slate-500">Payment</span>
-                      <span className="font-semibold text-slate-900">
+                      <span className="text-slate-500 dark:text-slate-400">Payment</span>
+                      <span className="font-semibold text-slate-950 dark:text-white">
                         {confirmedOrder.method === 'cod'
                           ? 'Cash on Delivery (COD)'
                           : 'Monthly Installment'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between py-3">
-                      <span className="text-slate-500">Total</span>
-                      <span className="tabular-nums font-bold text-[#0F5DBB]">
+                      <span className="text-slate-500 dark:text-slate-400">Total</span>
+                      <span className="tabular-nums font-bold text-[#0B4DA2] dark:text-sky-400">
                         ₱{confirmedOrder.total.toLocaleString('en-PH')}
                       </span>
                     </div>
@@ -460,7 +536,7 @@ export default function App() {
                       setCartOpen(false);
                       setCheckoutStep('cart');
                     }}
-                    className="mt-6 w-full rounded-xl bg-[#0F5DBB] px-6 py-3 text-sm font-semibold text-white hover:bg-[#0B4B98] cursor-pointer"
+                    className="mt-6 w-full rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Continue Browsing
                   </button>
@@ -472,7 +548,7 @@ export default function App() {
                   className="space-y-4"
                 >
                   <div>
-                    <p className="text-xs font-semibold text-slate-700">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Payment Option
                     </p>
                     <div className="mt-2 grid grid-cols-2 gap-2">
@@ -481,8 +557,8 @@ export default function App() {
                         onClick={() => setPaymentMethod('cod')}
                         className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
                           paymentMethod === 'cod'
-                            ? 'border-[#0F5DBB] bg-sky-50 text-[#0F5DBB]'
-                            : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                            ? 'border-[#0B4DA2] bg-sky-50 text-[#0B4DA2] dark:border-sky-400 dark:bg-sky-400/15 dark:text-sky-300'
+                            : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-white/12 dark:text-slate-400 dark:hover:border-white/25'
                         }`}
                       >
                         Cash on Delivery
@@ -492,8 +568,8 @@ export default function App() {
                         onClick={() => setPaymentMethod('installment')}
                         className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
                           paymentMethod === 'installment'
-                            ? 'border-[#0F5DBB] bg-sky-50 text-[#0F5DBB]'
-                            : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                            ? 'border-[#0B4DA2] bg-sky-50 text-[#0B4DA2] dark:border-sky-400 dark:bg-sky-400/15 dark:text-sky-300'
+                            : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-white/12 dark:text-slate-400 dark:hover:border-white/25'
                         }`}
                       >
                         Monthly Installment
@@ -502,7 +578,7 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Full Name
                     </label>
                     <input
@@ -510,11 +586,11 @@ export default function App() {
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Juan Dela Cruz"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0F5DBB] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Mobile Number
                     </label>
                     <input
@@ -522,11 +598,11 @@ export default function App() {
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="0917 000 0000"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0F5DBB] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Delivery Address &amp; Postal Code
                     </label>
                     <textarea
@@ -534,22 +610,22 @@ export default function App() {
                       value={customerAddress}
                       onChange={(e) => setCustomerAddress(e.target.value)}
                       placeholder="House/Unit No., Street, Barangay, City"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0F5DBB] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                     />
                   </div>
                   {checkoutError && (
-                    <p className="text-xs font-medium text-rose-600">
+                    <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                       {checkoutError}
                     </p>
                   )}
                 </form>
               ) : cart.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <ShoppingBag className="h-10 w-10 text-slate-300" />
-                  <p className="mt-3 font-semibold text-slate-900">
+                  <ShoppingBag className="h-10 w-10 text-slate-300 dark:text-slate-600" />
+                  <p className="mt-3 font-semibold text-slate-950 dark:text-white">
                     Your cart is empty
                   </p>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Select any Bio-Mineral Pot or Dispenser from the 3D showcase to get started.
                   </p>
                 </div>
@@ -558,9 +634,9 @@ export default function App() {
                   {cart.map(({ product, quantity }) => (
                     <div
                       key={product.id}
-                      className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-[#F8FBFF] p-3.5"
+                      className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-white/10 dark:bg-white/[0.03]"
                     >
-                      <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-xl bg-white p-1.5">
+                      <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-xl border border-sky-100 bg-[#EDF5FF] p-1.5 dark:border-white/10 dark:bg-[#11192A]">
                         <img
                           src={product.image}
                           alt={product.title}
@@ -569,10 +645,10 @@ export default function App() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-slate-900">
+                        <p className="truncate font-semibold text-slate-950 dark:text-white">
                           {product.title}
                         </p>
-                        <p className="tabular-nums text-xs text-slate-500">
+                        <p className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
                           {product.priceLabel} · or {product.monthly}
                         </p>
                         <div className="mt-2 flex items-center gap-2">
@@ -580,18 +656,18 @@ export default function App() {
                             type="button"
                             onClick={() => updateQty(product.id, -1)}
                             aria-label="Decrease quantity"
-                            className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="tabular-nums min-w-[1.5rem] text-center text-sm font-semibold text-slate-900">
+                          <span className="tabular-nums min-w-[1.5rem] text-center text-sm font-semibold text-slate-950 dark:text-white">
                             {quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQty(product.id, 1)}
                             aria-label="Increase quantity"
-                            className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            className="rounded-md border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -601,7 +677,7 @@ export default function App() {
                         type="button"
                         onClick={() => updateQty(product.id, -quantity)}
                         aria-label={`Remove ${product.title}`}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -612,14 +688,14 @@ export default function App() {
             </div>
 
             {cart.length > 0 && checkoutStep !== 'confirmed' && (
-              <div className="border-t border-slate-200 bg-[#F8FBFF] p-6">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="border-t border-slate-200 bg-slate-50/90 p-4 dark:border-white/10 dark:bg-[#080B12] sm:p-6">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span>Nationwide Delivery</span>
-                  <span className="font-semibold text-emerald-700">Free</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">Free</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-sm">
-                  <span className="text-slate-600">Estimated Total</span>
-                  <span className="tabular-nums text-xl font-bold text-slate-900">
+                  <span className="text-slate-700 dark:text-slate-300">Estimated Total</span>
+                  <span className="tabular-nums text-xl font-bold text-slate-950 dark:text-white">
                     ₱{subtotal.toLocaleString('en-PH')}
                   </span>
                 </div>
@@ -628,7 +704,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setCheckoutStep('details')}
-                    className="mt-4 w-full rounded-xl bg-[#0F5DBB] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#0B4B98] cursor-pointer"
+                    className="mt-4 w-full rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Proceed to Checkout
                   </button>
@@ -637,14 +713,14 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setCheckoutStep('cart')}
-                      className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                     >
                       Back
                     </button>
                     <button
                       type="submit"
                       form="checkout-form"
-                      className="flex-1 rounded-xl bg-[#0F5DBB] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#0B4B98] cursor-pointer"
+                      className="flex-1 rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                     >
                       Confirm Order
                     </button>

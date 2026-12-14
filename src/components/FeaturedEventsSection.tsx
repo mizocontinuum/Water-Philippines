@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
-  ArrowUpRight,
-  Check,
   ChevronLeft,
   ChevronRight,
-  Droplets,
   Maximize2,
   PlayCircle,
   RotateCw,
-  ShieldCheck,
   ShoppingBag,
-  Wrench,
   X,
   ZoomIn,
   ZoomOut,
@@ -29,16 +24,19 @@ function getCircularDiff(index: number, active: number, total: number): number {
 }
 
 interface FeaturedEventsSectionProps {
+  isDark: boolean;
   onAddToCart?: (product: ProductSlide) => void;
   activeIndex?: number;
   onActiveIndexChange?: (idx: number) => void;
 }
 
 export function FeaturedEventsSection({
+  isDark,
   onAddToCart,
   activeIndex,
   onActiveIndexChange,
 }: FeaturedEventsSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [internalActive, setInternalActive] = useState(0);
   const active = activeIndex ?? internalActive;
   const setActive = (next: number | ((prev: number) => number)) => {
@@ -55,10 +53,16 @@ export function FeaturedEventsSection({
   const [inspectOpen, setInspectOpen] = useState(false);
   const [inspectTilt, setInspectTilt] = useState({ rx: 4, ry: -8 });
   const [inspectZoom, setInspectZoom] = useState(1);
-  const [stageSpread, setStageSpread] = useState(310);
+  const [stageSpread, setStageSpread] = useState(250);
+  const [isStageDragging, setIsStageDragging] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
 
+  const stage3DRef = useRef<HTMLDivElement | null>(null);
   const dragStartX = useRef<number | null>(null);
+  const didStageDragRef = useRef<boolean>(false);
+  const wheelAccumRef = useRef<number>(0);
+  const lastWheelStepAtRef = useRef<number>(0);
+  const wheelResetTimerRef = useRef<number | null>(null);
   const inspectDragRef = useRef<{ x: number; y: number } | null>(null);
   const addedTimerRef = useRef<number | null>(null);
 
@@ -104,9 +108,11 @@ export function FeaturedEventsSection({
   useEffect(() => {
     const updateSpread = () => {
       const w = window.innerWidth;
-      if (w < 640) setStageSpread(140);
-      else if (w < 1024) setStageSpread(220);
-      else setStageSpread(265);
+      if (w < 480) setStageSpread(112);
+      else if (w < 768) setStageSpread(168);
+      else if (w < 1024) setStageSpread(210);
+      else if (w < 1280) setStageSpread(200);
+      else setStageSpread(250);
     };
     updateSpread();
     window.addEventListener('resize', updateSpread);
@@ -146,90 +152,166 @@ export function FeaturedEventsSection({
   }, []);
 
   useEffect(() => {
-    if (!autoPlaying) return;
+    if (!autoPlaying || prefersReducedMotion) return;
     const timer = window.setInterval(() => {
       setSelectedHotspotId(null);
       setActive((prev) => (prev + 1) % total);
-    }, 2800);
+    }, 3000);
     return () => window.clearInterval(timer);
-  }, [autoPlaying, total]);
+  }, [autoPlaying, prefersReducedMotion, total]);
+
+  // Laptop two-finger horizontal trackpad swipe on 3D stage
+  useEffect(() => {
+    const el = stage3DRef.current;
+    if (!el || total <= 1) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const horizontalDelta =
+        Math.abs(e.deltaX) > Math.abs(e.deltaY)
+          ? e.deltaX
+          : e.shiftKey
+            ? e.deltaY
+            : 0;
+
+      if (Math.abs(horizontalDelta) < 4) return;
+      e.preventDefault();
+
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+      wheelResetTimerRef.current = window.setTimeout(() => {
+        wheelAccumRef.current = 0;
+      }, 180);
+
+      const now = performance.now();
+      if (now - lastWheelStepAtRef.current < 360) return;
+
+      wheelAccumRef.current += horizontalDelta;
+      if (Math.abs(wheelAccumRef.current) >= 34) {
+        const dir = wheelAccumRef.current > 0 ? 1 : -1;
+        wheelAccumRef.current = 0;
+        lastWheelStepAtRef.current = now;
+        setAutoPlaying(false);
+        setSelectedHotspotId(null);
+        setActive((prev) => (prev + dir + total) % total);
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+    };
+  }, [total]);
+
+  // Global drag completion when pointer leaves the 3D stage
+  useEffect(() => {
+    if (!isStageDragging) return;
+    const handleUp = (e: PointerEvent) => {
+      if (dragStartX.current !== null) {
+        const delta = e.clientX - dragStartX.current;
+        dragStartX.current = null;
+        if (delta > 40) goPrev();
+        else if (delta < -40) goNext();
+      }
+      setIsStageDragging(false);
+    };
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    return () => {
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+    };
+  }, [isStageDragging, active]);
 
   return (
     <div className="cf-root antialiased">
-      {/* Luxury Frameless Floating 3D DoF Hero Stage */}
+      {/* Volumetric 3D Product Showroom */}
       <section
         id="hero-3d-showcase-section"
-        aria-label="Hero 3D Product Showcase"
-        className="relative flex min-h-[680px] w-full scroll-mt-[76px] flex-col justify-between overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#F5FAFF] to-[#EAF3FF] lg:min-h-[750px]"
+        aria-label="Waters Bio-Mineral Pot 3D Product Showcase"
+        className="relative flex min-h-[600px] w-full scroll-mt-[64px] flex-col justify-between overflow-hidden bg-gradient-to-b from-[#EEF5FF] via-[#F7FAFF] to-[#FFFFFF] py-8 dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] sm:min-h-[650px] sm:scroll-mt-[72px] sm:py-10 lg:min-h-[calc(100svh-76px)] lg:scroll-mt-[76px] lg:py-12"
         onPointerMove={(e) => {
+          if (prefersReducedMotion) return;
           const rect = e.currentTarget.getBoundingClientRect();
           const nx = (e.clientX - rect.left) / rect.width - 0.5;
           const ny = (e.clientY - rect.top) / rect.height - 0.5;
           setTilt({
-            rx: -ny * 8,
-            ry: nx * 13,
+            rx: -ny * 9,
+            ry: nx * 15,
             px: nx * 24,
             py: ny * 16,
           });
         }}
         onPointerLeave={() => setTilt({ rx: 0, ry: 0, px: 0, py: 0 })}
       >
-        {/* Subtle Architectural Grid + Dynamic Color-Keyed Radial Studio Aura */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="grid-tex absolute inset-0 opacity-70" />
+        {/* Architectural Grid + Dynamic Color-Keyed Studio Aura */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-75" />
+          <div className="aurora-mid" />
           <div
-            className="absolute left-1/2 top-1/2 h-[540px] w-[680px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px] transition-all duration-700"
+            className="absolute left-1/2 top-1/2 h-[540px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px] transition-all duration-700"
             style={{
               background: `radial-gradient(circle, ${activeSlide.auraSoft} 0%, ${activeSlide.auraEdge} 48%, transparent 74%)`,
-              transform: `translate(calc(-50% + ${tilt.px * 0.5}px), calc(-50% + ${tilt.py * 0.5}px))`,
+              transform: `translate(calc(-50% + ${tilt.px * 0.45}px), calc(-50% + ${tilt.py * 0.45}px))`,
+              opacity: isDark ? 1 : 0.72,
             }}
           />
         </div>
 
-        {/* Unified Hero 3D Product Showcase Container */}
+        {/* Main 3D Stage Container */}
         <div
           id="hero-3d-showcase"
           data-section="Hero 3D Product Showcase"
-          className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-5 sm:px-8"
+          className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 sm:px-6 lg:px-8"
         >
-          {/* Top Editorial Micro-Header & Stage Quick Controls */}
-          <div className="relative z-30 flex w-full items-center justify-between gap-4 border-b border-slate-200/70 pb-4 pt-5 lg:pt-6">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-slate-500">
-              <span className="tabular-nums font-bold tracking-tight text-[#0B4DA2]">
-                {String(active + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          {/* Top Studio Header Bar */}
+          <div className="relative z-30 flex items-center justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-semibold text-[#0B4DA2] dark:text-sky-400">
+              <span className="tabular-nums">
+                {String(active + 1).padStart(2, '0')} /{' '}
+                {String(total).padStart(2, '0')}
               </span>
-              <span aria-hidden="true" className="h-3.5 w-px bg-slate-200" />
-              <span className="font-semibold text-slate-900">Waters Philippines</span>
-              <span aria-hidden="true" className="text-slate-300">
+              <span
+                aria-hidden="true"
+                className="text-slate-300 dark:text-slate-600"
+              >
                 ·
               </span>
-              <span className="text-slate-600">{activeSlide.sub}</span>
-              <span aria-hidden="true" className="hidden text-slate-300 sm:inline">
+              <span>Waters Philippines</span>
+              <span
+                aria-hidden="true"
+                className="hidden text-slate-300 dark:text-slate-600 sm:inline"
+              >
                 ·
               </span>
-              <span className="hidden font-medium text-emerald-700 sm:inline">
+              <span className="hidden text-emerald-700 dark:text-emerald-400 sm:inline">
                 {activeSlide.deliveryNote}
               </span>
             </div>
 
-            {/* Quick Stage Controls */}
-            <div className="hidden items-center gap-1 rounded-xl border border-slate-200/80 bg-white/90 p-1 ring-1 ring-slate-900/[0.04] shadow-[0_10px_28px_-14px_rgba(15,35,85,0.16)] backdrop-blur-md lg:flex">
+            <div className="hidden items-center gap-1 rounded-xl border border-slate-200/90 bg-white/90 p-1 shadow-2xs backdrop-blur-md dark:border-white/12 dark:bg-white/[0.04] lg:flex">
               <button
                 type="button"
                 onClick={() => setAutoPlaying((prev) => !prev)}
-                className={`inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                className={`inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
                   autoPlaying
-                    ? 'bg-sky-50 text-[#0B4DA2]'
-                    : 'text-slate-600 hover:bg-slate-100/75 hover:text-slate-900'
+                    ? 'bg-[#0B4DA2]/10 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-300'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
                 }`}
               >
-                <PlayCircle className="h-3.5 w-3.5 text-[#0B4DA2]" />
+                <PlayCircle className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
                 <span>{autoPlaying ? 'Pause Orbit' : 'Auto-Orbit'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => openInspector()}
-                className="inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg bg-[#0B4DA2] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-all duration-150 hover:bg-[#083B7E] cursor-pointer"
+                className="inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg bg-[#0B4DA2] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-all duration-150 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>3D Zoom</span>
@@ -237,945 +319,586 @@ export function FeaturedEventsSection({
             </div>
           </div>
 
-          {/* Center Main 3D Floating Stage */}
-          <div className="relative z-20 grid w-full flex-1 grid-cols-1 items-center gap-8 py-6 lg:grid-cols-12 lg:gap-12 lg:py-7">
-          {/* Left-Rail Focused Product Detail (Shows ONLY Active Focused Product) */}
-          <div className="order-2 flex flex-col justify-center lg:order-1 lg:col-span-5 lg:pr-4">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeSlide.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className="max-w-[445px]"
-              >
-                <p className="text-[13px] font-semibold tracking-tight text-[#0B4DA2]">
-                  {activeSlide.sub} <span className="mx-1.5 font-normal text-slate-300">·</span>{' '}
-                  <span className="font-medium text-slate-500">{activeSlide.spec}</span>
-                </p>
+          {/* Center Main 3D Split Stage */}
+          <div className="relative z-20 grid w-full flex-1 grid-cols-1 items-center gap-6 py-4 sm:gap-8 lg:grid-cols-12 lg:gap-10 lg:py-6">
+            {/* Left-Rail Focused Product Info */}
+            <div className="order-2 flex flex-col justify-center lg:order-1 lg:col-span-5 lg:pr-4">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeSlide.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="max-w-xl lg:max-w-[460px]"
+                >
+                  <p className="text-[13px] font-semibold tracking-tight text-[#0B4DA2] dark:text-sky-400">
+                    {activeSlide.sub}{' '}
+                    <span className="mx-1.5 font-normal text-slate-400 dark:text-slate-600">
+                      ·
+                    </span>{' '}
+                    <span className="font-medium text-slate-600 dark:text-slate-400">
+                      {activeSlide.spec}
+                    </span>
+                  </p>
 
-                <h2 className="mt-3 text-balance text-3xl font-extrabold uppercase leading-[1.02] tracking-[-0.032em] text-slate-950 sm:text-4xl xl:text-[46px]">
-                  {activeSlide.title}
-                </h2>
+                  <h2 className="mt-2.5 text-balance text-2xl font-extrabold uppercase leading-[1.04] tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl xl:text-[44px]">
+                    {activeSlide.title}
+                  </h2>
 
-                {/* Product Description */}
-                <p className="mt-4 max-w-[43ch] text-[15.5px] leading-[1.7] text-slate-600">
-                  {activeSlide.description}
-                </p>
+                  <p className="mt-3.5 max-w-[48ch] text-[14.5px] leading-[1.68] text-slate-600 dark:text-slate-300 sm:text-[15.5px]">
+                    {activeSlide.description}
+                  </p>
 
-                {/* Contiguous Pricing & Direct Action Module */}
-                <div className="mt-6 border-t border-slate-200/80 pt-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <div>
-                      <p className="tabular-nums text-[34px] font-bold leading-none tracking-[-0.025em] text-slate-950 sm:text-[40px]">
-                        {activeSlide.priceLabel}
-                      </p>
-                      <p className="tabular-nums mt-2 text-[13px] font-medium text-slate-500">
-                        Installment from{' '}
-                        <span className="font-semibold text-[#0B4DA2]">
-                          {activeSlide.monthly}
-                        </span>{' '}
-                        · {activeSlide.downpayment}
-                      </p>
+                  {/* Pricing & Direct Action Module */}
+                  <div className="mt-6 border-t border-slate-200/85 pt-5 dark:border-white/10">
+                    <div className="flex flex-wrap items-baseline justify-between gap-3">
+                      <div>
+                        <p className="tabular-nums text-[28px] font-bold leading-none tracking-[-0.025em] text-slate-950 dark:text-white sm:text-[38px]">
+                          {activeSlide.priceLabel}
+                        </p>
+                        <p className="tabular-nums mt-2 text-[13px] font-medium text-slate-600 dark:text-slate-400">
+                          Installment from{' '}
+                          <span className="font-semibold text-[#0B4DA2] dark:text-sky-400">
+                            {activeSlide.monthly}
+                          </span>{' '}
+                          · {activeSlide.downpayment}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => handleAdd(activeSlide)}
+                        className="inline-flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-7 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#093E85] active:translate-y-0 dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                      >
+                        <ShoppingBag className="h-4 w-4" />
+                        <span>
+                          {addedId === activeSlide.id
+                            ? 'Added to Cart'
+                            : 'Add to Cart'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openInspector()}
+                        className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-5.5 text-sm font-semibold text-slate-900 shadow-2xs transition-all duration-150 hover:border-[#0B4DA2]/40 hover:bg-sky-50/70 dark:border-white/14 dark:bg-white/[0.04] dark:text-white dark:backdrop-blur dark:hover:border-sky-400/50 dark:hover:bg-white/[0.08] cursor-pointer sm:w-auto"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
+                        <span>Inspect 3D</span>
+                      </button>
                     </div>
                   </div>
-
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handleAdd(activeSlide)}
-                      className="inline-flex h-12 items-center gap-2.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6.5 text-sm font-semibold text-white shadow-[0_16px_32px_-12px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] active:translate-y-0 cursor-pointer"
-                    >
-                      <ShoppingBag className="h-4 w-4" />
-                      <span>{addedId === activeSlide.id ? 'Added to Cart' : 'Add to Cart'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openInspector()}
-                      className="inline-flex h-12 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-300/80 bg-white/90 px-5 text-sm font-semibold text-slate-700 shadow-2xs backdrop-blur transition-all duration-150 hover:border-[#0B4DA2]/45 hover:text-[#0B4DA2] cursor-pointer"
-                    >
-                      <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2]" />
-                      <span>Inspect 3D</span>
-                    </button>
-                  </div>
-
-                  <p className="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
-                    <span>Non-Electric</span>
-                    <span aria-hidden="true" className="text-slate-300">
-                      ·
-                    </span>
-                    <span>Alkaline pH 7.5–8.5</span>
-                    <span aria-hidden="true" className="text-slate-300">
-                      ·
-                    </span>
-                    <span className="text-emerald-700">{activeSlide.deliveryNote}</span>
-                  </p>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          {/* Center-Right Frameless 3D Depth-of-Field Stage */}
-          <div
-            className="order-1 relative flex h-[390px] w-full items-center justify-center sm:h-[460px] lg:order-2 lg:col-span-7 lg:h-[530px]"
-            role="region"
-            aria-label="Floating 3D Waters Product Carousel"
-            style={{ perspective: '1350px', transformStyle: 'preserve-3d' }}
-            onPointerDown={(e) => {
-              dragStartX.current = e.clientX;
-            }}
-            onPointerUp={(e) => {
-              if (dragStartX.current === null) return;
-              const delta = e.clientX - dragStartX.current;
-              dragStartX.current = null;
-              if (delta > 45) goPrev();
-              else if (delta < -45) goNext();
-            }}
-          >
-            {/* Giant Model Name Typography Cleanly Positioned Across Upper Skyline Behind Dome */}
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center pt-0 select-none sm:pt-1"
-              style={{
-                transform: `translate3d(${-tilt.px * 0.45}px, ${-tilt.py * 0.28}px, -90px)`,
-              }}
-            >
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={activeSlide.id}
-                  initial={{ opacity: 0, y: 18, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -16, scale: 1.03 }}
-                  transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                  className="block whitespace-nowrap text-center text-[11vw] font-extrabold uppercase leading-[0.9] tracking-[-0.02em] sm:text-[72px] lg:text-[84px] xl:text-[94px]"
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    backgroundImage: `linear-gradient(180deg, ${activeSlide.accentHex} 0%, ${activeSlide.secondaryHex} 76%, rgba(255,255,255,0.42) 100%)`,
-                    WebkitBackgroundClip: 'text',
-                    backgroundClip: 'text',
-                    color: 'transparent',
-                    opacity: 0.9,
-                  }}
-                >
-                  {activeSlide.backdropWord}
-                </motion.span>
+                </motion.div>
               </AnimatePresence>
             </div>
 
-            {/* 1. Background Mist Water Drop (Upper-Left Soft DoF Depth) */}
-            <motion.div
-              aria-hidden="true"
-              animate={{
-                y: [0, -7, 0],
-                rotate: [10, 14, 10],
-                x: tilt.px * 0.38,
+            {/* Center-Right Open 3D Spatial Product Stage */}
+            <div
+              ref={stage3DRef}
+              className={`order-1 relative flex h-[360px] w-full touch-pan-y select-none items-center justify-center sm:h-[450px] lg:order-2 lg:col-span-7 lg:h-[520px] ${
+                isStageDragging ? 'cursor-grabbing' : 'cursor-grab'
+              }`}
+              role="region"
+              aria-roledescription="3D product carousel"
+              aria-label="Interactive 3D Waters Bio-Mineral Pot Showcase"
+              style={{ perspective: '1400px', transformStyle: 'preserve-3d' }}
+              onPointerDown={(e) => {
+                dragStartX.current = e.clientX;
+                didStageDragRef.current = false;
+                setIsStageDragging(true);
               }}
-              transition={{
-                y: { repeat: Infinity, duration: 6.2, ease: 'easeInOut' },
-                rotate: { repeat: Infinity, duration: 6.2, ease: 'easeInOut' },
-                x: { type: 'spring', stiffness: 110, damping: 20 },
-              }}
-              className="pointer-events-none absolute left-[11%] top-[19%] z-10 h-11 w-9 opacity-75 blur-[1.4px] sm:left-[15%] sm:h-14 sm:w-12"
-              style={{
-                transform: 'translateZ(-50px)',
-                filter: `blur(1.4px) drop-shadow(0 14px 20px ${activeSlide.auraSoft})`,
-              }}
-            >
-              <WaterDropSvg
-                idPrefix="bg-left"
-                accentHex={activeSlide.accentHex}
-                secondaryHex={activeSlide.secondaryHex}
-              />
-            </motion.div>
-
-            {/* 2. Hero Shoulder Crystal Water Drop (Midground Upper-Right) */}
-            <motion.div
-              aria-hidden="true"
-              animate={{
-                y: [0, -11, 0],
-                rotate: [-8, -3, -8],
-                x: tilt.px * 0.78,
-              }}
-              transition={{
-                y: { repeat: Infinity, duration: 5.0, ease: 'easeInOut' },
-                rotate: { repeat: Infinity, duration: 5.0, ease: 'easeInOut' },
-                x: { type: 'spring', stiffness: 120, damping: 18 },
-              }}
-              className="pointer-events-none absolute right-[9%] top-[20%] z-10 h-16 w-14 sm:right-[13%] sm:h-[92px] sm:w-[78px]"
-              style={{
-                transform: 'translateZ(-15px)',
-                filter: `drop-shadow(0 22px 30px ${activeSlide.auraSoft}) drop-shadow(0 6px 12px rgba(15, 35, 85, 0.14))`,
+              onPointerMove={(e) => {
+                if (
+                  dragStartX.current !== null &&
+                  Math.abs(e.clientX - dragStartX.current) > 8
+                ) {
+                  didStageDragRef.current = true;
+                }
               }}
             >
-              <WaterDropSvg
-                idPrefix="hero-right"
-                accentHex={activeSlide.accentHex}
-                secondaryHex={activeSlide.secondaryHex}
-              />
-            </motion.div>
-
-            {/* 3. Foreground Crisp Water Droplet (Lower-Left Parallax Layer) */}
-            <motion.div
-              aria-hidden="true"
-              animate={{
-                y: [0, 9, 0],
-                rotate: [8, 13, 8],
-                x: tilt.px * 1.25,
-              }}
-              transition={{
-                y: { repeat: Infinity, duration: 4.4, ease: 'easeInOut' },
-                rotate: { repeat: Infinity, duration: 4.4, ease: 'easeInOut' },
-                x: { type: 'spring', stiffness: 140, damping: 18 },
-              }}
-              className="pointer-events-none absolute bottom-[17%] left-[13%] z-40 h-10 w-8 sm:bottom-[18%] sm:left-[18%] sm:h-12 sm:w-10"
-              style={{
-                transform: 'translateZ(65px)',
-                filter: `drop-shadow(0 18px 24px ${activeSlide.auraSoft}) drop-shadow(0 4px 10px rgba(15, 35, 85, 0.18))`,
-              }}
-            >
-              <WaterDropSvg
-                idPrefix="fg-left"
-                accentHex={activeSlide.accentHex}
-                secondaryHex={activeSlide.secondaryHex}
-              />
-            </motion.div>
-
-            {/* 4. Foreground Tiny Dew Bead (Lower-Right Parallax Accent) */}
-            <motion.div
-              aria-hidden="true"
-              animate={{
-                y: [0, -8, 0],
-                rotate: [-14, -9, -14],
-                x: tilt.px * 1.4,
-              }}
-              transition={{
-                y: { repeat: Infinity, duration: 3.9, ease: 'easeInOut' },
-                rotate: { repeat: Infinity, duration: 3.9, ease: 'easeInOut' },
-                x: { type: 'spring', stiffness: 150, damping: 18 },
-              }}
-              className="pointer-events-none absolute bottom-[28%] right-[16%] z-40 h-6 w-5 sm:right-[21%] sm:h-7 sm:w-6"
-              style={{
-                transform: 'translateZ(80px)',
-                filter: `drop-shadow(0 12px 16px ${activeSlide.auraSoft})`,
-              }}
-            >
-              <WaterDropSvg
-                idPrefix="fg-bead"
-                accentHex={activeSlide.accentHex}
-                secondaryHex={activeSlide.secondaryHex}
-              />
-            </motion.div>
-
-            {/* Floating DoF Cutout Units */}
-            {WATERS_PRODUCTS.map((slide, idx) => {
-              const diff = getCircularDiff(idx, active, total);
-              const isActive = diff === 0;
-              const isNeighbor = Math.abs(diff) === 1;
-
-              const xOffset =
-                diff === 0
-                  ? 0
-                  : diff === 1
-                    ? stageSpread
-                    : diff === -1
-                      ? -stageSpread
-                      : diff > 0
-                        ? stageSpread * 1.65
-                        : -stageSpread * 1.65;
-
-              const targetScale = isActive ? 1.02 : isNeighbor ? 0.62 : 0.42;
-              const targetOpacity = isActive ? 1 : isNeighbor ? 0.62 : 0;
-              const targetZ = isActive ? 54 : isNeighbor ? -95 : -210;
-              const targetY = isActive ? 0 : isNeighbor ? 10 : 20;
-              const targetBlur = isActive
-                ? 'blur(0px)'
-                : isNeighbor
-                  ? 'blur(3.2px)'
-                  : 'blur(9px)';
-
-              return (
-                <motion.div
-                  key={slide.id}
-                  initial={false}
-                  animate={{
-                    x: xOffset,
-                    y: targetY,
-                    z: targetZ,
-                    scale: targetScale,
-                    opacity: targetOpacity,
-                    filter: targetBlur,
-                    rotateY: isActive ? tilt.ry * 1.2 : diff * -24,
-                    rotateX: isActive ? tilt.rx * 1.15 : 0,
-                  }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 170,
-                    damping: 24,
-                    mass: 0.9,
-                  }}
-                  onClick={() => {
-                    if (!isActive) selectModel(idx);
-                  }}
-                  style={{
-                    zIndex: isActive ? 30 : isNeighbor ? 15 : 5,
-                    transformStyle: 'preserve-3d',
-                    pointerEvents:
-                      isActive || isNeighbor ? 'auto' : 'none',
-                  }}
-                  className={`absolute flex flex-col items-center justify-center ${
-                    isActive
-                      ? 'cursor-grab active:cursor-grabbing'
-                      : 'cursor-pointer'
-                  }`}
-                >
-                  {/* Floating Levitation Wrapper */}
-                  <motion.div
-                    animate={
-                      isActive
-                        ? { y: [0, -9, 0] }
-                        : { y: 0 }
-                    }
-                    transition={
-                      isActive
-                        ? {
-                            repeat: Infinity,
-                            duration: 4.6,
-                            ease: 'easeInOut',
-                          }
-                        : { duration: 0.3 }
-                    }
-                    style={{ transformStyle: 'preserve-3d' }}
-                    className="relative mt-11 flex h-[305px] items-center justify-center sm:mt-14 sm:h-[365px] lg:h-[400px]"
+              {/* Luminous Architectural Skyline Type Behind 3D Unit */}
+              <div
+                className="pointer-events-none absolute inset-x-4 top-4 z-10 flex justify-center select-none sm:top-6"
+                style={{
+                  transform: `translate3d(${-tilt.px * 0.45}px, ${-tilt.py * 0.25}px, -120px)`,
+                }}
+              >
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={activeSlide.id}
+                    initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -14, scale: 1.03 }}
+                    transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                    className="block max-w-full whitespace-nowrap text-center text-[clamp(1.75rem,8vw,3.4rem)] font-extrabold uppercase leading-[0.88] tracking-[-0.025em] sm:text-[54px] lg:text-[clamp(2.75rem,4.4vw,4.5rem)]"
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      backgroundImage: isDark
+                        ? 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, #38BDF8 62%, rgba(6,8,13,0.06) 100%)'
+                        : 'linear-gradient(180deg, rgba(11,77,162,0.82) 0%, #0284C7 56%, rgba(234,243,255,0.08) 100%)',
+                      WebkitBackgroundClip: 'text',
+                      backgroundClip: 'text',
+                      color: 'transparent',
+                      opacity: isDark ? 0.88 : 0.78,
+                    }}
                   >
-                    {/* Sculptural Key-Light & Studio Rim Bloom Behind Active Product */}
-                    {isActive && (
-                      <>
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-3 inset-y-6 -z-10 rounded-full blur-2xl transition-transform duration-300"
-                          style={{
-                            transform: `translate3d(${tilt.px * 0.4}px, ${tilt.py * 0.3}px, -42px)`,
-                            background: `radial-gradient(ellipse at 50% 42%, rgba(255,255,255,0.96) 0%, ${slide.auraSoft} 54%, transparent 78%)`,
-                          }}
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -inset-x-4 top-8 bottom-12 -z-20 rounded-full blur-3xl opacity-75 transition-transform duration-300"
-                          style={{
-                            transform: `translate3d(${-tilt.px * 0.35}px, ${-tilt.py * 0.2}px, -70px)`,
-                            background: `radial-gradient(circle at 50% 45%, ${slide.auraEdge} 0%, transparent 72%)`,
-                          }}
-                        />
-                      </>
-                    )}
+                    {activeSlide.backdropWord}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
 
-                    <img
-                      src={slide.image}
-                      alt={slide.title}
-                      draggable={false}
-                      className="h-full w-auto select-none object-contain transition-[filter] duration-500"
-                      style={{
-                        transform: isActive ? 'translateZ(24px)' : 'translateZ(0px)',
-                        filter: isActive
-                          ? `drop-shadow(${Math.round(-tilt.px * 0.25)}px 30px 32px rgba(15, 35, 85, 0.24)) drop-shadow(0 8px 16px ${slide.auraSoft}) drop-shadow(0 2px 5px rgba(15, 35, 85, 0.12)) brightness(1.01) contrast(1.04) saturate(1.07)`
-                          : 'drop-shadow(0 14px 20px rgba(15, 35, 85, 0.14)) contrast(0.99)',
-                      }}
-                    />
-                  </motion.div>
+              {/* Depth-of-Field Floating 3D Water Droplets */}
+              <motion.div
+                aria-hidden="true"
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: [0, -8, 0], x: -tilt.px * 0.4 }
+                }
+                transition={{
+                  y: { repeat: Infinity, duration: 5.1, ease: 'easeInOut' },
+                  x: { type: 'spring', stiffness: 140, damping: 20 },
+                }}
+                className="pointer-events-none absolute left-[10%] top-[18%] z-10 h-8 w-6 opacity-70 blur-[0.5px] sm:left-[15%]"
+                style={{ transform: 'translateZ(-40px) rotate(-14deg)' }}
+              >
+                <WaterDropSvg
+                  idPrefix="show-bg-1"
+                  accentHex={activeSlide.accentHex}
+                  secondaryHex={activeSlide.secondaryHex}
+                  showCaustic
+                />
+              </motion.div>
 
-                  {/* 3D Volumetric Studio Floor Disc + Dynamic Cast Shadow */}
-                  <div
-                    className="relative mt-2 flex items-center justify-center"
-                    style={{ transformStyle: 'preserve-3d' }}
-                  >
-                    {isActive && (
-                      <>
-                        {/* Subtle Translucent Glass Podium Ring Anchoring True 3D Depth */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute h-12 w-68 rounded-[100%] border sm:w-80"
-                          style={{
-                            transform: `translate3d(${-tilt.px * 0.18}px, 1px, -18px)`,
-                            borderColor: 'rgba(255, 255, 255, 0.85)',
-                            background: `radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.58) 0%, ${slide.auraEdge} 62%, transparent 88%)`,
-                            boxShadow: `0 10px 26px -10px ${slide.auraSoft}`,
-                          }}
-                        />
-                        <motion.div
-                          aria-hidden="true"
-                          animate={{
-                            scale: [0.94, 1.1, 0.94],
-                            opacity: [0.36, 0.12, 0.36],
-                          }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: 4.6,
-                            ease: 'easeInOut',
-                          }}
-                          className="pointer-events-none absolute h-11 w-72 rounded-[100%] border sm:w-84"
-                          style={{
-                            borderColor: `${slide.secondaryHex}4A`,
-                          }}
-                        />
-                        <motion.div
-                          aria-hidden="true"
-                          animate={{
-                            scale: [1, 1.06, 1],
-                            opacity: [0.46, 0.22, 0.46],
-                          }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: 4.6,
-                            ease: 'easeInOut',
-                          }}
-                          className="pointer-events-none absolute h-7 w-52 rounded-[100%] border sm:w-64"
-                          style={{
-                            borderColor: `${slide.accentHex}40`,
-                          }}
-                        />
-                      </>
-                    )}
+              <motion.div
+                aria-hidden="true"
+                animate={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: [0, -10, 0], x: tilt.px * 0.9 }
+                }
+                transition={{
+                  y: { repeat: Infinity, duration: 4.3, ease: 'easeInOut' },
+                  x: { type: 'spring', stiffness: 150, damping: 18 },
+                }}
+                className="pointer-events-none absolute bottom-[22%] right-[12%] z-20 h-7 w-6 opacity-85 sm:right-[16%]"
+                style={{
+                  transform: 'translateZ(30px) rotate(12deg)',
+                  filter: isDark
+                    ? 'drop-shadow(0 12px 18px rgba(56, 189, 248, 0.3))'
+                    : 'drop-shadow(0 12px 16px rgba(11, 77, 162, 0.2))',
+                }}
+              >
+                <WaterDropSvg
+                  idPrefix="show-fg-1"
+                  accentHex={activeSlide.accentHex}
+                  secondaryHex={activeSlide.secondaryHex}
+                  showCaustic
+                />
+              </motion.div>
+
+              {/* 5-Model Depth-Stepped 3D Coverflow Amphitheater */}
+              <div
+                className="relative flex h-full w-full items-center justify-center"
+                style={{ transformStyle: 'preserve-3d' }}
+              >
+                {WATERS_PRODUCTS.map((slide, idx) => {
+                  const diff = getCircularDiff(idx, active, total);
+                  const abs = Math.abs(diff);
+                  const isActive = diff === 0;
+                  const isNeighbor = abs === 1;
+                  const isOuter = abs === 2;
+
+                  const xOffset =
+                    diff === 0
+                      ? 0
+                      : isNeighbor
+                        ? diff * stageSpread
+                        : diff * stageSpread * 1.62;
+
+                  const targetScale = isActive
+                    ? 1.06
+                    : isNeighbor
+                      ? 0.66
+                      : 0.44;
+                  const targetOpacity = isActive
+                    ? 1
+                    : isNeighbor
+                      ? 0.62
+                      : isOuter
+                        ? 0.22
+                        : 0;
+                  const targetZ = isActive ? 72 : isNeighbor ? -110 : -240;
+                  const targetY = isActive ? -6 : isNeighbor ? 12 : 24;
+                  const targetBlur = isActive
+                    ? 'blur(0px)'
+                    : isNeighbor
+                      ? 'blur(1px)'
+                      : 'blur(2.6px)';
+
+                  return (
                     <motion.div
-                      animate={
-                        isActive
-                          ? {
-                              scaleX: [1, 0.88, 1],
-                              opacity: [0.9, 0.56, 0.9],
-                            }
-                          : { scaleX: 1, opacity: 0.45 }
-                      }
-                      transition={
-                        isActive
-                          ? {
-                              repeat: Infinity,
-                              duration: 4.6,
-                              ease: 'easeInOut',
-                            }
-                          : { duration: 0.3 }
-                      }
-                      className="pointer-events-none h-5 w-48 rounded-[100%] blur-md sm:w-60"
-                      style={{
-                        transform: isActive
-                          ? `translateX(${-tilt.px * 0.25}px)`
-                          : undefined,
-                        background: isActive
-                          ? 'radial-gradient(ellipse at center, rgba(15,35,85,0.28) 0%, rgba(15,93,187,0.10) 48%, transparent 76%)'
-                          : 'radial-gradient(ellipse at center, rgba(15,35,85,0.12) 0%, transparent 72%)',
+                      key={slide.id}
+                      initial={false}
+                      animate={{
+                        x: xOffset,
+                        y: targetY,
+                        z: targetZ,
+                        scale: targetScale,
+                        opacity: targetOpacity,
+                        filter: targetBlur,
+                        rotateY: prefersReducedMotion
+                          ? 0
+                          : isActive
+                            ? tilt.ry * 1.2
+                            : diff * -26,
+                        rotateX: prefersReducedMotion
+                          ? 0
+                          : isActive
+                            ? tilt.rx * 1.1
+                            : 0,
                       }}
-                    />
-                  </div>
-                </motion.div>
-              );
-            })}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.15 }
+                          : {
+                              type: 'spring',
+                              stiffness: 190,
+                              damping: 24,
+                              mass: 0.9,
+                            }
+                      }
+                      onClick={() => {
+                        if (didStageDragRef.current) return;
+                        if (!isActive) selectModel(idx);
+                      }}
+                      style={{
+                        zIndex: isActive ? 30 : isNeighbor ? 18 : 8,
+                        transformStyle: 'preserve-3d',
+                        pointerEvents: isActive || isNeighbor ? 'auto' : 'none',
+                      }}
+                      className={`group/unit absolute flex flex-col items-center justify-center ${
+                        isActive
+                          ? 'cursor-grab active:cursor-grabbing'
+                          : 'cursor-pointer hover:opacity-95'
+                      }`}
+                    >
+                      {/* Levitating Volumetric Cutout Frame */}
+                      <motion.div
+                        animate={
+                          isActive && !prefersReducedMotion
+                            ? { y: [0, -9, 0] }
+                            : { y: 0 }
+                        }
+                        transition={
+                          isActive && !prefersReducedMotion
+                            ? {
+                                repeat: Infinity,
+                                duration: 4.8,
+                                ease: 'easeInOut',
+                              }
+                            : { duration: 0.25 }
+                        }
+                        style={{ transformStyle: 'preserve-3d' }}
+                        className="relative mt-10 flex h-[220px] items-center justify-center sm:mt-14 sm:h-[300px] lg:mt-16 lg:h-[350px]"
+                      >
+                        {isActive && (
+                          <>
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-2 inset-y-4 -z-10 rounded-full blur-2xl transition-transform duration-300"
+                              style={{
+                                transform: `translate3d(${tilt.px * 0.42}px, ${tilt.py * 0.3}px, -46px)`,
+                                background: `radial-gradient(ellipse at 50% 45%, rgba(56,189,248,0.34) 0%, ${slide.auraSoft} 54%, transparent 76%)`,
+                              }}
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -inset-x-6 top-6 bottom-10 -z-20 rounded-full opacity-75 blur-3xl transition-transform duration-300"
+                              style={{
+                                transform: `translate3d(${-tilt.px * 0.35}px, ${-tilt.py * 0.2}px, -78px)`,
+                                background: `radial-gradient(circle at 50% 45%, ${slide.auraEdge} 0%, transparent 74%)`,
+                              }}
+                            />
+                          </>
+                        )}
 
-            {/* Unobtrusive Stage Edge Navigation Arrows & Micro-Interaction Hint */}
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label="Previous 3D model"
-              className="hidden sm:grid absolute left-1 top-1/2 z-40 h-10 w-10 -translate-y-1/2 place-items-center rounded-xl border border-slate-200/85 bg-white/90 text-slate-600 shadow-[0_8px_20px_-10px_rgba(15,35,85,0.2)] backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer"
-            >
-              <ChevronLeft className="h-4.5 w-4.5" />
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label="Next 3D model"
-              className="hidden sm:grid absolute right-1 top-1/2 z-40 h-10 w-10 -translate-y-1/2 place-items-center rounded-xl border border-slate-200/85 bg-white/90 text-slate-600 shadow-[0_8px_20px_-10px_rgba(15,35,85,0.2)] backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer"
-            >
-              <ChevronRight className="h-4.5 w-4.5" />
-            </button>
+                        <div
+                          className="relative h-full"
+                          style={{
+                            transform: isActive
+                              ? 'translateZ(24px)'
+                              : 'translateZ(0px)',
+                          }}
+                        >
+                          <img
+                            src={slide.image}
+                            alt={slide.title}
+                            draggable={false}
+                            className="h-full w-auto select-none object-contain transition-[filter] duration-500"
+                            style={{
+                              filter: isActive
+                                ? isDark
+                                  ? `drop-shadow(${Math.round(-tilt.px * 0.28)}px 30px 36px rgba(0, 0, 0, 0.7)) drop-shadow(0 8px 22px ${slide.auraSoft}) brightness(1.03) contrast(1.05) saturate(1.06)`
+                                  : `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 28px rgba(15, 35, 85, 0.22)) drop-shadow(0 8px 18px ${slide.auraSoft}) contrast(1.04) saturate(1.05)`
+                                : isDark
+                                  ? 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.5)) contrast(0.97)'
+                                  : 'drop-shadow(0 14px 20px rgba(15, 35, 85, 0.14)) contrast(0.97)',
+                            }}
+                          />
+                        </div>
+                      </motion.div>
 
+                      {/* Calibrated Studio Contact Floor Shadow */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none relative mt-2 flex flex-col items-center justify-center"
+                      >
+                        <div
+                          className="h-5 w-44 rounded-[100%] blur-md sm:w-56"
+                          style={{
+                            transform: isActive
+                              ? `translateX(${-tilt.px * 0.2}px)`
+                              : undefined,
+                            background: isActive
+                              ? isDark
+                                ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.8) 0%, rgba(56,189,248,0.18) 48%, transparent 75%)'
+                                : 'radial-gradient(ellipse at center, rgba(15,35,85,0.22) 0%, rgba(14,165,233,0.12) 48%, transparent 75%)'
+                              : isDark
+                                ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.45) 0%, transparent 70%)'
+                                : 'radial-gradient(ellipse at center, rgba(15,35,85,0.14) 0%, transparent 70%)',
+                          }}
+                        />
+                        {isNeighbor && (
+                          <span className="mt-2 text-[11px] font-semibold tracking-wide text-slate-500 transition-colors group-hover/unit:text-[#0B4DA2] dark:text-slate-400 dark:group-hover/unit:text-sky-300">
+                            {slide.shortRail}
+                          </span>
+                        )}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Stage Edge Navigation Arrows */}
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous 3D model"
+                className="hidden sm:grid absolute left-1 top-1/2 z-40 h-10 w-10 -translate-y-1/2 place-items-center rounded-xl border border-slate-200 bg-white/90 text-slate-700 shadow-lg backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/14 dark:bg-[#0C1018]/85 dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+              >
+                <ChevronLeft className="h-4.5 w-4.5" />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next 3D model"
+                className="hidden sm:grid absolute right-1 top-1/2 z-40 h-10 w-10 -translate-y-1/2 place-items-center rounded-xl border border-slate-200 bg-white/90 text-slate-700 shadow-lg backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/14 dark:bg-[#0C1018]/85 dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+              >
+                <ChevronRight className="h-4.5 w-4.5" />
+              </button>
+            </div>
           </div>
-        </div>
 
-          {/* Bottom Model Dock & Carousel Navigation Bar */}
-          <div className="relative z-30 w-full pb-6 pt-2 sm:pb-8">
-            <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200/70 pt-4 sm:flex-row">
-              {/* Prev / Progress Dots / Next */}
-              <div className="flex items-center gap-2.5">
-                <button
-                  id="prev"
-                  type="button"
-                  onClick={goPrev}
-                  aria-label="Previous product"
-                  className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200/85 bg-white/90 text-slate-700 shadow-2xs backdrop-blur-md transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer"
-                >
-                  <ChevronLeft className="h-4.5 w-4.5" />
-                </button>
+          {/* Bottom Model Dock & Quick Action Rail */}
+          <div className="relative z-30 flex flex-col items-center justify-between gap-3.5 border-t border-slate-200/85 pt-4 dark:border-white/10 lg:flex-row lg:gap-4">
+            {/* Prev / Animated Model Rail / Next */}
+            <div className="flex max-w-full items-center justify-center gap-2 sm:gap-2.5">
+              <button
+                id="prev"
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous product"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs backdrop-blur-md transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+              >
+                <ChevronLeft className="h-4.5 w-4.5" />
+              </button>
 
-                <div className="flex items-center gap-2 px-2 md:hidden" id="dots">
-                  {WATERS_PRODUCTS.map((slide, idx) => (
+              <div className="flex items-center gap-2 px-2 md:hidden" id="dots">
+                {WATERS_PRODUCTS.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => selectModel(idx)}
+                    aria-label={`View ${slide.title}`}
+                    title={slide.title}
+                    className={`dot ${idx === active ? 'active' : ''}`}
+                  />
+                ))}
+              </div>
+
+              {/* Tablet & Desktop Direct Model Switcher Dock */}
+              <div
+                className="hidden max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/90 p-1 shadow-2xs backdrop-blur-md dark:border-white/12 dark:bg-white/[0.04] md:flex"
+                role="tablist"
+                aria-label="Waters model switcher"
+              >
+                {WATERS_PRODUCTS.map((slide, idx) => {
+                  const isCurrent = idx === active;
+                  return (
                     <button
                       key={slide.id}
                       type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
                       onClick={() => selectModel(idx)}
-                      aria-label={`View ${slide.title}`}
-                      title={slide.title}
-                      className={`dot ${idx === active ? 'active' : ''}`}
-                    />
-                  ))}
-                </div>
-
-                {/* Desktop Direct 1-Click Model Switcher Dock */}
-                <div
-                  className="hidden items-center gap-1 rounded-xl border border-slate-200/80 bg-white/90 p-1 ring-1 ring-slate-900/[0.04] shadow-[0_12px_30px_-16px_rgba(15,35,85,0.14)] backdrop-blur-md md:flex"
-                  role="tablist"
-                  aria-label="Waters model switcher"
-                >
-                  {WATERS_PRODUCTS.map((slide, idx) => {
-                    const isCurrent = idx === active;
-                    return (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isCurrent}
-                        onClick={() => selectModel(idx)}
-                        className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                          isCurrent
-                            ? 'bg-[#0B4DA2] text-white shadow-2xs'
-                            : 'text-slate-600 hover:bg-sky-50/75 hover:text-[#0B4DA2]'
-                        }`}
-                      >
-                        {slide.shortRail}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  id="next"
-                  type="button"
-                  onClick={goNext}
-                  aria-label="Next product"
-                  className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200/85 bg-white/90 text-slate-700 shadow-2xs backdrop-blur-md transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer"
-                >
-                  <ChevronRight className="h-4.5 w-4.5" />
-                </button>
+                      className={`relative whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                        isCurrent
+                          ? 'text-white dark:text-slate-950'
+                          : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {isCurrent && (
+                        <motion.span
+                          layoutId="noahModelDockActive"
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : { type: 'spring', stiffness: 420, damping: 34 }
+                          }
+                          className="absolute inset-0 rounded-lg bg-[#0B4DA2] shadow-2xs dark:bg-white"
+                        />
+                      )}
+                      <span className="relative z-10">{slide.shortRail}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Quick Section Anchors & Mobile 3D Zoom */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => openInspector()}
-                  aria-label={`Inspect ${activeSlide.title} in 3D`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer lg:hidden"
-                >
-                  <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2]" />
-                  <span>3D Zoom</span>
-                </button>
-
-                <a
-                  href="#showcase"
-                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200/85 bg-white/90 px-4 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2]"
-                >
-                  <span>Compare Specs</span>
-                </a>
-
-                <a
-                  href="#schedule"
-                  className="inline-flex h-10 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-slate-950 px-5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#0B4DA2]"
-                >
-                  <span>Browse All 5 Models</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Grid */}
-      <section
-        id="features"
-        className="relative w-full scroll-mt-[76px] overflow-hidden border-t border-slate-200/75 py-20"
-      >
-        <div className="aurora-mid" style={{ top: '10%', opacity: 0.4 }} />
-        <div className="relative mx-auto max-w-6xl px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-[13px] font-semibold tracking-wide text-[#0F5DBB]">
-              Filtration Architecture
-            </p>
-            <h2 className="mt-2.5 text-3xl font-bold tracking-[-0.025em] text-slate-900 sm:text-4xl">
-              More than what you see in the glass
-            </h2>
-            <p className="mt-4 text-[15.5px] leading-[1.68] text-slate-600">
-              Every Waters Noah model combines multiple filtration stages, mineral enrichment, and alkaline balance in one reliable home water system.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-7 shadow-[0_14px_38px_-24px_rgba(15,35,85,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F5DBB]/30">
-              <div className="flex items-center justify-between">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-[#0F5DBB]">
-                  <Droplets className="h-5 w-5" />
-                </div>
-                <span className="tabular-nums text-xs font-semibold text-slate-400">
-                  01
-                </span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold tracking-tight text-slate-900">
-                01. Multi-Stage Filtration
-              </h3>
-              <p className="mt-2.5 text-sm leading-[1.65] text-slate-600">
-                Fine-pore ceramic dome and multi-layer filter media work together in one dependable non-electric gravity system.
-              </p>
+              <button
+                id="next"
+                type="button"
+                onClick={goNext}
+                aria-label="Next product"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs backdrop-blur-md transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+              >
+                <ChevronRight className="h-4.5 w-4.5" />
+              </button>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-7 shadow-[0_14px_38px_-24px_rgba(15,35,85,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F5DBB]/30">
-              <div className="flex items-center justify-between">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-[#0F5DBB]">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <span className="tabular-nums text-xs font-semibold text-slate-400">
-                  02
-                </span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold tracking-tight text-slate-900">
-                02. Natural Mineral Enrichment
-              </h3>
-              <p className="mt-2.5 text-sm leading-[1.65] text-slate-600">
-                Natural mineral stones and freshness layers replenish clean water and support an approximate alkaline pH of 7.5–8.5.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-7 shadow-[0_14px_38px_-24px_rgba(15,35,85,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F5DBB]/30">
-              <div className="flex items-center justify-between">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-[#0F5DBB]">
-                  <Wrench className="h-5 w-5" />
-                </div>
-                <span className="tabular-nums text-xs font-semibold text-slate-400">
-                  03
-                </span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold tracking-tight text-slate-900">
-                03. Long-Term Parts Support
-              </h3>
-              <p className="mt-2.5 text-sm leading-[1.65] text-slate-600">
-                Replacement filters, ceramic domes, chrome taps, and service assistance remain readily available nationwide.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Showcase Split */}
-      <section
-        id="showcase"
-        className="relative w-full scroll-mt-[76px] border-t border-slate-200/75 bg-white/80 py-20"
-      >
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-2">
-          <div>
-            <p className="text-[13px] font-semibold tracking-wide text-[#0F5DBB]">
-              Model Comparison
-            </p>
-            <h2 className="mt-2.5 text-3xl font-bold tracking-[-0.025em] text-slate-900 sm:text-4xl">
-              Five systems. One trusted mineral standard.
-            </h2>
-            <p className="mt-4 text-[15.5px] leading-[1.68] text-slate-600">
-              Choose the flagship BMP 1000 Noah+, countertop BMP 1100 Noah, high-capacity BMP 2000 Noah+, BMP 1100S H/C, or flagship standing BMP 1100A H/C Noah Series.
-            </p>
-
-            <ul className="mt-8 space-y-4">
-              <li className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-50 text-[#0F5DBB]">
-                  <Check className="h-3.5 w-3.5" />
-                </span>
-                <p className="text-sm leading-relaxed text-slate-600">
-                  <strong className="font-semibold text-slate-900">
-                    Zero electricity needed
-                  </strong>{' '}
-                  — gravity-fed filtration keeps working even during power interruptions.
-                </p>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-50 text-[#0F5DBB]">
-                  <Check className="h-3.5 w-3.5" />
-                </span>
-                <p className="text-sm leading-relaxed text-slate-600">
-                  <strong className="font-semibold text-slate-900">
-                    Flexible monthly installments
-                  </strong>{' '}
-                  — start for as low as ₱1,250/mo with straightforward credit application.
-                </p>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-50 text-[#0F5DBB]">
-                  <Check className="h-3.5 w-3.5" />
-                </span>
-                <p className="text-sm leading-relaxed text-slate-600">
-                  <strong className="font-semibold text-slate-900">
-                    Built for Filipino homes
-                  </strong>{' '}
-                  — sized cleanly for condo countertops, family kitchens, and offices.
-                </p>
-              </li>
-            </ul>
-
-            <a
-              href="#top"
-              className="mt-8 inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-[#0F5DBB]/40 hover:text-[#0F5DBB]"
-            >
-              <span>Inspect 3D lineup above</span>
-              <ArrowUpRight className="h-4 w-4 text-[#0F5DBB]" />
-            </a>
-          </div>
-
-          {/* Active Model Spotlight Card (Clean Hairline Spec Table, No Nested Boxes) */}
-          <div className="relative rounded-3xl border border-slate-200/85 bg-white p-6 shadow-[0_22px_54px_-24px_rgba(15,35,85,0.14)] sm:p-8">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 pb-5">
-              <div>
-                <p className="text-xs font-medium text-[#0F5DBB]">
-                  Selected in 3D Stage · {activeSlide.sub}
-                </p>
-                <h3 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                  {activeSlide.title}
-                </h3>
-              </div>
-              <span className="tabular-nums text-xl font-bold text-slate-900">
-                {activeSlide.priceLabel}
-              </span>
-            </div>
-
-            <div className="my-5 flex h-60 items-center justify-center rounded-2xl bg-[#F4F8FF] p-5">
-              <img
-                src={activeSlide.image}
-                alt={activeSlide.title}
-                referrerPolicy="no-referrer"
-                className="cf-product-img h-full w-auto object-contain"
-              />
-            </div>
-
-            <dl className="divide-y divide-slate-200/75 text-sm">
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-500">Series</dt>
-                <dd className="font-semibold text-slate-900">{activeSlide.sub}</dd>
-              </div>
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-500">Highlights</dt>
-                <dd className="text-right font-semibold text-slate-900">
-                  {activeSlide.spec}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-500">Installment Plan</dt>
-                <dd className="tabular-nums font-semibold text-[#0F5DBB]">
-                  {activeSlide.monthly} · {activeSlide.downpayment}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-slate-500">Availability</dt>
-                <dd className="font-medium text-emerald-700">
-                  {activeSlide.deliveryNote}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-200/80 pt-5">
+            {/* Quick Actions & Mobile 3D Controls */}
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
               <button
                 type="button"
-                onClick={() => handleAdd(activeSlide)}
-                className="inline-flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#0F5DBB] px-5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(15,93,187,0.45)] transition hover:bg-[#0B4B98] cursor-pointer"
+                onClick={() => setAutoPlaying((prev) => !prev)}
+                className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border px-3.5 text-xs font-semibold transition cursor-pointer lg:hidden ${
+                  autoPlaying
+                    ? 'border-[#0B4DA2]/40 bg-[#0B4DA2]/10 text-[#0B4DA2] dark:border-sky-400/50 dark:bg-sky-400/15 dark:text-sky-300'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white'
+                }`}
               >
-                {addedId === activeSlide.id ? (
-                  <>
-                    <Check className="h-4 w-4" />
-                    <span>Added to Cart</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="h-4 w-4" />
-                    <span>Add {activeSlide.shortRail}</span>
-                  </>
-                )}
+                <PlayCircle className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
+                <span>{autoPlaying ? 'Pause' : 'Orbit'}</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => openInspector()}
-                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-[#0F5DBB]/40 hover:text-[#0F5DBB] cursor-pointer"
+                aria-label={`Inspect ${activeSlide.title} in 3D`}
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white cursor-pointer sm:px-4 lg:hidden"
               >
-                <Maximize2 className="h-4 w-4 text-[#0F5DBB]" />
-                <span>3D View</span>
+                <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
+                <span>3D Zoom</span>
               </button>
+
+              <a
+                href="#complete-package"
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white"
+              >
+                <span>Complete Package</span>
+              </a>
+
+              <a
+                href="#inquiries"
+                className="inline-flex h-10 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-4.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 sm:px-5"
+              >
+                <span>Order &amp; Inquire</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* E-Commerce Shop Grid */}
-      <section id="schedule" className="relative w-full scroll-mt-[76px] py-20">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-xl">
-              <p className="text-[13px] font-semibold tracking-wide text-[#0F5DBB]">
-                Shop Waters Lineup
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-[-0.025em] text-slate-900 sm:text-4xl">
-                Models built for every space
-              </h2>
-            </div>
-            <a
-              href="#top"
-              className="text-sm font-semibold text-[#0F5DBB] transition hover:underline"
-            >
-              Back to 3D stage →
-            </a>
-          </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {WATERS_PRODUCTS.map((slide, idx) => {
-              const selected = idx === active;
-              const isAdded = addedId === slide.id;
-              return (
-                <div
-                  key={slide.id}
-                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-200 hover:-translate-y-1 ${
-                    selected
-                      ? 'border-[#0F5DBB]/55 shadow-[0_18px_40px_-20px_rgba(15,93,187,0.28)] ring-1 ring-[#0F5DBB]/15'
-                      : 'border-slate-200/85 shadow-[0_10px_28px_-20px_rgba(15,35,85,0.12)] hover:border-[#0F5DBB]/35'
-                  }`}
-                >
-                  <div className="relative flex h-64 w-full items-center justify-center bg-[#F4F8FF] p-5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectModel(idx);
-                        document
-                          .getElementById('top')
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                      aria-label={`Preview ${slide.title} in 3D`}
-                      className="flex h-full w-full items-center justify-center cursor-pointer"
-                    >
-                      <img
-                        src={slide.image}
-                        alt={slide.title}
-                        referrerPolicy="no-referrer"
-                        className="cf-product-img h-full w-auto object-contain transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openInspector(idx)}
-                      aria-label={`Zoom ${slide.title} in 3D`}
-                      className="absolute right-3 top-3 inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200/90 bg-white/90 px-2.5 text-[11px] font-semibold text-slate-700 opacity-0 shadow-sm backdrop-blur transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:border-[#0F5DBB]/40 hover:text-[#0F5DBB] cursor-pointer"
-                    >
-                      <Maximize2 className="h-3 w-3 text-[#0F5DBB]" />
-                      <span>3D</span>
-                    </button>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[#0F5DBB]">
-                          {slide.sub}
-                        </span>
-                        <span className="tabular-nums text-[15px] font-bold text-slate-900">
-                          {slide.priceLabel}
-                        </span>
-                      </div>
-                      <h3 className="mt-1.5 text-base font-bold tracking-tight text-slate-900">
-                        {slide.title}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                        {slide.spec}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/75 pt-3.5">
-                      <span className="tabular-nums text-xs font-semibold text-[#0F5DBB]">
-                        {slide.monthly}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleAdd(slide)}
-                        className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                          isAdded
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-[#0F5DBB] text-white hover:bg-[#0B4B98]'
-                        }`}
-                      >
-                        {isAdded ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            <span>Added</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingBag className="h-3.5 w-3.5" />
-                            <span>Add</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Light CTA Section */}
+      {/* Studio CTA Section */}
       <section
         id="inquiries"
-        className="relative w-full scroll-mt-[76px] overflow-hidden border-t border-slate-200/75 bg-gradient-to-b from-[#EEF5FF] to-[#E4EFFF] py-20"
+        className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#0B1220] dark:to-[#06080D] py-14 sm:py-16 lg:py-20"
       >
-        <div className="relative mx-auto max-w-3xl px-6 text-center">
-          <h2 className="text-3xl font-bold tracking-[-0.03em] text-slate-900 sm:text-5xl">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, transparent 72%)',
+          }}
+        />
+        <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
+          <h2 className="text-2xl font-bold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-5xl">
             Bring clean mineral water home today.
           </h2>
-          <p className="mx-auto mt-5 max-w-lg text-[15.5px] leading-[1.68] text-slate-600">
-            Start with our flagship BMP 1000 Noah+ or choose the capacity that fits your household—with straightforward monthly installments.
+          <p className="mx-auto mt-4 max-w-lg text-[15px] leading-[1.68] text-slate-600 dark:text-slate-300 sm:mt-5 sm:text-[15.5px]">
+            Start with our flagship BMP 1000 Noah+ or choose the capacity that
+            fits your household—with straightforward monthly installments.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:mt-8 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => handleAdd(activeSlide)}
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#0F5DBB] px-7 text-sm font-semibold text-white shadow-[0_14px_28px_-10px_rgba(15,93,187,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#0B4B98] cursor-pointer"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-7 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Order {activeSlide.title}</span>
             </button>
             <a
-              href="#showcase"
-              className="inline-flex h-12 items-center rounded-xl border border-slate-300/90 bg-white px-7 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-[#0F5DBB]/40 hover:text-[#0F5DBB]"
+              href="#hero-3d-showcase-section"
+              className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-7 text-sm font-semibold text-slate-900 shadow-2xs transition hover:border-[#0B4DA2]/40 hover:bg-sky-50/70 dark:border-white/14 dark:bg-white/[0.04] dark:text-white dark:hover:border-sky-400/50 dark:hover:bg-white/[0.08] sm:w-auto"
             >
-              Compare Specifications
+              Explore 3D Lineup
             </a>
           </div>
         </div>
       </section>
 
-      {/* Footer matching Navbar Waters Philippines Brand */}
-      <footer className="relative w-full border-t border-slate-200/90 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-7 sm:flex-row">
+      {/* Footer */}
+      <footer className="relative w-full border-t border-slate-200/80 bg-white dark:border-white/[0.08] dark:bg-[#05070B]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-7 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
           <div className="flex items-center gap-3">
-            <img
-              src="/assets/aistudio/image_b79e76a7.png"
-              alt="Waters Philippines"
-              className="h-8 w-auto object-contain"
-            />
+            <div className="rounded-xl bg-white px-2.5 py-1 ring-1 ring-slate-200/80 dark:ring-0">
+              <img
+                src="/assets/aistudio/image_b79e76a7.png"
+                alt="Waters Philippines"
+                className="h-7 w-auto object-contain"
+              />
+            </div>
           </div>
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             © 2026 Waters Philippines · Bio-Mineral Pot Noah Series.
           </p>
 
-          <div className="flex items-center gap-5 text-xs font-semibold text-[#0F5DBB]">
-            <a href="#hero-3d-showcase-section" className="hover:underline">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-[#0B4DA2] dark:text-sky-400">
+            <a
+              href="#hero-3d-showcase-section"
+              className="hover:text-[#093E85] dark:hover:text-sky-300"
+            >
               3D Showcase
             </a>
-            <a href="#features" className="hover:underline">
-              Filtration
+            <a
+              href="#comparison-showcase"
+              className="hover:text-[#093E85] dark:hover:text-sky-300"
+            >
+              Comparison Tests
             </a>
-            <a href="#schedule" className="hover:underline">
-              Shop Models
+            <a
+              href="#complete-package"
+              className="hover:text-[#093E85] dark:hover:text-sky-300"
+            >
+              Complete Package
             </a>
           </div>
         </div>
@@ -1187,12 +910,12 @@ export function FeaturedEventsSection({
           role="dialog"
           aria-modal="true"
           aria-label={`3D Studio Inspector for ${activeSlide.title}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-md dark:bg-black/80 sm:p-4"
         >
-          <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl md:flex-row">
+          <div className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#0C1018] sm:rounded-3xl md:flex-row md:overflow-hidden">
             {/* Left Interactive 3D Canvas */}
             <div
-              className="relative flex min-h-[340px] flex-1 cursor-grab items-center justify-center overflow-hidden bg-gradient-to-b from-[#F9FCFF] via-white to-[#EAF2FF] p-8 active:cursor-grabbing"
+              className="relative flex min-h-[340px] flex-1 cursor-grab items-center justify-center overflow-hidden bg-gradient-to-b from-[#EAF3FF] via-[#F5F9FF] to-[#FFFFFF] px-6 pb-16 pt-14 active:cursor-grabbing dark:from-[#11192A] dark:via-[#0B101B] dark:to-[#070A10] sm:min-h-[400px] sm:px-8 sm:pb-18 sm:pt-16 md:min-h-[440px]"
               onPointerDown={(e) => {
                 inspectDragRef.current = { x: e.clientX, y: e.clientY };
               }}
@@ -1213,13 +936,13 @@ export function FeaturedEventsSection({
                 inspectDragRef.current = null;
               }}
             >
-              <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-[#0F5DBB]/20 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#0F5DBB] shadow-sm">
+              <div className="absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#0B4DA2] shadow-2xs backdrop-blur dark:border-white/15 dark:bg-[#06080D]/80 dark:text-sky-300 sm:left-4 sm:top-4 sm:px-3 sm:text-[11px]">
                 <RotateCw className="h-3 w-3" />
                 <span>Drag to tilt 3D · Zoom {inspectZoom.toFixed(1)}x</span>
               </div>
 
               <div
-                className="relative flex h-72 w-72 items-center justify-center transition-transform duration-150 ease-out sm:h-80 sm:w-80"
+                className="relative z-10 flex h-52 w-52 items-center justify-center transition-transform duration-150 ease-out sm:h-68 sm:w-68 md:h-76 md:w-76"
                 style={{
                   transform: `perspective(1000px) rotateX(${inspectTilt.rx}deg) rotateY(${inspectTilt.ry}deg) scale(${inspectZoom})`,
                 }}
@@ -1240,13 +963,13 @@ export function FeaturedEventsSection({
                       onClick={() => setSelectedHotspotId(hs.id)}
                       aria-label={hs.label}
                       style={{ top: hs.top, left: hs.left }}
-                      className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer p-1"
+                      className="absolute flex min-h-[36px] min-w-[36px] -translate-x-1/2 -translate-y-1/2 items-center justify-center p-1 cursor-pointer"
                     >
                       <span
                         className={`block h-4 w-4 rounded-full border-2 border-white shadow-md transition-transform ${
                           isSelected
-                            ? 'scale-125 bg-[#0F5DBB]'
-                            : 'bg-sky-500 hover:scale-110'
+                            ? 'scale-125 bg-sky-400'
+                            : 'bg-[#0B4DA2] hover:scale-110 dark:bg-sky-600'
                         }`}
                       />
                     </button>
@@ -1254,7 +977,7 @@ export function FeaturedEventsSection({
                 })}
               </div>
 
-              <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 p-1 shadow-md backdrop-blur">
+              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-white/15 dark:bg-[#06080D]/85 sm:bottom-4">
                 <button
                   type="button"
                   onClick={() =>
@@ -1263,14 +986,14 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom out"
-                  className="rounded-full p-2 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={resetInspectorView}
-                  className="rounded-full px-2.5 py-1 text-xs font-semibold text-[#1E2A78] hover:bg-slate-100 cursor-pointer"
+                  className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                 >
                   Reset
                 </button>
@@ -1282,7 +1005,7 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom in"
-                  className="rounded-full p-2 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomIn className="h-4 w-4" />
                 </button>
@@ -1290,14 +1013,14 @@ export function FeaturedEventsSection({
             </div>
 
             {/* Right Product Details + Hotspots */}
-            <div className="flex w-full flex-col justify-between border-t border-slate-200 bg-white p-6 md:w-80 md:border-l md:border-t-0">
+            <div className="flex w-full flex-col justify-between border-t border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#0C1018] sm:p-6 md:w-80 md:overflow-y-auto md:border-l md:border-t-0">
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0F5DBB]">
+                    <p className="text-[11px] font-bold tracking-[0.06em] text-[#0B4DA2] dark:text-sky-400">
                       {activeSlide.sub}
                     </p>
-                    <h3 className="font-grotesk mt-0.5 text-2xl font-bold text-[#1E2A78]">
+                    <h3 className="font-grotesk mt-0.5 text-2xl font-bold text-slate-950 dark:text-white">
                       {activeSlide.title}
                     </h3>
                   </div>
@@ -1305,23 +1028,23 @@ export function FeaturedEventsSection({
                     type="button"
                     onClick={() => setInspectOpen(false)}
                     aria-label="Close 3D inspector"
-                    className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:border-white/14 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
 
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="tabular-nums font-grotesk text-2xl font-bold text-[#1E2A78]">
+                  <span className="tabular-nums font-grotesk text-2xl font-bold text-slate-950 dark:text-white">
                     {activeSlide.priceLabel}
                   </span>
-                  <span className="tabular-nums text-xs font-semibold text-[#0F5DBB]">
+                  <span className="tabular-nums text-xs font-semibold text-[#0B4DA2] dark:text-sky-400">
                     or {activeSlide.monthly}
                   </span>
                 </div>
 
                 <div className="mt-5 space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  <p className="text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
                     Component Breakdown
                   </p>
                   {activeSlide.hotspots.map((hs) => {
@@ -1333,14 +1056,14 @@ export function FeaturedEventsSection({
                         onClick={() => setSelectedHotspotId(hs.id)}
                         className={`w-full rounded-xl border p-3 text-left transition cursor-pointer ${
                           isSelected
-                            ? 'border-[#0F5DBB]/40 bg-sky-50/70'
-                            : 'border-slate-200 hover:border-slate-300'
+                            ? 'border-[#0B4DA2]/45 bg-sky-50/80 dark:border-sky-400/50 dark:bg-sky-400/10'
+                            : 'border-slate-200/80 bg-slate-50/60 hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20'
                         }`}
                       >
-                        <p className="text-xs font-bold text-[#1E2A78]">
+                        <p className="text-xs font-bold text-slate-950 dark:text-white">
                           {hs.label}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-600">
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                           {hs.detail}
                         </p>
                       </button>
@@ -1356,7 +1079,7 @@ export function FeaturedEventsSection({
                     onAddToCart?.(activeSlide);
                     setInspectOpen(false);
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F5DBB] px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#0B4B98] cursor-pointer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <ShoppingBag className="h-4 w-4" />
                   <span>Add to Cart · {activeSlide.priceLabel}</span>
