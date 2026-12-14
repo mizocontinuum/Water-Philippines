@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
-  PlayCircle,
   RotateCw,
   ShoppingBag,
   X,
@@ -45,7 +44,8 @@ export function FeaturedEventsSection({
     onActiveIndexChange?.(resolved);
   };
 
-  const [autoPlaying, setAutoPlaying] = useState(false);
+  const AUTO_ORBIT_MS = 4600;
+  const [isPaused, setIsPaused] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, px: 0, py: 0 });
   const [selectedHotspotId, setSelectedHotspotId] = useState<string | null>(
     null
@@ -53,7 +53,7 @@ export function FeaturedEventsSection({
   const [inspectOpen, setInspectOpen] = useState(false);
   const [inspectTilt, setInspectTilt] = useState({ rx: 4, ry: -8 });
   const [inspectZoom, setInspectZoom] = useState(1);
-  const [stageSpread, setStageSpread] = useState(250);
+  const [stageSpread, setStageSpread] = useState(205);
   const [isStageDragging, setIsStageDragging] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
 
@@ -80,13 +80,11 @@ export function FeaturedEventsSection({
   };
 
   const selectModel = (idx: number) => {
-    setAutoPlaying(false);
     setSelectedHotspotId(null);
     setActive(idx);
   };
 
   const stepModel = (delta: number) => {
-    setAutoPlaying(false);
     setSelectedHotspotId(null);
     setActive((prev) => (prev + delta + total) % total);
   };
@@ -108,11 +106,11 @@ export function FeaturedEventsSection({
   useEffect(() => {
     const updateSpread = () => {
       const w = window.innerWidth;
-      if (w < 480) setStageSpread(112);
-      else if (w < 768) setStageSpread(168);
-      else if (w < 1024) setStageSpread(210);
-      else if (w < 1280) setStageSpread(200);
-      else setStageSpread(250);
+      if (w < 480) setStageSpread(110);
+      else if (w < 768) setStageSpread(155);
+      else if (w < 1024) setStageSpread(185);
+      else if (w < 1280) setStageSpread(175);
+      else setStageSpread(205);
     };
     updateSpread();
     window.addEventListener('resize', updateSpread);
@@ -151,14 +149,17 @@ export function FeaturedEventsSection({
     };
   }, []);
 
+  const effectivePaused = isPaused || inspectOpen || isStageDragging;
+
+  // Smooth passive 3D rotation (pauses automatically on hover/focus/drag/inspect)
   useEffect(() => {
-    if (!autoPlaying || prefersReducedMotion) return;
+    if (prefersReducedMotion || effectivePaused || total <= 1) return;
     const timer = window.setInterval(() => {
       setSelectedHotspotId(null);
       setActive((prev) => (prev + 1) % total);
-    }, 3000);
+    }, AUTO_ORBIT_MS);
     return () => window.clearInterval(timer);
-  }, [autoPlaying, prefersReducedMotion, total]);
+  }, [effectivePaused, prefersReducedMotion, total, active]);
 
   // Laptop two-finger horizontal trackpad swipe on 3D stage
   useEffect(() => {
@@ -167,13 +168,13 @@ export function FeaturedEventsSection({
 
     const onWheel = (e: WheelEvent) => {
       const horizontalDelta =
-        Math.abs(e.deltaX) > Math.abs(e.deltaY)
+        Math.abs(e.deltaX) >= Math.abs(e.deltaY) * 0.7 && Math.abs(e.deltaX) >= 2
           ? e.deltaX
           : e.shiftKey
             ? e.deltaY
             : 0;
 
-      if (Math.abs(horizontalDelta) < 4) return;
+      if (Math.abs(horizontalDelta) < 2) return;
       e.preventDefault();
 
       if (wheelResetTimerRef.current !== null) {
@@ -181,17 +182,16 @@ export function FeaturedEventsSection({
       }
       wheelResetTimerRef.current = window.setTimeout(() => {
         wheelAccumRef.current = 0;
-      }, 180);
+      }, 160);
 
       const now = performance.now();
-      if (now - lastWheelStepAtRef.current < 360) return;
+      if (now - lastWheelStepAtRef.current < 280) return;
 
       wheelAccumRef.current += horizontalDelta;
-      if (Math.abs(wheelAccumRef.current) >= 34) {
+      if (Math.abs(wheelAccumRef.current) >= 24) {
         const dir = wheelAccumRef.current > 0 ? 1 : -1;
         wheelAccumRef.current = 0;
         lastWheelStepAtRef.current = now;
-        setAutoPlaying(false);
         setSelectedHotspotId(null);
         setActive((prev) => (prev + dir + total) % total);
       }
@@ -213,8 +213,8 @@ export function FeaturedEventsSection({
       if (dragStartX.current !== null) {
         const delta = e.clientX - dragStartX.current;
         dragStartX.current = null;
-        if (delta > 40) goPrev();
-        else if (delta < -40) goNext();
+        if (delta > 28) goPrev();
+        else if (delta < -28) goNext();
       }
       setIsStageDragging(false);
     };
@@ -271,7 +271,7 @@ export function FeaturedEventsSection({
           className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 sm:px-6 lg:px-8"
         >
           {/* Top Studio Header Bar */}
-          <div className="relative z-30 flex items-center justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10">
+          <div className="relative z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-semibold text-[#0B4DA2] dark:text-sky-400">
               <span className="tabular-nums">
                 {String(active + 1).padStart(2, '0')} /{' '}
@@ -295,23 +295,102 @@ export function FeaturedEventsSection({
               </span>
             </div>
 
-            <div className="hidden items-center gap-1 rounded-xl border border-slate-200/90 bg-white/90 p-1 shadow-2xs backdrop-blur-md dark:border-white/12 dark:bg-white/[0.04] lg:flex">
-              <button
-                type="button"
-                onClick={() => setAutoPlaying((prev) => !prev)}
-                className={`inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                  autoPlaying
-                    ? 'bg-[#0B4DA2]/10 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-300'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
-                }`}
-              >
-                <PlayCircle className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
-                <span>{autoPlaying ? 'Pause Orbit' : 'Auto-Orbit'}</span>
-              </button>
+            <div className="flex items-center gap-3">
+              {/* Passive Auto-Rotation Readout, Segmented Progress Bar & Controls */}
+              <div className="hidden items-center gap-3.5 lg:flex">
+                <div className="flex flex-col items-end gap-1.5">
+                  <div
+                    aria-live="polite"
+                    className="flex items-center gap-2 text-[11.5px] font-semibold text-slate-500 dark:text-slate-400"
+                  >
+                    <span className="max-w-[190px] truncate text-slate-800 dark:text-slate-200">
+                      {activeSlide.shortRail}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-slate-300 dark:text-slate-600"
+                    >
+                      ·
+                    </span>
+                    <span className="tabular-nums shrink-0">
+                      <span className="text-slate-950 dark:text-white">
+                        {String(active + 1).padStart(2, '0')}
+                      </span>{' '}
+                      / {String(total).padStart(2, '0')}
+                    </span>
+                  </div>
+
+                  {total > 1 && (
+                    <div aria-hidden="true" className="flex items-center gap-1">
+                      {WATERS_PRODUCTS.map((slide, idx) => {
+                        const isCurrent = idx === active;
+                        const isDone = idx < active;
+                        return (
+                          <div
+                            key={slide.id}
+                            className={`relative h-[3px] overflow-hidden rounded-full bg-slate-200/90 transition-all duration-300 dark:bg-white/10 ${
+                              isCurrent ? 'w-7' : 'w-2.5'
+                            }`}
+                          >
+                            {isDone && (
+                              <div className="h-full w-full rounded-full bg-[#0B4DA2]/45 dark:bg-sky-400/50" />
+                            )}
+                            {isCurrent && (
+                              <motion.div
+                                key={`${active}-${effectivePaused ? 'paused' : 'run'}`}
+                                initial={{
+                                  scaleX:
+                                    prefersReducedMotion || effectivePaused
+                                      ? 1
+                                      : 0,
+                                }}
+                                animate={{ scaleX: 1 }}
+                                transition={{
+                                  duration:
+                                    prefersReducedMotion || effectivePaused
+                                      ? 0
+                                      : AUTO_ORBIT_MS / 1000,
+                                  ease: 'linear',
+                                }}
+                                style={{ transformOrigin: 'left center' }}
+                                className={`h-full w-full rounded-full ${
+                                  effectivePaused
+                                    ? 'bg-[#0B4DA2]/60 dark:bg-sky-400/65'
+                                    : 'bg-[#0B4DA2] dark:bg-sky-400'
+                                }`}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="inline-flex shrink-0 items-center divide-x divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs dark:divide-white/10 dark:border-white/12 dark:bg-white/[0.04]">
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    aria-label="Previous model"
+                    className="grid h-9 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    aria-label="Next model"
+                    className="grid h-9 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => openInspector()}
-                className="inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg bg-[#0B4DA2] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-all duration-150 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                className="hidden lg:inline-flex h-9 whitespace-nowrap shrink-0 items-center gap-1.5 rounded-xl bg-[#0B4DA2] px-3.5 text-xs font-semibold text-white shadow-2xs transition-all duration-150 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>3D Zoom</span>
@@ -322,7 +401,7 @@ export function FeaturedEventsSection({
           {/* Center Main 3D Split Stage */}
           <div className="relative z-20 grid w-full flex-1 grid-cols-1 items-center gap-6 py-4 sm:gap-8 lg:grid-cols-12 lg:gap-10 lg:py-6">
             {/* Left-Rail Focused Product Info */}
-            <div className="order-2 flex flex-col justify-center lg:order-1 lg:col-span-5 lg:pr-4">
+            <div className="relative z-30 order-2 flex flex-col justify-center lg:order-1 lg:col-span-5 lg:pr-4">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeSlide.id}
@@ -380,15 +459,6 @@ export function FeaturedEventsSection({
                             : 'Add to Cart'}
                         </span>
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openInspector()}
-                        className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-5.5 text-sm font-semibold text-slate-900 shadow-2xs transition-all duration-150 hover:border-[#0B4DA2]/40 hover:bg-sky-50/70 dark:border-white/14 dark:bg-white/[0.04] dark:text-white dark:backdrop-blur dark:hover:border-sky-400/50 dark:hover:bg-white/[0.08] cursor-pointer sm:w-auto"
-                      >
-                        <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
-                        <span>Inspect 3D</span>
-                      </button>
                     </div>
                   </div>
                 </motion.div>
@@ -396,29 +466,48 @@ export function FeaturedEventsSection({
             </div>
 
             {/* Center-Right Open 3D Spatial Product Stage */}
-            <div
-              ref={stage3DRef}
-              className={`order-1 relative flex h-[360px] w-full touch-pan-y select-none items-center justify-center sm:h-[450px] lg:order-2 lg:col-span-7 lg:h-[520px] ${
-                isStageDragging ? 'cursor-grabbing' : 'cursor-grab'
-              }`}
-              role="region"
-              aria-roledescription="3D product carousel"
-              aria-label="Interactive 3D Waters Bio-Mineral Pot Showcase"
-              style={{ perspective: '1400px', transformStyle: 'preserve-3d' }}
-              onPointerDown={(e) => {
-                dragStartX.current = e.clientX;
-                didStageDragRef.current = false;
-                setIsStageDragging(true);
-              }}
-              onPointerMove={(e) => {
-                if (
-                  dragStartX.current !== null &&
-                  Math.abs(e.clientX - dragStartX.current) > 8
-                ) {
-                  didStageDragRef.current = true;
-                }
-              }}
-            >
+            <div className="order-1 overflow-hidden rounded-3xl lg:order-2 lg:col-span-7">
+              <div
+                ref={stage3DRef}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    goPrev();
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    goNext();
+                  }
+                }}
+                onMouseEnter={() => setIsPaused(true)}
+                onMouseLeave={() => setIsPaused(false)}
+                onFocus={() => setIsPaused(true)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsPaused(false);
+                  }
+                }}
+                className={`relative flex h-[360px] w-full touch-pan-y select-none items-center justify-center rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-[#0B4DA2]/40 dark:focus-visible:ring-sky-400/50 sm:h-[450px] lg:h-[520px] ${
+                  isStageDragging ? 'cursor-grabbing' : 'cursor-grab'
+                }`}
+                role="region"
+                aria-roledescription="3D product carousel"
+                aria-label="Interactive 3D Waters Bio-Mineral Pot Showcase"
+                style={{ perspective: '1400px' }}
+                onPointerDown={(e) => {
+                  dragStartX.current = e.clientX;
+                  didStageDragRef.current = false;
+                  setIsStageDragging(true);
+                }}
+                onPointerMove={(e) => {
+                  if (
+                    dragStartX.current !== null &&
+                    Math.abs(e.clientX - dragStartX.current) > 8
+                  ) {
+                    didStageDragRef.current = true;
+                  }
+                }}
+              >
               {/* Luminous Architectural Skyline Type Behind 3D Unit */}
               <div
                 className="pointer-events-none absolute inset-x-4 top-4 z-10 flex justify-center select-none sm:top-6"
@@ -510,38 +599,31 @@ export function FeaturedEventsSection({
                   const abs = Math.abs(diff);
                   const isActive = diff === 0;
                   const isNeighbor = abs === 1;
-                  const isOuter = abs === 2;
 
                   const xOffset =
                     diff === 0
                       ? 0
                       : isNeighbor
                         ? diff * stageSpread
-                        : diff * stageSpread * 1.62;
+                        : diff * stageSpread * 1.45;
 
                   const targetScale = isActive
-                    ? 1.06
+                    ? 1.04
                     : isNeighbor
-                      ? 0.66
+                      ? 0.64
                       : 0.44;
                   const targetOpacity = isActive
                     ? 1
                     : isNeighbor
-                      ? 0.62
-                      : isOuter
-                        ? 0.22
-                        : 0;
+                      ? 0.68
+                      : 0;
                   const targetZ = isActive ? 72 : isNeighbor ? -110 : -240;
                   const targetY = isActive ? -6 : isNeighbor ? 12 : 24;
-                  const targetBlur = isActive
-                    ? 'blur(0px)'
-                    : isNeighbor
-                      ? 'blur(1px)'
-                      : 'blur(2.6px)';
 
                   return (
                     <motion.div
                       key={slide.id}
+                      aria-hidden={!isActive && !isNeighbor}
                       initial={false}
                       animate={{
                         x: xOffset,
@@ -549,12 +631,11 @@ export function FeaturedEventsSection({
                         z: targetZ,
                         scale: targetScale,
                         opacity: targetOpacity,
-                        filter: targetBlur,
                         rotateY: prefersReducedMotion
                           ? 0
                           : isActive
                             ? tilt.ry * 1.2
-                            : diff * -26,
+                            : diff * -24,
                         rotateX: prefersReducedMotion
                           ? 0
                           : isActive
@@ -642,21 +723,35 @@ export function FeaturedEventsSection({
                             style={{
                               filter: isActive
                                 ? isDark
-                                  ? `drop-shadow(${Math.round(-tilt.px * 0.28)}px 30px 36px rgba(0, 0, 0, 0.7)) drop-shadow(0 8px 22px ${slide.auraSoft}) brightness(1.03) contrast(1.05) saturate(1.06)`
+                                  ? `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 34px rgba(0, 0, 0, 0.72)) drop-shadow(0 6px 20px ${slide.auraSoft}) brightness(0.98) contrast(1.04) saturate(1.04)`
                                   : `drop-shadow(${Math.round(-tilt.px * 0.28)}px 28px 28px rgba(15, 35, 85, 0.22)) drop-shadow(0 8px 18px ${slide.auraSoft}) contrast(1.04) saturate(1.05)`
                                 : isDark
-                                  ? 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.5)) contrast(0.97)'
+                                  ? 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.55)) brightness(0.94) contrast(0.98)'
                                   : 'drop-shadow(0 14px 20px rgba(15, 35, 85, 0.14)) contrast(0.97)',
                             }}
                           />
                         </div>
                       </motion.div>
 
-                      {/* Calibrated Studio Contact Floor Shadow */}
+                      {/* Calibrated Studio Contact Floor Shadow & Subtle 3D Pedestal Ring */}
                       <div
                         aria-hidden="true"
                         className="pointer-events-none relative mt-2 flex flex-col items-center justify-center"
                       >
+                        {isActive && (
+                          <div
+                            className="absolute -top-1.5 h-8 w-52 rounded-[100%] border sm:w-64"
+                            style={{
+                              transform: `translateX(${-tilt.px * 0.18}px)`,
+                              borderColor: isDark
+                                ? 'rgba(56, 189, 248, 0.24)'
+                                : 'rgba(11, 77, 162, 0.16)',
+                              background: isDark
+                                ? 'radial-gradient(ellipse at 50% 45%, rgba(56,189,248,0.14) 0%, rgba(11,77,162,0.06) 60%, transparent 88%)'
+                                : 'radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.65) 0%, rgba(56,189,248,0.12) 60%, transparent 88%)',
+                            }}
+                          />
+                        )}
                         <div
                           className="h-5 w-44 rounded-[100%] blur-md sm:w-56"
                           style={{
@@ -665,7 +760,7 @@ export function FeaturedEventsSection({
                               : undefined,
                             background: isActive
                               ? isDark
-                                ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.8) 0%, rgba(56,189,248,0.18) 48%, transparent 75%)'
+                                ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.82) 0%, rgba(56,189,248,0.18) 48%, transparent 75%)'
                                 : 'radial-gradient(ellipse at center, rgba(15,35,85,0.22) 0%, rgba(14,165,233,0.12) 48%, transparent 75%)'
                               : isDark
                                 ? 'radial-gradient(ellipse at center, rgba(0,0,0,0.45) 0%, transparent 70%)'
@@ -682,24 +777,7 @@ export function FeaturedEventsSection({
                   );
                 })}
               </div>
-
-              {/* Stage Edge Navigation Arrows */}
-              <button
-                type="button"
-                onClick={goPrev}
-                aria-label="Previous 3D model"
-                className="hidden sm:grid absolute left-1 top-1/2 z-40 h-10 w-10 -translate-y-1/2 place-items-center rounded-xl border border-slate-200 bg-white/90 text-slate-700 shadow-lg backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/14 dark:bg-[#0C1018]/85 dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
-              >
-                <ChevronLeft className="h-4.5 w-4.5" />
-              </button>
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Next 3D model"
-                className="hidden sm:grid absolute right-1 top-1/2 z-40 h-10 w-10 -translate-y-1/2 place-items-center rounded-xl border border-slate-200 bg-white/90 text-slate-700 shadow-lg backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/14 dark:bg-[#0C1018]/85 dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
-              >
-                <ChevronRight className="h-4.5 w-4.5" />
-              </button>
+            </div>
             </div>
           </div>
 
@@ -783,19 +861,6 @@ export function FeaturedEventsSection({
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
               <button
                 type="button"
-                onClick={() => setAutoPlaying((prev) => !prev)}
-                className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border px-3.5 text-xs font-semibold transition cursor-pointer lg:hidden ${
-                  autoPlaying
-                    ? 'border-[#0B4DA2]/40 bg-[#0B4DA2]/10 text-[#0B4DA2] dark:border-sky-400/50 dark:bg-sky-400/15 dark:text-sky-300'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white'
-                }`}
-              >
-                <PlayCircle className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
-                <span>{autoPlaying ? 'Pause' : 'Orbit'}</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => openInspector()}
                 aria-label={`Inspect ${activeSlide.title} in 3D`}
                 className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white cursor-pointer sm:px-4 lg:hidden"
@@ -823,44 +888,38 @@ export function FeaturedEventsSection({
         </div>
       </section>
 
-      {/* Studio CTA Section */}
+      {/* Home Experience & Detox Party Studio Section */}
       <section
         id="inquiries"
-        className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#0B1220] dark:to-[#06080D] py-14 sm:py-16 lg:py-20"
+        aria-labelledby="inquiries-heading"
+        className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] py-14 dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#080D17] dark:to-[#05070B] sm:py-16 lg:py-20"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
-          style={{
-            background: isDark
-              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%)'
-              : 'radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, transparent 72%)',
-          }}
-        />
-        <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-5xl">
-            Bring clean mineral water home today.
-          </h2>
-          <p className="mx-auto mt-4 max-w-lg text-[15px] leading-[1.68] text-slate-600 dark:text-slate-300 sm:mt-5 sm:text-[15.5px]">
-            Start with our flagship BMP 1000 Noah+ or choose the capacity that
-            fits your household—with straightforward monthly installments.
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
+          <div
+            className="absolute left-1/2 top-1/3 h-[380px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
+            style={{
+              background: isDark
+                ? 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 72%)'
+                : 'radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, transparent 72%)',
+            }}
+          />
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
+          <p className="text-xs font-semibold tracking-[0.06em] text-[#0B4DA2] dark:text-sky-400">
+            Complimentary Privilege · Free With Your Package
           </p>
-          <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:mt-8 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={() => handleAdd(activeSlide)}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-7 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              <span>Order {activeSlide.title}</span>
-            </button>
-            <a
-              href="#hero-3d-showcase-section"
-              className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-7 text-sm font-semibold text-slate-900 shadow-2xs transition hover:border-[#0B4DA2]/40 hover:bg-sky-50/70 dark:border-white/14 dark:bg-white/[0.04] dark:text-white dark:hover:border-sky-400/50 dark:hover:bg-white/[0.08] sm:w-auto"
-            >
-              Explore 3D Lineup
-            </a>
-          </div>
+          <h2
+            id="inquiries-heading"
+            className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.038em] text-slate-950 dark:text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.06]"
+          >
+            Taste the difference at home first.
+          </h2>
+          <p className="mx-auto mt-4 max-w-[46ch] text-[15px] leading-[1.68] text-slate-600 dark:text-slate-300 sm:mt-5 sm:text-[16px]">
+            Experience Waters at home or a Home Detox Party. It is a free
+            privilege with your package.
+          </p>
         </div>
       </section>
 
