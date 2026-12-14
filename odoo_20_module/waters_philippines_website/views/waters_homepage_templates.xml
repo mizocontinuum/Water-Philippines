@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <template
+    id="waters_homepage"
+    inherit_id="website.homepage"
+    name="Waters Philippines Homepage"
+  >
+    <xpath expr="//div[@id='wrap']" position="replace">
+      <div id="wrap" class="oe_structure oe_empty waters-page-root">
+        <!-- Section 1: Overview Hero -->
+        <section id="top" class="waters-hero-section border-bottom py-5">
+          <div class="container py-lg-4">
+            <div class="row align-items-center g-5">
+              <div class="col-lg-5">
+                <p class="waters-eyebrow mb-2">Bio-Mineral Pot · BMP Noah Series</p>
+                <h1 class="display-5 fw-bold text-dark lh-sm">
+                  More Than Water.
+                  <span class="waters-brand-blue d-block">
+                    See What Comes With Your Waters.
+                  </span>
+                </h1>
+                <p class="mt-3 text-secondary lh-lg">
+                  Bio Mineral Pot Noah+ is more than the water in your glass. It brings
+                  together multiple filtration stages, mineral and alkaline features,
+                  essential components, non-electric operation, and long-term parts and
+                  service support in one complete home water system.
+                </p>
+
+                <ul class="list-unstyled row row-cols-1 row-cols-sm-2 g-2 mt-4 fw-semibold text-dark small">
+                  <li class="col"><i class="fa fa-check text-primary me-2"/>No Electricity Required</li>
+                  <li class="col"><i class="fa fa-check text-primary me-2"/>Complete Filtration System</li>
+                  <li class="col"><i class="fa fa-check text-primary me-2"/>Essential Components Included</li>
+                  <li class="col"><i class="fa fa-check text-primary me-2"/>Parts &amp; Filters Available</li>
+                </ul>
+
+                <div class="border-top mt-4 pt-4">
+                  <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                    <div>
+                      <span class="small text-muted me-2">As low as</span>
+                      <span class="fs-2 fw-bold waters-brand-blue">₱1,250/mo</span>
+                    </div>
+                    <span class="small text-secondary fw-semibold">
+                      ₱1,888 downpayment · Service support
+                    </span>
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-3 mt-4">
+                    <a
+                      href="#waters-apply-installment"
+                      class="btn btn-primary waters-cta-btn px-4 py-2 fw-semibold rounded-3"
+                    >
+                      Apply for Installment
+                    </a>
+                    <a
+                      href="#hero-3d-showcase-section"
+                      class="btn btn-outline-secondary px-4 py-2 fw-semibold rounded-3"
+                    >
+                      See Noah Models &amp; Prices
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-7">
+                <div class="waters-hero-card rounded-4 border bg-white shadow-lg overflow-hidden">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom px-4 py-3 bg-light">
+                    <div>
+                      <small class="fw-semibold waters-brand-blue d-block">
+                        What's Inside Your Waters?
+                      </small>
+                      <h2 class="h5 fw-bold mb-0">More Than What You See in the Glass.</h2>
+                    </div>
+                    <div class="text-sm-end">
+                      <strong class="d-block small">BMP 1000 Noah+</strong>
+                      <small class="fw-semibold waters-brand-blue">25,800.00 Php</small>
+                    </div>
+                  </div>
+                  <div class="p-4 text-center waters-studio-chamber">
+                    <img
+                      src="/waters_philippines_website/static/src/img/waters_bmp_1000_cutout.png"
+                      alt="Waters Bio-Mineral Pot BMP 1000 Noah+"
+                      class="img-fluid waters-product-cutout"
+                      style="max-height: 290px;"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive Owl Component: 3D Noah Showcase, Shop & Credit Application -->
+        <owl-component name="waters_website.WatersShowcase"/>
+
+        <!-- Filtration Architecture -->
+        <section id="features" class="py-5 border-top bg-white">
+          <div class="container py-4">
+            <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+              <p class="waters-eyebrow mb-2">Filtration Architecture</p>
+              <h2 class="fw-bold">More than what you see in the glass</h2>
+              <p class="text-secondary">
+                Every Waters Noah model combines multiple filtration stages, mineral
+                enrichment, and alkaline balance in one reliable home water system.
+              </p>
+            </div>
+            <div class="row g-4">
+              <div class="col-md-4">
+                <div class="h-100 rounded-4 border p-4 bg-white shadow-sm">
+                  <span class="small text-muted fw-semibold">01</span>
+                  <h3 class="h5 fw-bold mt-2">01. Multi-Stage Filtration</h3>
+                  <p class="text-secondary small mb-0">
+                    Fine-pore ceramic dome and multi-layer filter media work together in
+                    one dependable non-electric gravity system.
+                  </p>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="h-100 rounded-4 border p-4 bg-white shadow-sm">
+                  <span class="small text-muted fw-semibold">02</span>
+                  <h3 class="h5 fw-bold mt-2">02. Natural Mineral Enrichment</h3>
+                  <p class="text-secondary small mb-0">
+                    Natural mineral stones and freshness layers replenish clean water and
+                    support an approximate alkaline pH of 7.5–8.5.
+                  </p>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="h-100 rounded-4 border p-4 bg-white shadow-sm">
+                  <span class="small text-muted fw-semibold">03</span>
+                  <h3 class="h5 fw-bold mt-2">03. Long-Term Parts Support</h3>
+                  <p class="text-secondary small mb-0">
+                    Replacement filters, ceramic domes, chrome taps, and service
+                    assistance remain readily available nationwide.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Model Comparison -->
+        <section id="showcase" class="py-5 border-top bg-light">
+          <div class="container py-4">
+            <div class="row align-items-center g-5">
+              <div class="col-lg-6">
+                <p class="waters-eyebrow mb-2">Model Comparison</p>
+                <h2 class="fw-bold">Five systems. One trusted mineral standard.</h2>
+                <p class="text-secondary mt-3">
+                  Choose the flagship BMP 1000 Noah+, countertop BMP 1100 Noah,
+                  high-capacity BMP 2000 Noah+, BMP 1100S H/C, or flagship standing
+                  BMP 1100A H/C Noah Series.
+                </p>
+                <ul class="list-unstyled mt-4 small text-secondary">
+                  <li class="mb-2">
+                    <strong class="text-dark">Zero electricity needed</strong> — gravity-fed filtration keeps working during power interruptions.
+                  </li>
+                  <li class="mb-2">
+                    <strong class="text-dark">Flexible monthly installments</strong> — start for as low as ₱1,250/mo.
+                  </li>
+                  <li>
+                    <strong class="text-dark">Built for Filipino homes</strong> — sized cleanly for condos, family kitchens, and offices.
+                  </li>
+                </ul>
+              </div>
+              <div class="col-lg-6 text-center">
+                <div class="rounded-4 border bg-white p-4 shadow-sm">
+                  <img
+                    src="/waters_philippines_website/static/src/img/waters_bmp_2000_cutout.png"
+                    alt="Waters Bio-Mineral Pot Lineup"
+                    class="img-fluid waters-product-cutout"
+                    style="max-height: 280px;"
+                  />
+                  <div class="mt-3">
+                    <a href="#waters-apply-installment" class="btn btn-primary waters-cta-btn px-4 fw-semibold rounded-3">
+                      Apply for Installment
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </xpath>
+  </template>
+</odoo>

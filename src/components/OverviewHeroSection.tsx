@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Check, ChevronRight, CreditCard } from 'lucide-react';
 import bmp1000Img from '../assets/images/waters_bmp_1000_cutout.png';
+import { WaterDropSvg } from './WaterDropSvg';
 
 interface SystemStage {
   id: string;
@@ -60,45 +61,6 @@ const CORE_BENEFITS = [
 interface OverviewHeroSectionProps {
   onApplyInstallment: () => void;
   onExploreModels: () => void;
-}
-
-function StageWaterDrop({ idSuffix }: { idSuffix: string }) {
-  return (
-    <svg
-      viewBox="0 0 100 116"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-full w-full overflow-visible"
-    >
-      <defs>
-        <radialGradient
-          id={`s1-drop-${idSuffix}`}
-          cx="35%"
-          cy="32%"
-          r="68%"
-          fx="30%"
-          fy="24%"
-        >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-          <stop offset="32%" stopColor="#E0F2FE" stopOpacity="0.82" />
-          <stop offset="68%" stopColor="#38BDF8" stopOpacity="0.58" />
-          <stop offset="100%" stopColor="#0B4DA2" stopOpacity="0.9" />
-        </radialGradient>
-      </defs>
-      <path
-        d="M50 5C50 5 87 49 87 74C87 95.5 70.4 111 50 111C29.6 111 13 95.5 13 74C13 49 50 5 50 5Z"
-        fill={`url(#s1-drop-${idSuffix})`}
-        stroke="rgba(255,255,255,0.85)"
-        strokeWidth="2"
-      />
-      <path
-        d="M36 42C29 53 25 65 26.5 76C27.2 81.2 31.4 81.8 32.8 76.8C34.8 69.2 36.8 55.6 41.2 46.2C42.8 42.8 38.2 38.8 36 42Z"
-        fill="#FFFFFF"
-        fillOpacity="0.88"
-      />
-      <circle cx="43" cy="31" r="3.4" fill="#FFFFFF" fillOpacity="0.95" />
-    </svg>
-  );
 }
 
 export function OverviewHeroSection({
@@ -312,7 +274,7 @@ export function OverviewHeroSection({
                       transform: 'translateZ(-32px) rotate(-14deg)',
                     }}
                   >
-                    <StageWaterDrop idSuffix="bg" />
+                    <WaterDropSvg idPrefix="s1-bg" showCaustic={false} />
                   </motion.div>
 
                   <motion.div
@@ -336,7 +298,7 @@ export function OverviewHeroSection({
                         'drop-shadow(0 12px 16px rgba(11, 77, 162, 0.22))',
                     }}
                   >
-                    <StageWaterDrop idSuffix="fg" />
+                    <WaterDropSvg idPrefix="s1-fg" showCaustic={false} />
                   </motion.div>
 
                   {/* 3D Volumetric Studio Floor Disc + Breathing Cast Shadow */}

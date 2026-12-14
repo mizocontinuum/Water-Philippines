@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+  <t t-name="waters_website.WatersShowcase">
+    <section id="hero-3d-showcase-section" class="waters-showcase-section py-5">
+      <div class="container">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom pb-3 mb-4">
+          <div class="small text-secondary">
+            <strong class="waters-brand-blue" t-out="state.activeIndex + 1"/>
+            <span> / </span>
+            <span t-out="products.length"/>
+            <span class="mx-2">·</span>
+            <strong class="text-dark">Waters Philippines</strong>
+            <span class="mx-2">·</span>
+            <span t-out="activeProduct.sub"/>
+          </div>
+          <div class="d-flex gap-2">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary rounded-3"
+              t-on-click="toggleAutoOrbit"
+            >
+              <t t-if="state.autoOrbit">Pause Orbit</t>
+              <t t-else="">Auto-Orbit</t>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-primary waters-cta-btn rounded-3"
+              t-on-click="openCreditModal"
+            >
+              Apply for Installment
+            </button>
+          </div>
+        </div>
+
+        <div class="row align-items-center g-5">
+          <div class="col-lg-5">
+            <p class="small fw-semibold waters-brand-blue mb-1">
+              <span t-out="activeProduct.sub"/> · <span class="text-muted" t-out="activeProduct.spec"/>
+            </p>
+            <h2 class="display-6 fw-bold text-uppercase text-dark" t-out="activeProduct.title"/>
+            <p class="text-secondary lh-lg mt-3" t-out="activeProduct.description"/>
+
+            <div class="border-top pt-4 mt-4">
+              <p class="h2 fw-bold text-dark mb-1" t-out="activeProduct.priceLabel"/>
+              <p class="small text-secondary mb-3">
+                Installment from <strong class="waters-brand-blue" t-out="activeProduct.monthly"/>
+                · <span t-out="activeProduct.downpayment"/>
+              </p>
+
+              <div class="d-flex flex-wrap gap-2">
+                <a
+                  href="/shop"
+                  class="btn btn-primary waters-cta-btn px-4 py-2 fw-semibold rounded-3"
+                >
+                  Shop <span t-out="activeProduct.shortRail"/>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary px-4 py-2 fw-semibold rounded-3"
+                  t-on-click="openCreditModal"
+                >
+                  Installment Inquiry
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <div class="waters-stage-box rounded-4 p-4 text-center position-relative">
+              <div class="waters-backdrop-word" t-out="activeProduct.backdropWord"/>
+              <img
+                t-att-src="activeProduct.image"
+                t-att-alt="activeProduct.title"
+                class="img-fluid waters-product-cutout position-relative"
+                style="max-height: 360px;"
+              />
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-4">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary rounded-3"
+                t-on-click="prevProduct"
+              >
+                ‹ Prev
+              </button>
+              <t t-foreach="products" t-as="item" t-key="item.id">
+                <button
+                  type="button"
+                  t-att-class="'btn btn-sm rounded-3 ' + (item_index === state.activeIndex ? 'btn-primary waters-cta-btn' : 'btn-outline-secondary')"
+                  t-on-click="() => this.selectProduct(item_index)"
+                  t-out="item.shortRail"
+                />
+              </t>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary rounded-3"
+                t-on-click="nextProduct"
+              >
+                Next ›
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Credit Application Modal -->
+      <div
+        t-if="state.creditOpen"
+        class="modal d-block"
+        tabindex="-1"
+        role="dialog"
+        style="background: rgba(15, 23, 42, 0.55);"
+      >
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+          <div class="modal-content rounded-4 border-0 shadow-lg p-3">
+            <div class="modal-header border-bottom">
+              <div>
+                <small class="fw-semibold waters-brand-blue d-block">
+                  Waters Philippines · Installment Program
+                </small>
+                <h5 class="modal-title fw-bold">Apply for Installment</h5>
+              </div>
+              <button
+                type="button"
+                class="btn-close"
+                aria-label="Close"
+                t-on-click="closeCreditModal"
+              />
+            </div>
+
+            <div class="modal-body">
+              <div t-if="state.submittedLeadId" class="alert alert-success rounded-3">
+                <h6 class="fw-bold mb-1">Installment Application Recorded</h6>
+                <p class="mb-0 small">
+                  CRM Lead #<strong t-out="state.submittedLeadId"/> created for
+                  <strong t-out="state.form.productModel"/>.
+                </p>
+              </div>
+
+              <form t-else="" t-on-submit.prevent="submitCreditApplication" class="row g-3">
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Model Plan</label>
+                  <select class="form-select" t-model="state.form.productModel">
+                    <t t-foreach="products" t-as="p" t-key="p.id">
+                      <option t-att-value="p.title" t-out="p.title + ' (' + p.priceLabel + ' · ' + p.monthly + ')'"/>
+                    </t>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Full Name</label>
+                  <input type="text" class="form-control" t-model="state.form.contactName" required="required"/>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Mobile Number</label>
+                  <input type="tel" class="form-control" t-model="state.form.phone" required="required"/>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Email Address</label>
+                  <input type="email" class="form-control" t-model="state.form.email" required="required"/>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Delivery City &amp; Notes (Optional)</label>
+                  <textarea class="form-control" rows="2" t-model="state.form.notes"/>
+                </div>
+                <div t-if="state.error" class="col-12 text-danger small fw-semibold" t-out="state.error"/>
+                <div class="col-12 text-end">
+                  <button
+                    type="submit"
+                    class="btn btn-primary waters-cta-btn px-4 fw-semibold"
+                    t-att-disabled="state.submitting"
+                  >
+                    <t t-if="state.submitting">Submitting...</t>
+                    <t t-else="">Submit Credit Application</t>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </t>
+</templates>

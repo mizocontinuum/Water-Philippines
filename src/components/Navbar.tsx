@@ -9,15 +9,16 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import type { ProgramCategory } from '../data/catalog';
-import type { Odoo20Config, Odoo20MenuItem, Odoo20Product } from '../lib/odoo20';
-import { Odoo20HeaderModal, type Odoo20ModalMode } from './Odoo20HeaderModal';
+import {
+  Odoo20HeaderModal,
+  type Odoo20ModalMode,
+  type Odoo20SyncedMenu,
+  type Odoo20SyncedProduct,
+} from './Odoo20HeaderModal';
 
 interface NavbarProps {
-  onSelectCategory: (category: ProgramCategory | 'All') => void;
   onOpenAccount: () => void;
   onOpenCart: () => void;
-  onOpenPrivacy: () => void;
   onOpenSearch: () => void;
   bagCount: number;
   isSignedIn: boolean;
@@ -28,14 +29,7 @@ interface NavbarProps {
 
 type DropdownKey = 'products' | 'company' | null;
 
-const DEFAULT_ODOO_CONFIG: Odoo20Config = {
-  baseUrl: '',
-  database: '',
-  apiKey: '',
-};
-
 export function Navbar({
-  onSelectCategory,
   onOpenAccount,
   onOpenCart,
   onOpenSearch,
@@ -54,9 +48,8 @@ export function Navbar({
     if (onModalModeChange) onModalModeChange(mode);
     else setInternalModalMode(mode);
   };
-  const [odooConfig, setOdooConfig] = useState<Odoo20Config>(DEFAULT_ODOO_CONFIG);
-  const [syncedProducts, setSyncedProducts] = useState<Odoo20Product[]>([]);
-  const [syncedMenus, setSyncedMenus] = useState<Odoo20MenuItem[]>([]);
+  const [syncedProducts, setSyncedProducts] = useState<Odoo20SyncedProduct[]>([]);
+  const [syncedMenus, setSyncedMenus] = useState<Odoo20SyncedMenu[]>([]);
   const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -64,7 +57,7 @@ export function Navbar({
       if (e.key === 'Escape') {
         setOpenDropdown(null);
         setMobileMenuOpen(false);
-        setModalMode(null);
+        if (controlledModalMode === undefined) setInternalModalMode(null);
       }
     };
     const onClickOutside = (e: MouseEvent) => {
@@ -79,13 +72,9 @@ export function Navbar({
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onClickOutside);
     };
-  }, []);
+  }, [controlledModalMode]);
 
-  const scrollToSection = (
-    sectionId: string,
-    category?: ProgramCategory | 'All'
-  ) => {
-    if (category) onSelectCategory(category);
+  const scrollToSection = (sectionId: string) => {
     setOpenDropdown(null);
     setMobileMenuOpen(false);
     const el = document.getElementById(sectionId);
@@ -106,7 +95,7 @@ export function Navbar({
             href="#top"
             onClick={(e) => {
               e.preventDefault();
-              scrollToSection('top', 'All');
+              scrollToSection('top');
             }}
             aria-label="Waters Philippines Home"
             className="flex shrink-0 items-center whitespace-nowrap rounded-lg py-1 transition-opacity duration-150 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-[#0B4DA2]"
@@ -127,7 +116,7 @@ export function Navbar({
               href="#top"
               onClick={(e) => {
                 e.preventDefault();
-                scrollToSection('top', 'All');
+                scrollToSection('top');
               }}
               className="relative py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] text-slate-600 transition-colors duration-150 hover:text-[#0B4DA2] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-[#0B4DA2] after:transition-transform after:duration-200 hover:after:scale-x-100"
             >
@@ -180,7 +169,7 @@ export function Navbar({
                   </button>
                   <button
                     type="button"
-                    onClick={() => scrollToSection('schedule', 'All')}
+                    onClick={() => scrollToSection('schedule')}
                     className="flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-sky-50/75 cursor-pointer"
                   >
                     <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#0B4DA2]" />
@@ -221,7 +210,7 @@ export function Navbar({
               href="#schedule"
               onClick={(e) => {
                 e.preventDefault();
-                scrollToSection('schedule', 'All');
+                scrollToSection('schedule');
               }}
               className="relative py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] text-slate-600 transition-colors duration-150 hover:text-[#0B4DA2] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-[#0B4DA2] after:transition-transform after:duration-200 hover:after:scale-x-100"
             >
@@ -281,6 +270,16 @@ export function Navbar({
                     className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-sky-50/75 hover:text-[#0B4DA2] cursor-pointer"
                   >
                     Model Comparison
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenDropdown(null);
+                      setModalMode('odoo20');
+                    }}
+                    className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-[#0B4DA2] transition-colors duration-150 hover:bg-sky-50/75 cursor-pointer"
+                  >
+                    Odoo 20 Module &amp; Sync
                   </button>
                   {syncedMenus.slice(0, 3).map((m) => (
                     <a
@@ -373,14 +372,14 @@ export function Navbar({
             <nav aria-label="Mobile navigation" className="grid gap-1">
               <button
                 type="button"
-                onClick={() => scrollToSection('top', 'All')}
+                onClick={() => scrollToSection('top')}
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
               >
                 Home
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('schedule', 'All')}
+                onClick={() => scrollToSection('schedule')}
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
               >
                 Waters Products &amp; Shop
@@ -401,6 +400,16 @@ export function Navbar({
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
               >
                 Company
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setModalMode('odoo20');
+                }}
+                className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium text-[#0B4DA2] hover:bg-slate-100 cursor-pointer"
+              >
+                Odoo 20 Module &amp; Sync
               </button>
               <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 sm:hidden">
                 <button
@@ -429,8 +438,6 @@ export function Navbar({
       <Odoo20HeaderModal
         mode={modalMode}
         onClose={() => setModalMode(null)}
-        odooConfig={odooConfig}
-        onSaveConfig={setOdooConfig}
         onSyncMenus={(menus, products) => {
           setSyncedMenus(menus);
           setSyncedProducts(products);

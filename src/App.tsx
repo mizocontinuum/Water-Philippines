@@ -10,14 +10,15 @@ import {
   User,
   X,
 } from 'lucide-react';
-import {
-  FeaturedEventsSection,
-  WATERS_PRODUCTS,
-  type ProductSlide,
-} from './components/FeaturedEventsSection';
+import { FeaturedEventsSection } from './components/FeaturedEventsSection';
 import { Navbar } from './components/Navbar';
 import type { Odoo20ModalMode } from './components/Odoo20HeaderModal';
 import { OverviewHeroSection } from './components/OverviewHeroSection';
+import {
+  WATERS_PRODUCTS,
+  isValidEmail,
+  type ProductSlide,
+} from './data/products';
 
 interface CartEntry {
   product: ProductSlide;
@@ -154,7 +155,7 @@ export default function App() {
       setAccountError('Please enter your name.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accountInputEmail.trim())) {
+    if (!isValidEmail(accountInputEmail)) {
       setAccountError('Please enter a valid email address.');
       return;
     }
@@ -168,13 +169,11 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F7FAFF] text-slate-900">
       <Navbar
-        onSelectCategory={() => {}}
         onOpenAccount={() => setAccountOpen(true)}
         onOpenCart={() => {
           setCheckoutStep('cart');
           setCartOpen(true);
         }}
-        onOpenPrivacy={() => {}}
         onOpenSearch={() => {
           setSearchQuery('');
           setSearchOpen(true);

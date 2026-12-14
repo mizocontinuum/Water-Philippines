@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <template
+    id="waters_website_header"
+    inherit_id="website.layout"
+    name="Waters Philippines Header"
+  >
+    <xpath expr="//header[@id='top']" position="replace">
+      <header
+        id="top"
+        data-name="Header"
+        class="o_header_standard waters-header sticky-top border-bottom bg-white"
+      >
+        <nav class="navbar navbar-expand-lg navbar-light py-2">
+          <div class="container">
+            <a
+              href="/"
+              aria-label="Waters Philippines Home"
+              class="navbar-brand d-flex align-items-center gap-2 text-decoration-none"
+            >
+              <img
+                src="/waters_philippines_website/static/src/img/waters_logo.png"
+                alt="Waters Philippines"
+                class="waters-brand-logo"
+              />
+            </a>
+
+            <button
+              class="navbar-toggler"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#watersNavbar"
+              aria-controls="watersNavbar"
+              aria-expanded="false"
+              aria-label="Toggle navigation"
+            >
+              <span class="navbar-toggler-icon"/>
+            </button>
+
+            <div class="collapse navbar-collapse" id="watersNavbar">
+              <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+                <li class="nav-item">
+                  <a class="nav-link fw-medium" href="/">Home</a>
+                </li>
+
+                <li class="nav-item dropdown">
+                  <a
+                    class="nav-link dropdown-toggle fw-medium"
+                    href="#"
+                    role="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                  >
+                    Waters Products
+                  </a>
+                  <ul class="dropdown-menu rounded-4 border shadow-lg p-2">
+                    <li>
+                      <a class="dropdown-item rounded-3 py-2" href="/#hero-3d-showcase-section">
+                        <strong class="d-block">BMP Noah Series</strong>
+                        <small class="text-muted">1000 Noah+, 1100, 2000 &amp; 1100S / 1100A H/C</small>
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item rounded-3 py-2" href="/shop">
+                        <strong class="d-block">Shop Full Lineup</strong>
+                        <small class="text-muted">Countertop pots, dispensers &amp; spare filters</small>
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item rounded-3 py-2" href="/#waters-apply-installment">
+                        <strong class="d-block">Installment Plans</strong>
+                        <small class="text-muted">As low as ₱1,250/mo · ₱1,888 downpayment</small>
+                      </a>
+                    </li>
+                  </ul>
+                </li>
+
+                <li class="nav-item">
+                  <a class="nav-link fw-medium" href="/shop">Shop</a>
+                </li>
+
+                <li class="nav-item">
+                  <a class="nav-link fw-medium" href="/#waters-apply-installment">
+                    Credit Application
+                  </a>
+                </li>
+
+                <li class="nav-item dropdown">
+                  <a
+                    class="nav-link dropdown-toggle fw-medium"
+                    href="#"
+                    role="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                  >
+                    Company
+                  </a>
+                  <ul class="dropdown-menu rounded-4 border shadow-lg p-2">
+                    <li>
+                      <a class="dropdown-item rounded-3 py-2" href="/#features">
+                        Filtration &amp; Technology
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item rounded-3 py-2" href="/#showcase">
+                        Model Comparison
+                      </a>
+                    </li>
+                  </ul>
+                </li>
+
+                <li class="nav-item">
+                  <a class="nav-link fw-medium" href="/contactus">Contact us</a>
+                </li>
+              </ul>
+
+              <div class="d-flex align-items-center gap-2">
+                <a
+                  href="/shop"
+                  class="btn btn-outline-light text-dark border rounded-3"
+                  aria-label="Search products"
+                >
+                  <i class="fa fa-search"/>
+                </a>
+
+                <a
+                  href="/shop/cart"
+                  class="btn btn-outline-light text-dark border rounded-3 position-relative"
+                  aria-label="Shopping cart"
+                >
+                  <i class="fa fa-shopping-cart"/>
+                  <sup
+                    t-if="website_sale_order and website_sale_order.cart_quantity"
+                    t-out="website_sale_order.cart_quantity"
+                    class="badge rounded-pill bg-primary position-absolute top-0 start-100 translate-middle"
+                  />
+                </a>
+
+                <a
+                  t-if="user_id._is_public()"
+                  href="/web/login"
+                  class="btn btn-outline-secondary rounded-3 fw-semibold"
+                >
+                  Sign in
+                </a>
+                <a
+                  t-else=""
+                  href="/my/home"
+                  class="btn btn-outline-secondary rounded-3 fw-semibold"
+                  t-out="user_id.name"
+                />
+
+                <a
+                  href="/contactus"
+                  class="btn btn-primary rounded-3 fw-semibold px-3 waters-cta-btn"
+                >
+                  Contact Us
+                </a>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </header>
+    </xpath>
+  </template>
+</odoo>

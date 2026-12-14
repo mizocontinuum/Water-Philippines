@@ -17,270 +17,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import bmp1000Img from '../assets/images/waters_bmp_1000_cutout.png';
-import bmp2000Img from '../assets/images/waters_bmp_2000_cutout.png';
-import compactImg from '../assets/images/waters_compact_cutout.png';
-import dispenserImg from '../assets/images/waters_dispenser_cutout.png';
-import bmp1100aImg from '../assets/images/waters_bmp_1100a_cutout.png';
-
-export interface ProductHotspot {
-  id: string;
-  label: string;
-  detail: string;
-  top: string;
-  left: string;
-}
-
-export interface ProductSlide {
-  id: string;
-  sub: string;
-  title: string;
-  shortRail: string;
-  backdropWord: string;
-  badge: string;
-  spec: string;
-  description: string;
-  reviewLabel: string;
-  pricePhp: number;
-  priceLabel: string;
-  monthly: string;
-  downpayment: string;
-  deliveryNote: string;
-  image: string;
-  accentHex: string;
-  secondaryHex: string;
-  auraSoft: string;
-  auraEdge: string;
-  hotspots: ProductHotspot[];
-}
-
-export const WATERS_PRODUCTS: ProductSlide[] = [
-  {
-    id: 'bmp-1000',
-    sub: 'Flagship Noah+',
-    title: 'BMP 1000 NOAH+',
-    shortRail: 'BMP 1000',
-    backdropWord: 'NOAH+ 1000',
-    badge: 'Most Popular',
-    spec: 'Non-electric · Ceramic + mineral stone',
-    description:
-      'Waters Bio Mineral Pot 1000 Noah+ is an affordable alkaline water purifier designed for Filipino households. Enjoy safe, mineralized, and purified drinking water at home.',
-    reviewLabel: '(0 review)',
-    pricePhp: 25800,
-    priceLabel: '25,800.00 Php',
-    monthly: '₱1,250/mo',
-    downpayment: '₱1,888 downpayment',
-    deliveryNote: 'In Stock · 1-Yr Warranty',
-    image: bmp1000Img,
-    accentHex: '#0F5DBB',
-    secondaryHex: '#2563EB',
-    auraSoft: 'rgba(15, 93, 187, 0.22)',
-    auraEdge: 'rgba(59, 130, 246, 0.15)',
-    hotspots: [
-      {
-        id: 'n1-dome',
-        label: 'Micro-Ceramic Dome',
-        detail: 'Fine-pore ceramic blocks rust & sediment with zero power.',
-        top: '21%',
-        left: '50%',
-      },
-      {
-        id: 'n1-tank',
-        label: 'Mineral & Alkaline Tank',
-        detail: 'Mineral stones enrich drinking water to ~pH 7.5–8.5.',
-        top: '55%',
-        left: '52%',
-      },
-      {
-        id: 'n1-tap',
-        label: 'Magnetic Chrome Faucet',
-        detail: 'Food-grade precision faucet with replaceable seal.',
-        top: '68%',
-        left: '61%',
-      },
-    ],
-  },
-  {
-    id: 'bmp-1100',
-    sub: 'Countertop Noah',
-    title: 'BMP 1100 NOAH',
-    shortRail: 'BMP 1100',
-    backdropWord: 'NOAH 1100',
-    badge: 'Modern Countertop',
-    spec: 'Multi-stage filtration · pH 7.5–8.5',
-    description:
-      'Waters Bio Mineral Pot 1100 Noah is a sleek countertop alkaline water purifier crafted for modern Filipino kitchens. Enjoy clean, mineral-rich, and refreshing drinking water every day.',
-    reviewLabel: '(0 review)',
-    pricePhp: 28800,
-    priceLabel: '28,800.00 Php',
-    monthly: '₱1,420/mo',
-    downpayment: '₱2,100 downpayment',
-    deliveryNote: 'In Stock · Free Delivery',
-    image: compactImg,
-    accentHex: '#0284C7',
-    secondaryHex: '#38BDF8',
-    auraSoft: 'rgba(56, 189, 248, 0.24)',
-    auraEdge: 'rgba(14, 165, 233, 0.14)',
-    hotspots: [
-      {
-        id: 'c-top',
-        label: 'Upper Filter Reservoir',
-        detail: 'Multi-stage sediment & activated carbon pre-filtration.',
-        top: '23%',
-        left: '50%',
-      },
-      {
-        id: 'c-core',
-        label: 'Bio-Mineral Core',
-        detail: 'Natural trace minerals supporting alkaline pH 7.5–8.5.',
-        top: '45%',
-        left: '52%',
-      },
-      {
-        id: 'c-tap',
-        label: 'Recessed Chrome Tap',
-        detail: 'One-touch drip-free spout with removable catch tray.',
-        top: '68%',
-        left: '51%',
-      },
-    ],
-  },
-  {
-    id: 'bmp-2000',
-    sub: 'Family Capacity',
-    title: 'BMP 2000 NOAH+',
-    shortRail: 'BMP 2000',
-    backdropWord: 'NOAH+ 2000',
-    badge: 'High Volume',
-    spec: 'Deep mineral tank · Long-life filter',
-    description:
-      'Waters Bio Mineral Pot 2000 Noah+ is a high-capacity alkaline water purifier built for larger Filipino households and shared spaces. Enjoy abundant, mineralized, and purified drinking water every day.',
-    reviewLabel: '(0 review)',
-    pricePhp: 46800,
-    priceLabel: '46,800.00 Php',
-    monthly: '₱2,300/mo',
-    downpayment: '₱3,500 downpayment',
-    deliveryNote: 'In Stock · Family Size',
-    image: bmp2000Img,
-    accentHex: '#1E2A78',
-    secondaryHex: '#0F5DBB',
-    auraSoft: 'rgba(30, 42, 120, 0.20)',
-    auraEdge: 'rgba(15, 93, 187, 0.16)',
-    hotspots: [
-      {
-        id: 'n2-dome',
-        label: 'High-Capacity Dome',
-        detail: 'Larger reservoir engineered for 5–8 person households.',
-        top: '20%',
-        left: '50%',
-      },
-      {
-        id: 'n2-core',
-        label: 'Deep Bio-Mineral Cartridge',
-        detail: 'Extended-life mineral media for crisp daily hydration.',
-        top: '60%',
-        left: '50%',
-      },
-      {
-        id: 'n2-tap',
-        label: 'High-Flow Chrome Spout',
-        detail: 'Smooth lever valve designed for frequent family refills.',
-        top: '74%',
-        left: '50%',
-      },
-    ],
-  },
-  {
-    id: 'bmp-1100s',
-    sub: 'Hot & Cold Noah Series',
-    title: 'BMP 1100S H/C NOAH SERIES',
-    shortRail: 'BMP 1100S',
-    backdropWord: 'NOAH 1100S',
-    badge: 'Hot & Cold',
-    spec: 'Bio-mineral top + hot & cold taps',
-    description:
-      'Waters Bio Mineral Pot 1100S H/C Noah Series combines multi-stage alkaline mineral filtration with instant hot and cold dispensing—ideal for modern Filipino homes and offices without heavy bottle deliveries.',
-    reviewLabel: '(0 review)',
-    pricePhp: 51800,
-    priceLabel: '51,800.00 Php',
-    monthly: '₱2,550/mo',
-    downpayment: '₱3,900 downpayment',
-    deliveryNote: 'In Stock · Setup Included',
-    image: dispenserImg,
-    accentHex: '#0D9488',
-    secondaryHex: '#0284C7',
-    auraSoft: 'rgba(13, 148, 136, 0.21)',
-    auraEdge: 'rgba(2, 132, 199, 0.15)',
-    hotspots: [
-      {
-        id: 'st-top',
-        label: 'Bio-Mineral Purifier Top',
-        detail: 'Purifies tap water directly—no 5-gallon bottle deliveries.',
-        top: '15%',
-        left: '50%',
-      },
-      {
-        id: 'st-taps',
-        label: 'Hot & Cold Dual Faucets',
-        detail: 'Instant chilled drinking water plus hot water on demand.',
-        top: '48%',
-        left: '50%',
-      },
-      {
-        id: 'st-tray',
-        label: 'Removable Drip Basin',
-        detail: 'Easy-clean catch tray sized for mugs and tall tumblers.',
-        top: '62%',
-        left: '50%',
-      },
-    ],
-  },
-  {
-    id: 'bmp-1100a',
-    sub: 'Standing Alkaline H/C',
-    title: 'BMP 1100A H/C NOAH SERIES',
-    shortRail: 'BMP 1100A',
-    backdropWord: 'NOAH 1100A',
-    badge: 'Flagship Standing',
-    spec: 'Automatic alkaline H/C · Standing tower',
-    description:
-      'Waters Bio Mineral Pot 1100A H/C Noah Series is our flagship floor-standing alkaline water system with automatic hot and cold dispensing—delivering continuous, mineral-rich hydration for busy Filipino homes, clinics, and executive offices.',
-    reviewLabel: '(0 review)',
-    pricePhp: 60800,
-    priceLabel: '60,800.00 Php',
-    monthly: '₱2,990/mo',
-    downpayment: '₱4,500 downpayment',
-    deliveryNote: 'In Stock · Setup Included',
-    image: bmp1100aImg,
-    accentHex: '#1D4ED8',
-    secondaryHex: '#0284C7',
-    auraSoft: 'rgba(29, 78, 216, 0.22)',
-    auraEdge: 'rgba(2, 132, 199, 0.16)',
-    hotspots: [
-      {
-        id: '1100a-top',
-        label: 'Bio-Mineral Top Purifier',
-        detail: 'High-volume alkaline mineral chamber feeding both temperature tanks.',
-        top: '18%',
-        left: '58%',
-      },
-      {
-        id: '1100a-taps',
-        label: 'Dual Hot & Cold Spouts',
-        detail: 'Instant steaming hot and crisp chilled alkaline water with child-safe hot valve.',
-        top: '49%',
-        left: '61%',
-      },
-      {
-        id: '1100a-tray',
-        label: 'Contoured Drip Basin',
-        detail: 'Front-access catch basin and sleek octagonal standing tower.',
-        top: '65%',
-        left: '60%',
-      },
-    ],
-  },
-];
+import { WATERS_PRODUCTS, type ProductSlide } from '../data/products';
+import { WaterDropSvg } from './WaterDropSvg';
 
 function getCircularDiff(index: number, active: number, total: number): number {
   let diff = index - active;
@@ -288,85 +26,6 @@ function getCircularDiff(index: number, active: number, total: number): number {
   if (diff > half) diff -= total;
   if (diff < -half) diff += total;
   return diff;
-}
-
-interface WaterDropSvgProps {
-  idPrefix: string;
-  accentHex: string;
-  secondaryHex: string;
-}
-
-function WaterDropSvg({
-  idPrefix,
-  accentHex,
-  secondaryHex,
-}: WaterDropSvgProps) {
-  const bodyId = `drop-${idPrefix}-body`;
-  const causticId = `drop-${idPrefix}-caustic`;
-  const rimId = `drop-${idPrefix}-rim`;
-
-  return (
-    <svg
-      viewBox="0 0 100 116"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-full w-full overflow-visible"
-    >
-      <defs>
-        <radialGradient
-          id={bodyId}
-          cx="36%"
-          cy="34%"
-          r="68%"
-          fx="30%"
-          fy="26%"
-        >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-          <stop offset="28%" stopColor="#E0F2FE" stopOpacity="0.82" />
-          <stop offset="64%" stopColor={secondaryHex} stopOpacity="0.62" />
-          <stop offset="100%" stopColor={accentHex} stopOpacity="0.92" />
-        </radialGradient>
-        <radialGradient id={causticId} cx="56%" cy="78%" r="42%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.88" />
-          <stop offset="55%" stopColor="#BAE6FD" stopOpacity="0.4" />
-          <stop offset="100%" stopColor={secondaryHex} stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={rimId} x1="20%" y1="0%" x2="80%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-          <stop offset="50%" stopColor="#E0F2FE" stopOpacity="0.58" />
-          <stop offset="100%" stopColor={accentHex} stopOpacity="0.42" />
-        </linearGradient>
-      </defs>
-
-      {/* Primary 3D Teardrop Silhouette */}
-      <path
-        d="M50 5C50 5 87 49 87 74C87 95.5 70.4 111 50 111C29.6 111 13 95.5 13 74C13 49 50 5 50 5Z"
-        fill={`url(#${bodyId})`}
-        stroke={`url(#${rimId})`}
-        strokeWidth="2"
-      />
-
-      {/* Bottom Internal Caustic Refraction Glow */}
-      <ellipse
-        cx="54"
-        cy="86"
-        rx="23"
-        ry="16"
-        fill={`url(#${causticId})`}
-      />
-
-      {/* Top-Left Specular Crescent Highlight */}
-      <path
-        d="M36 42C29 53 25 65 26.5 76C27.2 81.2 31.4 81.8 32.8 76.8C34.8 69.2 36.8 55.6 41.2 46.2C42.8 42.8 38.2 38.8 36 42Z"
-        fill="#FFFFFF"
-        fillOpacity="0.9"
-      />
-
-      {/* Crisp Specular Pinpoint Spark */}
-      <circle cx="43" cy="31" r="3.4" fill="#FFFFFF" fillOpacity="0.96" />
-      <circle cx="67" cy="92" r="2.1" fill="#FFFFFF" fillOpacity="0.72" />
-    </svg>
-  );
 }
 
 interface FeaturedEventsSectionProps {
@@ -422,16 +81,24 @@ export function FeaturedEventsSection({
     setActive(idx);
   };
 
-  const goPrev = () => {
+  const stepModel = (delta: number) => {
     setAutoPlaying(false);
     setSelectedHotspotId(null);
-    setActive((prev) => (prev - 1 + total) % total);
+    setActive((prev) => (prev + delta + total) % total);
   };
 
-  const goNext = () => {
-    setAutoPlaying(false);
-    setSelectedHotspotId(null);
-    setActive((prev) => (prev + 1) % total);
+  const goPrev = () => stepModel(-1);
+  const goNext = () => stepModel(1);
+
+  const resetInspectorView = () => {
+    setInspectTilt({ rx: 4, ry: -8 });
+    setInspectZoom(1);
+  };
+
+  const openInspector = (idx?: number) => {
+    if (typeof idx === 'number') selectModel(idx);
+    resetInspectorView();
+    setInspectOpen(true);
   };
 
   useEffect(() => {
@@ -452,19 +119,31 @@ export function FeaturedEventsSection({
         setInspectOpen(false);
         return;
       }
-      if (e.key === 'ArrowLeft') {
-        setAutoPlaying(false);
-        setSelectedHotspotId(null);
-        setActive((prev) => (prev - 1 + total) % total);
-      } else if (e.key === 'ArrowRight') {
-        setAutoPlaying(false);
-        setSelectedHotspotId(null);
-        setActive((prev) => (prev + 1) % total);
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
       }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') stepModel(-1);
+      else if (e.key === 'ArrowRight') stepModel(1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [total]);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!autoPlaying) return;
@@ -549,11 +228,7 @@ export function FeaturedEventsSection({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setInspectTilt({ rx: 4, ry: -8 });
-                  setInspectZoom(1);
-                  setInspectOpen(true);
-                }}
+                onClick={() => openInspector()}
                 className="inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg bg-[#0B4DA2] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-all duration-150 hover:bg-[#083B7E] cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
@@ -580,9 +255,9 @@ export function FeaturedEventsSection({
                   <span className="font-medium text-slate-500">{activeSlide.spec}</span>
                 </p>
 
-                <h1 className="mt-3 text-balance text-3xl font-extrabold uppercase leading-[1.02] tracking-[-0.032em] text-slate-950 sm:text-4xl xl:text-[46px]">
+                <h2 className="mt-3 text-balance text-3xl font-extrabold uppercase leading-[1.02] tracking-[-0.032em] text-slate-950 sm:text-4xl xl:text-[46px]">
                   {activeSlide.title}
-                </h1>
+                </h2>
 
                 {/* Product Description */}
                 <p className="mt-4 max-w-[43ch] text-[15.5px] leading-[1.7] text-slate-600">
@@ -618,11 +293,7 @@ export function FeaturedEventsSection({
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setInspectTilt({ rx: 4, ry: -8 });
-                        setInspectZoom(1);
-                        setInspectOpen(true);
-                      }}
+                      onClick={() => openInspector()}
                       className="inline-flex h-12 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-300/80 bg-white/90 px-5 text-sm font-semibold text-slate-700 shadow-2xs backdrop-blur transition-all duration-150 hover:border-[#0B4DA2]/45 hover:text-[#0B4DA2] cursor-pointer"
                     >
                       <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2]" />
@@ -1089,11 +760,7 @@ export function FeaturedEventsSection({
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setInspectTilt({ rx: 4, ry: -8 });
-                    setInspectZoom(1);
-                    setInspectOpen(true);
-                  }}
+                  onClick={() => openInspector()}
                   aria-label={`Inspect ${activeSlide.title} in 3D`}
                   className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] cursor-pointer lg:hidden"
                 >
@@ -1327,11 +994,7 @@ export function FeaturedEventsSection({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setInspectTilt({ rx: 4, ry: -8 });
-                  setInspectZoom(1);
-                  setInspectOpen(true);
-                }}
+                onClick={() => openInspector()}
                 className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-[#0F5DBB]/40 hover:text-[#0F5DBB] cursor-pointer"
               >
                 <Maximize2 className="h-4 w-4 text-[#0F5DBB]" />
@@ -1397,12 +1060,7 @@ export function FeaturedEventsSection({
 
                     <button
                       type="button"
-                      onClick={() => {
-                        selectModel(idx);
-                        setInspectTilt({ rx: 4, ry: -8 });
-                        setInspectZoom(1);
-                        setInspectOpen(true);
-                      }}
+                      onClick={() => openInspector(idx)}
                       aria-label={`Zoom ${slide.title} in 3D`}
                       className="absolute right-3 top-3 inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200/90 bg-white/90 px-2.5 text-[11px] font-semibold text-slate-700 opacity-0 shadow-sm backdrop-blur transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:border-[#0F5DBB]/40 hover:text-[#0F5DBB] cursor-pointer"
                     >
@@ -1611,10 +1269,7 @@ export function FeaturedEventsSection({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setInspectTilt({ rx: 4, ry: -8 });
-                    setInspectZoom(1);
-                  }}
+                  onClick={resetInspectorView}
                   className="rounded-full px-2.5 py-1 text-xs font-semibold text-[#1E2A78] hover:bg-slate-100 cursor-pointer"
                 >
                   Reset

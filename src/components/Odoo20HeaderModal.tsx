@@ -1,66 +1,113 @@
-import { useState, type FormEvent } from 'react';
-import { Check, CheckCircle2, Code2, Copy, CreditCard, RefreshCw, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
-  fetchOdoo20HeaderData,
-  getOdoo20HeaderQWebXml,
-  getOdoo20OwlHeaderJs,
-  submitOdoo20Lead,
-  type Odoo20Config,
-  type Odoo20MenuItem,
-  type Odoo20Product,
-} from '../lib/odoo20';
+  Check,
+  CheckCircle2,
+  Code2,
+  Copy,
+  CreditCard,
+  RefreshCw,
+  Server,
+  X,
+} from 'lucide-react';
+import { WATERS_PRODUCTS, isValidEmail } from '../data/products';
 
 export type Odoo20ModalMode = 'credit' | 'odoo20' | null;
+
+export interface Odoo20SyncedMenu {
+  id: number;
+  name: string;
+  url: string;
+}
+
+export interface Odoo20SyncedProduct {
+  id: number;
+  name: string;
+  list_price: number;
+  default_code?: string | false;
+}
+
+interface Odoo20ModuleFile {
+  id: string;
+  label: string;
+  relPath: string;
+  content: string;
+}
 
 interface Odoo20HeaderModalProps {
   mode: Odoo20ModalMode;
   onClose: () => void;
-  odooConfig: Odoo20Config;
-  onSaveConfig: (config: Odoo20Config) => void;
-  onSyncMenus?: (menus: Odoo20MenuItem[], products: Odoo20Product[]) => void;
+  onSyncMenus?: (menus: Odoo20SyncedMenu[], products: Odoo20SyncedProduct[]) => void;
 }
-
-const NOAH_PLANS = [
-  { model: 'BMP 1000 Noah+ (₱25,800)', monthly: '₱1,250/mo', downpayment: '₱1,888 downpayment' },
-  { model: 'BMP 1100 Noah (₱28,800)', monthly: '₱1,420/mo', downpayment: '₱2,100 downpayment' },
-  { model: 'BMP 2000 Noah+ (₱46,800)', monthly: '₱2,300/mo', downpayment: '₱3,500 downpayment' },
-  { model: 'BMP 1100S H/C Noah Series (₱51,800)', monthly: '₱2,550/mo', downpayment: '₱3,900 downpayment' },
-  { model: 'BMP 1100A H/C Noah Series (₱60,800)', monthly: '₱2,990/mo', downpayment: '₱4,500 downpayment' },
-];
 
 export function Odoo20HeaderModal({
   mode,
   onClose,
-  odooConfig,
-  onSaveConfig,
   onSyncMenus,
 }: Odoo20HeaderModalProps) {
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [selectedPlan, setSelectedPlan] = useState(NOAH_PLANS[0].model);
+  const [selectedPlan, setSelectedPlan] = useState(WATERS_PRODUCTS[0].planLabel);
   const [notes, setNotes] = useState('');
   const [creditError, setCreditError] = useState('');
   const [creditLoading, setCreditLoading] = useState(false);
   const [creditResult, setCreditResult] = useState<{
     leadId: number;
-    endpoint: string;
     isPreview: boolean;
   } | null>(null);
 
-  const [baseUrl, setBaseUrl] = useState(odooConfig.baseUrl);
-  const [database, setDatabase] = useState(odooConfig.database);
-  const [apiKey, setApiKey] = useState(odooConfig.apiKey);
+  const [serverConfigured, setServerConfigured] = useState<boolean | null>(null);
+  const [serverHost, setServerHost] = useState<string | null>(null);
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [codeTab, setCodeTab] = useState<'qweb' | 'owl'>('qweb');
+
+  const [moduleFiles, setModuleFiles] = useState<Odoo20ModuleFile[]>([]);
+  const [activeFileId, setActiveFileId] = useState<string>('manifest');
   const [copiedCode, setCopiedCode] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'odoo20') return;
+    let cancelled = false;
+
+    fetch('/api/odoo/status')
+      .then((r) => r.json())
+      .then((data: { configured?: boolean; host?: string | null }) => {
+        if (!cancelled) {
+          setServerConfigured(Boolean(data.configured));
+          setServerHost(data.host ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setServerConfigured(false);
+          setServerHost(null);
+        }
+      });
+
+    if (moduleFiles.length === 0) {
+      fetch('/api/odoo/module-files')
+        .then((r) => r.json())
+        .then((data: { ok?: boolean; files?: Odoo20ModuleFile[] }) => {
+          if (!cancelled && data.ok && Array.isArray(data.files)) {
+            setModuleFiles(data.files);
+            if (data.files[0]) setActiveFileId(data.files[0].id);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, moduleFiles.length]);
 
   if (!mode) return null;
 
   const activePlanObj =
-    NOAH_PLANS.find((p) => p.model === selectedPlan) ?? NOAH_PLANS[0];
+    WATERS_PRODUCTS.find((p) => p.planLabel === selectedPlan) ?? WATERS_PRODUCTS[0];
+  const activeFile =
+    moduleFiles.find((f) => f.id === activeFileId) ?? moduleFiles[0] ?? null;
 
   const handleCreditSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -68,7 +115,7 @@ export function Odoo20HeaderModal({
       setCreditError('Please enter your full name.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!isValidEmail(email)) {
       setCreditError('Please enter a valid email address.');
       return;
     }
@@ -80,65 +127,80 @@ export function Odoo20HeaderModal({
     setCreditError('');
     setCreditLoading(true);
 
-    const result = await submitOdoo20Lead(odooConfig, {
-      name: `Credit Application: ${activePlanObj.model}`,
-      contactName: contactName.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      productModel: activePlanObj.model,
-      monthlyInstallment: `${activePlanObj.monthly} (${activePlanObj.downpayment})`,
-      notes: notes.trim(),
-    });
-
-    setCreditLoading(false);
-
-    if (!result.ok) {
-      setCreditError(result.error ?? 'Unable to submit to Odoo 20.');
-      return;
+    try {
+      const response = await fetch('/api/odoo/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contactName: contactName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          productModel: activePlanObj.planLabel,
+          monthlyInstallment: `${activePlanObj.monthly} (${activePlanObj.downpayment})`,
+          notes: notes.trim(),
+        }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        mode?: 'live' | 'preview';
+        leadId?: number;
+        error?: string;
+      };
+      if (!response.ok || !data.ok) {
+        setCreditError(data.error ?? 'Unable to submit credit application.');
+        return;
+      }
+      setCreditResult({
+        leadId: data.leadId ?? 2048,
+        isPreview: data.mode !== 'live',
+      });
+    } catch {
+      setCreditError('Network error submitting credit application.');
+    } finally {
+      setCreditLoading(false);
     }
-
-    setCreditResult({
-      leadId: result.data?.[0] ?? 2048,
-      endpoint: result.endpoint,
-      isPreview: result.mode === 'preview',
-    });
   };
 
-  const handleSyncOdoo20 = async (e: FormEvent) => {
-    e.preventDefault();
-    const nextConfig = { baseUrl, database, apiKey };
-    onSaveConfig(nextConfig);
+  const handleSyncCatalog = async () => {
     setSyncLoading(true);
     setSyncMessage(null);
     setSyncError(null);
-
-    const { menus, products } = await fetchOdoo20HeaderData(nextConfig);
-    setSyncLoading(false);
-
-    if (!menus.ok) {
-      setSyncError(menus.error ?? 'Could not connect to Odoo 20 JSON-2 endpoint.');
-      return;
+    try {
+      const response = await fetch('/api/odoo/catalog');
+      const data = (await response.json()) as {
+        ok?: boolean;
+        mode?: 'live' | 'preview';
+        menus?: Odoo20SyncedMenu[];
+        products?: Odoo20SyncedProduct[];
+        error?: string;
+      };
+      if (!response.ok || !data.ok) {
+        setSyncError(data.error ?? 'Could not sync with Odoo 20.');
+        return;
+      }
+      const menus = data.menus ?? [];
+      const products = data.products ?? [];
+      onSyncMenus?.(menus, products);
+      setSyncMessage(
+        data.mode === 'live'
+          ? `Synced ${menus.length} website.menu items and ${products.length} published products from Odoo 20.`
+          : 'Server is in preview mode. Set ODOO_URL, ODOO_DB, and ODOO_API_KEY on the server to sync live Odoo 20 records.'
+      );
+    } catch {
+      setSyncError('Failed to reach server Odoo 20 proxy.');
+    } finally {
+      setSyncLoading(false);
     }
-
-    const menuItems = menus.data ?? [];
-    const productItems = products.data ?? [];
-    onSyncMenus?.(menuItems, productItems);
-    setSyncMessage(
-      `Synced ${menuItems.length} website.menu items and ${productItems.length} published products from Odoo 20.`
-    );
   };
 
-  const codeSnippet =
-    codeTab === 'qweb' ? getOdoo20HeaderQWebXml() : getOdoo20OwlHeaderJs();
-
   const handleCopyCode = async () => {
+    if (!activeFile) return;
     try {
-      await navigator.clipboard.writeText(codeSnippet);
+      await navigator.clipboard.writeText(activeFile.content);
       setCopiedCode(true);
       window.setTimeout(() => setCopiedCode(false), 1800);
     } catch {
-      setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 1800);
+      setCopiedCode(false);
     }
   };
 
@@ -149,13 +211,13 @@ export function Odoo20HeaderModal({
       aria-labelledby="odoo20-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl sm:p-8">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl sm:p-8">
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F5DBB]">
               {mode === 'credit'
                 ? 'Waters Philippines · Installment Program'
-                : 'Odoo 20 Website & JSON-2 API'}
+                : 'Odoo 20 Addon Module · waters_philippines_website'}
             </p>
             <h3
               id="odoo20-modal-title"
@@ -163,7 +225,7 @@ export function Odoo20HeaderModal({
             >
               {mode === 'credit'
                 ? 'Apply for Installment'
-                : 'Odoo 20 Header Function & Export'}
+                : 'Odoo 20 Website Module & Sync'}
             </h3>
           </div>
           <button
@@ -186,13 +248,14 @@ export function Odoo20HeaderModal({
                 </p>
               </div>
               <p className="mt-2 text-sm text-slate-700">
-                Reference CRM Lead <span className="tabular-nums font-semibold">#{creditResult.leadId}</span> for{' '}
-                <span className="font-semibold">{activePlanObj.model}</span> ({activePlanObj.monthly}).
+                Reference CRM Lead{' '}
+                <span className="tabular-nums font-semibold">#{creditResult.leadId}</span> for{' '}
+                <span className="font-semibold">{activePlanObj.planLabel}</span> ({activePlanObj.monthly}).
               </p>
               <p className="mt-2 text-xs text-slate-500">
                 {creditResult.isPreview
-                  ? `Preview mode: configure your Odoo 20 URL & API key under Company → Odoo 20 Function to post live to ${creditResult.endpoint}.`
-                  : `Submitted directly to ${creditResult.endpoint}.`}
+                  ? 'Preview mode: configure ODOO_URL and ODOO_API_KEY on the server to forward leads directly to Odoo 20 CRM.'
+                  : 'Submitted directly to your Odoo 20 CRM via /json/2/crm.lead/create.'}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <button
@@ -218,13 +281,13 @@ export function Odoo20HeaderModal({
                   Select System Plan
                 </label>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {NOAH_PLANS.map((plan) => {
-                    const selected = selectedPlan === plan.model;
+                  {WATERS_PRODUCTS.map((plan) => {
+                    const selected = selectedPlan === plan.planLabel;
                     return (
                       <button
-                        key={plan.model}
+                        key={plan.id}
                         type="button"
-                        onClick={() => setSelectedPlan(plan.model)}
+                        onClick={() => setSelectedPlan(plan.planLabel)}
                         className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                           selected
                             ? 'border-[#0F5DBB] bg-sky-50/70 text-[#1E2A78]'
@@ -232,7 +295,7 @@ export function Odoo20HeaderModal({
                         }`}
                       >
                         <span className="block text-sm font-semibold">
-                          {plan.model}
+                          {plan.planLabel}
                         </span>
                         <span className="tabular-nums mt-1 block text-sm font-bold text-[#0F5DBB]">
                           {plan.monthly}
@@ -321,7 +384,7 @@ export function Odoo20HeaderModal({
 
               <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
                 <span className="text-xs text-slate-500">
-                  Posts to Odoo 20 <code className="font-mono">/json/2/crm.lead/create</code>
+                  Routes securely via <code className="font-mono">/api/odoo/leads</code>
                 </span>
                 <button
                   type="submit"
@@ -335,94 +398,65 @@ export function Odoo20HeaderModal({
             </form>
           )
         ) : (
-          <div className="mt-5 grid gap-6">
-            <form
-              onSubmit={handleSyncOdoo20}
-              className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
-            >
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Connect Live Odoo 20 JSON-2 API
-              </p>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <input
-                  type="url"
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  placeholder="https://company.odoo.com"
-                  aria-label="Odoo 20 base URL"
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F5DBB] focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={database}
-                  onChange={(e) => setDatabase(e.target.value)}
-                  placeholder="Database name"
-                  aria-label="Odoo 20 database name"
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F5DBB] focus:outline-none"
-                />
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="Bearer API Key"
-                  aria-label="Odoo 20 API Key"
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F5DBB] focus:outline-none"
-                />
+          <div className="mt-5 grid gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-start gap-3">
+                <Server className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#0F5DBB]" />
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {serverConfigured
+                      ? `Connected to Odoo 20 (${serverHost ?? 'configured'})`
+                      : 'Odoo 20 Server Proxy Ready'}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {serverConfigured
+                      ? 'Server-side JSON-2 API is active for CRM leads and catalog sync.'
+                      : 'Set ODOO_URL, ODOO_DB, and ODOO_API_KEY in server environment variables to enable live Odoo 20 sync.'}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-slate-500">
-                  Uses <code className="font-mono">/json/2/website.menu/search_read</code> &amp;{' '}
-                  <code className="font-mono">product.template</code>
-                </span>
-                <button
-                  type="submit"
-                  disabled={syncLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5DBB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B4B98] disabled:opacity-60 cursor-pointer"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${syncLoading ? 'animate-spin' : ''}`} />
-                  {syncLoading ? 'Syncing...' : 'Sync Menu & Products'}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleSyncCatalog}
+                disabled={syncLoading}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5DBB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B4B98] disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncLoading ? 'animate-spin' : ''}`} />
+                {syncLoading ? 'Syncing...' : 'Sync Odoo 20 Catalog'}
+              </button>
+            </div>
 
-              {syncMessage && (
-                <p className="text-xs font-medium text-emerald-700">{syncMessage}</p>
-              )}
-              {syncError && (
-                <p className="text-xs font-medium text-rose-600">{syncError}</p>
-              )}
-            </form>
+            {syncMessage && (
+              <p className="text-xs font-medium text-emerald-700">{syncMessage}</p>
+            )}
+            {syncError && (
+              <p className="text-xs font-medium text-rose-600">{syncError}</p>
+            )}
 
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setCodeTab('qweb')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      codeTab === 'qweb'
-                        ? 'bg-white text-[#1E2A78] shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Odoo 20 QWeb XML
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCodeTab('owl')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      codeTab === 'owl'
-                        ? 'bg-white text-[#1E2A78] shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Odoo 20 Owl JS
-                  </button>
+                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
+                  {moduleFiles.map((file) => (
+                    <button
+                      key={file.id}
+                      type="button"
+                      onClick={() => setActiveFileId(file.id)}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        activeFile?.id === file.id
+                          ? 'bg-white text-[#1E2A78] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {file.label.split('/').pop()}
+                    </button>
+                  ))}
                 </div>
 
                 <button
                   type="button"
                   onClick={handleCopyCode}
+                  disabled={!activeFile}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   {copiedCode ? (
@@ -433,7 +467,7 @@ export function Odoo20HeaderModal({
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" />
-                      Copy Snippet
+                      Copy File
                     </>
                   )}
                 </button>
@@ -443,13 +477,11 @@ export function Odoo20HeaderModal({
                 <div className="flex items-center gap-2 border-b border-slate-800 px-3.5 py-2 text-[11px] font-medium text-slate-400">
                   <Code2 className="h-3.5 w-3.5 text-sky-400" />
                   <span>
-                    {codeTab === 'qweb'
-                      ? 'views/waters_header_templates.xml'
-                      : 'static/src/js/waters_header_controller.js'}
+                    odoo_20_module/waters_philippines_website/{activeFile?.relPath ?? ''}
                   </span>
                 </div>
-                <pre className="max-h-72 overflow-auto p-4 font-mono text-xs leading-relaxed text-slate-200">
-                  <code>{codeSnippet}</code>
+                <pre className="max-h-80 overflow-auto p-4 font-mono text-xs leading-relaxed text-slate-200">
+                  <code>{activeFile?.content ?? 'Loading module files...'}</code>
                 </pre>
               </div>
             </div>
