@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="waters_ph_home" name="Waters Philippines Home">
+        <t t-call="website.layout">
+            <div id="waters_ph_root" class="waters-ph-wrapper">
+                <owl-component name="waters_ph_website.WatersPhApp"/>
+            </div>
+        </t>
+    </template>
+</odoo>
