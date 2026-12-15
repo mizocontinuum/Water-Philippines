@@ -31,7 +31,7 @@ interface ShopPageProps {
   onSelectCategory: (category: ShopCategory) => void;
   onAddToCart: (product: ProductSlide) => void;
   onBackHome: () => void;
-  onApplyInstallment: () => void;
+  onApplyInstallment: (productId?: string) => void;
   initialSearch?: string;
 }
 
@@ -379,21 +379,45 @@ export function ShopPage({
   return (
     <section
       id="shop-catalog"
-      className="cf-root relative min-h-[calc(100dvh-76px)] overflow-x-clip pb-20 pt-8 sm:pt-10 lg:pt-12"
+      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
-      <div className="aurora-mid opacity-65" aria-hidden="true" />
-      <div className="grid-tex absolute inset-0 opacity-65" aria-hidden="true" />
+      {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
+        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
+        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
+        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="aurora-mid opacity-85" />
+      </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Top Studio Context Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Home</span>
+          </button>
+
+          <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
+            Waters Studio Catalog &middot; Direct Cash &amp; Installment
+          </p>
+        </div>
+
         {/* Top Storefront Editorial Header */}
-        <div className="border-b border-slate-200/80 pb-6 dark:border-white/[0.09] sm:pb-8">
+        <div className="border-b border-slate-200/80 pb-6 pt-6 dark:border-white/[0.09] sm:pb-8">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
             <button
               type="button"
               onClick={onBackHome}
               className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-slate-600 transition-colors hover:text-[#0B4DA2] dark:text-slate-300 dark:hover:text-sky-300 cursor-pointer"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
               <span>Home</span>
             </button>
             <span aria-hidden="true">/</span>
@@ -410,7 +434,7 @@ export function ShopPage({
 
           <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <h1 className="text-[clamp(1.85rem,3.4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-slate-950 dark:text-white">
+              <h1 className="font-display text-[clamp(1.85rem,3.4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-slate-950 dark:text-white">
                 {selectedCategory === 'All Products'
                   ? 'Waters Studio Store'
                   : selectedCategory}
@@ -462,10 +486,11 @@ export function ShopPage({
           {/* Desktop Glass Studio Sidebar */}
           <aside
             aria-label="Shop product filters"
-            className="relative hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white/88 p-5 shadow-[0_18px_48px_-28px_rgba(15,35,85,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/90 dark:shadow-[0_24px_56px_-24px_rgba(0,0,0,0.85)] lg:sticky lg:top-24 lg:block"
+            className="relative hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-[0_18px_48px_-28px_rgba(15,35,85,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_24px_56px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl lg:sticky lg:top-24 lg:block"
           >
             <span aria-hidden="true" className="studio-rim-top" />
             {renderSidebarContent('desktop')}
+            <span aria-hidden="true" className="studio-rim-bottom" />
           </aside>
 
           {/* Product Grid Area */}
@@ -482,10 +507,10 @@ export function ShopPage({
             </div>
 
             {filteredProducts.length === 0 ? (
-              <div className="relative overflow-hidden rounded-3xl border border-slate-200/85 bg-white/90 px-6 py-16 text-center backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/90">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/85 bg-white/90 px-6 py-16 text-center backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl">
                 <span aria-hidden="true" className="studio-rim-top" />
                 <Droplets className="mx-auto h-9 w-9 text-[#0B4DA2] dark:text-sky-400" />
-                <h2 className="mt-4 text-lg font-bold text-slate-950 dark:text-white">
+                <h2 className="mt-4 font-display text-lg font-bold text-slate-950 dark:text-white">
                   No matching Waters products
                 </h2>
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">
@@ -498,6 +523,7 @@ export function ShopPage({
                 >
                   Reset Filters
                 </button>
+                <span aria-hidden="true" className="studio-rim-bottom" />
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -511,7 +537,7 @@ export function ShopPage({
                         duration: prefersReducedMotion ? 0 : 0.22,
                         ease: STUDIO_EASE,
                       }}
-                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white/95 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B4DA2]/35 hover:shadow-[0_22px_48px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A]/95 dark:hover:border-sky-400/35 dark:hover:shadow-[0_24px_52px_-24px_rgba(56,189,248,0.22)]"
+                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white/95 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B4DA2]/35 hover:shadow-[0_22px_48px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A]/95 dark:hover:border-sky-400/35 dark:hover:shadow-[0_24px_52px_-24px_rgba(56,189,248,0.22)] sm:rounded-3xl"
                     >
                       <span aria-hidden="true" className="studio-rim-top" />
                       {/* Uniform 4:3 Studio Frame */}
@@ -614,6 +640,7 @@ export function ShopPage({
                           </div>
                         </div>
                       </div>
+                      <span aria-hidden="true" className="studio-rim-bottom" />
                     </motion.article>
                   );
                 })}
@@ -782,8 +809,9 @@ export function ShopPage({
                     <button
                       type="button"
                       onClick={() => {
+                        const targetId = quickViewItem.id;
                         setQuickViewItem(null);
-                        onApplyInstallment();
+                        onApplyInstallment(targetId);
                       }}
                       className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/15 dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                     >
@@ -792,6 +820,7 @@ export function ShopPage({
                   </div>
                 </div>
               </div>
+              <span aria-hidden="true" className="studio-rim-bottom" />
             </motion.div>
           </motion.div>
         )}

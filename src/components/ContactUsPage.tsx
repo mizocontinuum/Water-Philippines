@@ -171,32 +171,42 @@ export function ContactUsPage({
   return (
     <section
       id="contact-us-page"
-      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EEF5FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-8 text-slate-900 dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] dark:text-slate-100 sm:pt-10"
+      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
-      {/* Ambient Background Grid & Soft Lighting */}
+      {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
-        <div className="absolute -right-24 top-8 h-[460px] w-[460px] rounded-full bg-sky-300/24 blur-[130px] dark:bg-sky-500/12" />
-        <div className="absolute left-1/4 top-1/3 h-[340px] w-[420px] rounded-full bg-cyan-200/24 blur-[120px] dark:bg-cyan-500/8" />
+        <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
+        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
+        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
+        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="aurora-mid opacity-85" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Top Studio Context Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Home</span>
+          </button>
+
+          <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
+            Waters Cares &middot; Customer &amp; Partner Support
+          </p>
+        </div>
+
         {/* Page Header */}
-        <div className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-7 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-7 pt-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <button
-              type="button"
-              onClick={onBackHome}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Home</span>
-            </button>
-            <p className="mt-3 text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
-              Waters Cares · Customer &amp; Partner Support
+            <p className="text-[13px] font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
+              Waters Cares &middot; Customer &amp; Partner Support
             </p>
             <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl lg:text-[2.65rem]">
               Contact Us
@@ -234,7 +244,7 @@ export function ContactUsPage({
                 <motion.div
                   key="contact-receipt"
                   {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:p-8"
+                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl sm:p-8"
                 >
                 <span aria-hidden="true" className="studio-rim-top" />
                 <div className="flex items-center gap-3.5">
@@ -294,6 +304,7 @@ export function ContactUsPage({
                     Return to Home
                   </button>
                 </div>
+                <span aria-hidden="true" className="studio-rim-bottom" />
                 </motion.div>
               ) : (
                 <motion.form
@@ -301,7 +312,7 @@ export function ContactUsPage({
                   onSubmit={handleSubmit}
                   noValidate
                   {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-7"
+                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-7"
                 >
                 <span aria-hidden="true" className="studio-rim-top" />
                 <div className="mb-5 border-b border-slate-200/80 pb-4 dark:border-white/10">
@@ -418,6 +429,7 @@ export function ContactUsPage({
                           <button
                             key={preset}
                             type="button"
+                            aria-pressed={selected}
                             onClick={() => {
                               setSubject(preset);
                               clearError('subject');
@@ -466,6 +478,7 @@ export function ContactUsPage({
                     <span>{submitting ? 'Submitting...' : 'Submit'}</span>
                   </button>
                 </div>
+                <span aria-hidden="true" className="studio-rim-bottom" />
                 </motion.form>
               )}
             </AnimatePresence>
@@ -473,7 +486,7 @@ export function ContactUsPage({
 
           {/* Right 5 Cols: Waters Philippines Office & Direct Details */}
           <aside className="space-y-5 lg:col-span-5">
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-2xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:p-7">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-2xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl sm:p-7">
               <span aria-hidden="true" className="studio-rim-top" />
               <div className="flex items-center gap-3 border-b border-slate-200/80 pb-4 dark:border-white/10">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-400">
@@ -595,11 +608,12 @@ export function ContactUsPage({
                   </div>
                 </div>
               </div>
+              <span aria-hidden="true" className="studio-rim-bottom" />
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-2xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-2xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl">
               <span aria-hidden="true" className="studio-rim-top" />
-              <p className="text-xs font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
+              <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
                 Quick Actions
               </p>
               <h3 className="mt-1 font-display text-base font-bold text-slate-950 dark:text-white">
@@ -626,6 +640,7 @@ export function ContactUsPage({
                   <UserPlus className="h-4 w-4 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
                 </button>
               </div>
+              <span aria-hidden="true" className="studio-rim-bottom" />
             </div>
           </aside>
         </div>

@@ -14,7 +14,7 @@ interface WatersMegaMenuProps {
   prefersReducedMotion: boolean | null;
 }
 
-export interface MegaMenuItem {
+interface MegaMenuItem {
   id: string;
   title: string;
   description: string;
@@ -31,7 +31,7 @@ interface StudioMegaMenuShellProps {
   children: ReactNode;
 }
 
-export function StudioMegaMenuShell({
+function StudioMegaMenuShell({
   ariaLabel,
   onMouseEnter,
   onMouseLeave,
@@ -86,7 +86,7 @@ interface StudioMegaMenuCardProps {
   prefersReducedMotion: boolean | null;
 }
 
-export function StudioMegaMenuCard({
+function StudioMegaMenuCard({
   item,
   index,
   prefersReducedMotion,

@@ -2,7 +2,7 @@ import type { Transition } from 'motion/react';
 
 export const STUDIO_EASE = [0.22, 1, 0.36, 1] as const;
 
-export const STUDIO_SPRING: Transition = {
+const STUDIO_SPRING: Transition = {
   type: 'spring',
   stiffness: 420,
   damping: 34,
@@ -22,13 +22,13 @@ export const CAROUSEL_SETTLE_SPRING: Transition = {
   mass: 0.85,
 };
 
-export const STUDIO_VIEWPORT = {
+const STUDIO_VIEWPORT = {
   once: true,
   amount: 0.15,
 } as const;
 
-export const DURATION_FAST = 0.18;
-export const DURATION_BASE = 0.24;
+const DURATION_FAST = 0.18;
+const DURATION_BASE = 0.24;
 export const DURATION_SLOW = 0.45;
 
 export function backdropMotionProps(reduced: boolean | null) {

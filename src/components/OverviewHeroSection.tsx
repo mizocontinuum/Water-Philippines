@@ -83,14 +83,18 @@ export function OverviewHeroSection({
       id="top"
       data-section="Section 1: Overview Hero"
       aria-label="Bio-Mineral Pot BMP Noah Series Overview"
-      className="relative flex w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] flex-col justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#EAF3FF] via-[#F6FAFF] to-[#FFFFFF] dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] lg:min-h-[calc(100svh-76px)]"
+      className="relative flex w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] flex-col justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#EAF3FF] via-[#F6FAFF] to-[#FFFFFF] dark:border-white/[0.08] dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] lg:min-h-[calc(100svh-76px)]"
     >
-      {/* Atmospheric architectural backdrop */}
+      {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-75" />
+        <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
+        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
+        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
+        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="aurora-mid opacity-80" />
         <div
           className="absolute -left-24 -top-28 h-[500px] w-[500px] rounded-full blur-[130px]"
           style={{
@@ -538,6 +542,7 @@ export function OverviewHeroSection({
                   })}
                 </div>
               </div>
+              <span aria-hidden="true" className="studio-rim-bottom" />
             </div>
           </motion.div>
         </div>

@@ -462,6 +462,7 @@ export function DatePickerField({
               )}
             </div>
           )}
+          <span aria-hidden="true" className="studio-rim-bottom rounded-b-2xl" />
         </div>
       )}
     </div>

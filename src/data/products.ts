@@ -55,7 +55,7 @@ export const SHOP_CATEGORIES: ShopCategory[] = [
   'Combo Products',
 ];
 
-export interface ProductHotspot {
+interface ProductHotspot {
   id: string;
   label: string;
   detail: string;

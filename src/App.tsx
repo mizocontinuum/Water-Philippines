@@ -25,7 +25,10 @@ import { MemberRegistrationPage } from './components/MemberRegistrationPage';
 import { Navbar } from './components/Navbar';
 import { OverviewHeroSection } from './components/OverviewHeroSection';
 import { ShopPage } from './components/ShopPage';
+import { StudioFooter } from './components/StudioFooter';
 import { SuccessStoriesPage } from './components/SuccessStoriesPage';
+import { EarningOpportunityPage } from './components/EarningOpportunityPage';
+import { WhyJoinWatersPage } from './components/WhyJoinWatersPage';
 import {
   SHOP_CATALOG,
   WATERS_PRODUCTS,
@@ -80,7 +83,15 @@ export default function App() {
   const [accountInputEmail, setAccountInputEmail] = useState('');
   const [accountError, setAccountError] = useState('');
   const [activePage, setActivePage] = useState<
-    'home' | 'shop' | 'credit' | 'cash' | 'registration' | 'stories' | 'contact'
+    | 'home'
+    | 'shop'
+    | 'credit'
+    | 'cash'
+    | 'registration'
+    | 'stories'
+    | 'earning'
+    | 'why-join'
+    | 'contact'
   >('home');
   const [shopCategory, setShopCategory] = useState<ShopCategory>('All Products');
   const [creditPreselectProductId, setCreditPreselectProductId] = useState<string | null>(null);
@@ -252,6 +263,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const navigateToEarning = () => {
+    setActivePage('earning');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToWhyJoin = () => {
+    setActivePage('why-join');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navigateToContact = () => {
     setActivePage('contact');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -300,6 +321,8 @@ export default function App() {
         onNavigateCash={navigateToCash}
         onNavigateRegistration={navigateToRegistration}
         onNavigateStories={navigateToStories}
+        onNavigateEarning={navigateToEarning}
+        onNavigateWhyJoin={navigateToWhyJoin}
         onNavigateContact={navigateToContact}
       />
 
@@ -329,6 +352,21 @@ export default function App() {
               onNavigateRegistration={navigateToRegistration}
               onBrowseShop={navigateToShop}
             />
+          ) : activePage === 'earning' ? (
+            <EarningOpportunityPage
+              onBackHome={() => navigateToHomeSection('top')}
+              onNavigateRegistration={navigateToRegistration}
+              onNavigateContact={navigateToContact}
+              onBrowseShop={navigateToShop}
+            />
+          ) : activePage === 'why-join' ? (
+            <WhyJoinWatersPage
+              onBackHome={() => navigateToHomeSection('top')}
+              onNavigateRegistration={navigateToRegistration}
+              onNavigateEarning={navigateToEarning}
+              onNavigateContact={navigateToContact}
+              onBrowseShop={navigateToShop}
+            />
           ) : activePage === 'contact' ? (
             <ContactUsPage
               onBackHome={() => navigateToHomeSection('top')}
@@ -342,7 +380,7 @@ export default function App() {
               onSelectCategory={setShopCategory}
               onAddToCart={handleAddToCart}
               onBackHome={() => navigateToHomeSection('top')}
-              onApplyInstallment={() => navigateToCredit()}
+              onApplyInstallment={(productId) => navigateToCredit(productId)}
             />
           ) : (
             <>
@@ -374,11 +412,25 @@ export default function App() {
                 onAddToCart={handleAddToCart}
                 activeIndex={activeModelIdx}
                 onActiveIndexChange={setActiveModelIdx}
+                onScheduleDemo={navigateToContact}
+                onBrowseShop={() => navigateToShop('All Products')}
               />
             </>
           )}
         </motion.div>
       </main>
+
+      <StudioFooter
+        onNavigateHomeSection={navigateToHomeSection}
+        onNavigateShop={navigateToShop}
+        onNavigateCredit={() => navigateToCredit()}
+        onNavigateCash={navigateToCash}
+        onNavigateRegistration={navigateToRegistration}
+        onNavigateStories={navigateToStories}
+        onNavigateEarning={navigateToEarning}
+        onNavigateWhyJoin={navigateToWhyJoin}
+        onNavigateContact={navigateToContact}
+      />
 
       {/* Catalog Search Modal */}
       <AnimatePresence>

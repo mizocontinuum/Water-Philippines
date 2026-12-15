@@ -1,4 +1,4 @@
-export interface LeadSubmissionPayload {
+interface LeadSubmissionPayload {
   contactName: string;
   email: string;
   phone: string;
@@ -7,7 +7,7 @@ export interface LeadSubmissionPayload {
   notes: string;
 }
 
-export interface LeadSubmissionResult {
+interface LeadSubmissionResult {
   ok: boolean;
   isPreview: boolean;
   leadId: number;

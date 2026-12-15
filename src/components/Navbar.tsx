@@ -29,13 +29,15 @@ interface NavbarProps {
   memberName: string;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
-  activePage?: 'home' | 'shop' | 'credit' | 'cash' | 'registration' | 'stories' | 'contact';
+  activePage?: 'home' | 'shop' | 'credit' | 'cash' | 'registration' | 'stories' | 'earning' | 'why-join' | 'contact';
   onNavigateHomeSection?: (sectionId: string) => void;
   onNavigateShop?: (category?: ShopCategory) => void;
   onNavigateCredit?: () => void;
   onNavigateCash?: () => void;
   onNavigateRegistration?: () => void;
   onNavigateStories?: () => void;
+  onNavigateEarning?: () => void;
+  onNavigateWhyJoin?: () => void;
   onNavigateContact?: () => void;
 }
 
@@ -57,6 +59,8 @@ export function Navbar({
   onNavigateCash,
   onNavigateRegistration,
   onNavigateStories,
+  onNavigateEarning,
+  onNavigateWhyJoin,
   onNavigateContact,
 }: NavbarProps) {
   const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
@@ -180,6 +184,24 @@ export function Navbar({
     }
   };
 
+  const openEarning = () => {
+    clearHoverTimer();
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+    if (onNavigateEarning) {
+      onNavigateEarning();
+    }
+  };
+
+  const openWhyJoin = () => {
+    clearHoverTimer();
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+    if (onNavigateWhyJoin) {
+      onNavigateWhyJoin();
+    }
+  };
+
   const openContact = () => {
     clearHoverTimer();
     setOpenDropdown(null);
@@ -218,6 +240,7 @@ export function Navbar({
             <img
               src="/assets/aistudio/image_b79e76a7.png"
               alt="Waters Philippines"
+              referrerPolicy="no-referrer"
               className="h-7 w-auto object-contain sm:h-8 lg:h-8.5"
             />
           </a>
@@ -234,7 +257,12 @@ export function Navbar({
                 e.preventDefault();
                 scrollToSection('top');
               }}
-              className="relative py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] text-slate-600 transition-colors duration-150 hover:text-[#0B4DA2] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-[#0B4DA2] after:transition-transform after:duration-200 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white dark:after:bg-sky-400"
+              aria-current={activePage === 'home' ? 'page' : undefined}
+              className={`relative py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-[#0B4DA2] after:transition-transform after:duration-200 dark:after:bg-sky-400 ${
+                activePage === 'home'
+                  ? 'text-[#0B4DA2] after:scale-x-100 dark:text-white'
+                  : 'text-slate-600 hover:text-[#0B4DA2] after:scale-x-0 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white'
+              }`}
             >
               Home
             </a>
@@ -381,7 +409,9 @@ export function Navbar({
                 className={`relative inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-[#0B4DA2] after:transition-transform after:duration-200 dark:after:bg-sky-400 ${
                   openDropdown === 'company' ||
                   activePage === 'registration' ||
-                  activePage === 'stories'
+                  activePage === 'stories' ||
+                  activePage === 'earning' ||
+                  activePage === 'why-join'
                     ? 'text-[#0B4DA2] after:scale-x-100 dark:text-white'
                     : 'text-slate-600 hover:text-[#0B4DA2] after:scale-x-0 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white'
                 }`}
@@ -428,6 +458,30 @@ export function Navbar({
                         }`}
                       >
                         Success Stories
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openEarning}
+                        aria-current={activePage === 'earning' ? 'page' : undefined}
+                        className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
+                          activePage === 'earning'
+                            ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
+                            : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                        }`}
+                      >
+                        Earning Opportunity
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openWhyJoin}
+                        aria-current={activePage === 'why-join' ? 'page' : undefined}
+                        className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
+                          activePage === 'why-join'
+                            ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
+                            : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                        }`}
+                      >
+                        Why Join WatersPH
                       </button>
                     </div>
                   </motion.div>
@@ -622,6 +676,28 @@ export function Navbar({
                   }`}
                 >
                   Success Stories
+                </button>
+                <button
+                  type="button"
+                  onClick={openEarning}
+                  className={`min-h-[44px] rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer ${
+                    activePage === 'earning'
+                      ? 'font-semibold text-[#0B4DA2] dark:text-sky-300'
+                      : 'font-medium text-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  Earning Opportunity
+                </button>
+                <button
+                  type="button"
+                  onClick={openWhyJoin}
+                  className={`min-h-[44px] rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer ${
+                    activePage === 'why-join'
+                      ? 'font-semibold text-[#0B4DA2] dark:text-sky-300'
+                      : 'font-medium text-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  Why Join WatersPH
                 </button>
                 <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-white/10 sm:hidden">
                   <button

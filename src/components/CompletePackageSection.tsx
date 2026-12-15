@@ -24,7 +24,7 @@ import {
   tabIndicatorTransition,
 } from '../utils/motion';
 
-export type PackageItemStatus = 'Included' | 'Optional';
+type PackageItemStatus = 'Included' | 'Optional';
 export type PackageFilterMode = 'all' | 'included' | 'optional';
 type ViewportSize = 'mobile' | 'tablet' | 'desktop';
 
@@ -483,14 +483,15 @@ export function CompletePackageSection({
       id="complete-package"
       data-section="Section 4: One Complete Package 3D Carousel"
       aria-labelledby="complete-package-heading"
-      className="relative w-full scroll-mt-[64px] overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#F4F8FF] via-[#FFFFFF] to-[#F4F8FF] py-14 dark:border-white/[0.08] dark:from-[#070A10] dark:via-[#090E18] dark:to-[#070A10] sm:scroll-mt-[72px] sm:py-16 lg:scroll-mt-[76px] lg:py-20"
+      className="relative w-full scroll-mt-[64px] overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#F4F8FF] via-[#FFFFFF] to-[#F4F8FF] py-14 dark:border-white/[0.08] dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] sm:scroll-mt-[72px] sm:py-16 lg:scroll-mt-[76px] lg:py-20"
     >
       {/* Atmospheric architectural grid & 3D studio stage lighting */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
+        <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-75" />
+        <div className="absolute -left-20 -top-24 h-[480px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/20 via-transparent to-transparent blur-3xl dark:from-sky-400/12" />
         <div
           className="absolute left-1/2 top-24 h-[420px] w-[680px] -translate-x-1/2 rounded-full blur-[150px]"
           style={{
@@ -940,6 +941,7 @@ export function CompletePackageSection({
                       {item.category}
                     </span>
                   </div>
+                  <span aria-hidden="true" className="studio-rim-bottom" />
                 </motion.article>
               );
             })}

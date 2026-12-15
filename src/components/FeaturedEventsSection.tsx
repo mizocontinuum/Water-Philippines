@@ -31,6 +31,8 @@ interface FeaturedEventsSectionProps {
   onAddToCart?: (product: ProductSlide) => void;
   activeIndex?: number;
   onActiveIndexChange?: (idx: number) => void;
+  onScheduleDemo?: () => void;
+  onBrowseShop?: () => void;
 }
 
 export function FeaturedEventsSection({
@@ -38,6 +40,8 @@ export function FeaturedEventsSection({
   onAddToCart,
   activeIndex,
   onActiveIndexChange,
+  onScheduleDemo,
+  onBrowseShop,
 }: FeaturedEventsSectionProps) {
   const prefersReducedMotion = useReducedMotion();
   const [internalActive, setInternalActive] = useState(0);
@@ -291,7 +295,9 @@ export function FeaturedEventsSection({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
-          <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-75" />
+          <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
+          <div className="absolute -left-20 -top-24 h-[520px] w-72 -rotate-18 bg-gradient-to-b from-sky-300/20 via-transparent to-transparent blur-3xl dark:from-sky-400/14" />
+          <div className="absolute right-10 -top-24 h-[520px] w-72 -rotate-18 bg-gradient-to-b from-cyan-200/20 via-transparent to-transparent blur-3xl dark:from-cyan-400/12" />
           <div className="aurora-mid" />
           <div
             className="absolute left-1/2 top-1/2 h-[540px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px] transition-all duration-700"
@@ -1018,11 +1024,12 @@ export function FeaturedEventsSection({
       <section
         id="inquiries"
         aria-labelledby="inquiries-heading"
-        className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] py-16 dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#080D17] dark:to-[#05070B] sm:py-20 lg:py-24"
+        className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] py-16 dark:border-white/[0.08] dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] sm:py-20 lg:py-24"
       >
         <span aria-hidden="true" className="studio-rim-top" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
+          <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-75" />
+          <div className="absolute left-1/4 -top-20 h-[360px] w-72 -rotate-18 bg-gradient-to-b from-sky-300/20 via-transparent to-transparent blur-3xl dark:from-sky-400/12" />
           <div
             className="absolute left-1/2 top-1/2 h-[380px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
             style={{
@@ -1050,68 +1057,33 @@ export function FeaturedEventsSection({
             Experience Waters at home or a Home Detox Party. It is a free
             privilege with your package.
           </p>
+
+          {(onScheduleDemo || onBrowseShop) && (
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              {onScheduleDemo && (
+                <button
+                  type="button"
+                  onClick={onScheduleDemo}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.5)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
+                >
+                  <span>Request Home Demo</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {onBrowseShop && (
+                <button
+                  type="button"
+                  onClick={onBrowseShop}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200/90 bg-white px-5 py-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-[#0B4DA2]/45 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
+                  <span>Explore All Packages</span>
+                </button>
+              )}
+            </div>
+          )}
         </motion.div>
       </section>
-
-      {/* Footer */}
-      <footer className="relative w-full border-t border-slate-200/80 bg-white dark:border-white/[0.08] dark:bg-[#05070B]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-7 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
-          <div className="flex items-center gap-3">
-            <a
-              href="#top"
-              onClick={(e) => {
-                e.preventDefault();
-                smoothScrollToSection('top');
-              }}
-              aria-label="Back to top"
-              className="rounded-xl bg-white px-2.5 py-1 ring-1 ring-slate-200/80 transition-opacity hover:opacity-85 dark:ring-0"
-            >
-              <img
-                src="/assets/aistudio/image_b79e76a7.png"
-                alt="Waters Philippines"
-                className="h-7 w-auto object-contain"
-              />
-            </a>
-          </div>
-
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            © 2026 Waters Philippines · Bio-Mineral Pot Noah Series.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-[#0B4DA2] dark:text-sky-400">
-            <a
-              href="#hero-3d-showcase-section"
-              onClick={(e) => {
-                e.preventDefault();
-                smoothScrollToSection('hero-3d-showcase-section');
-              }}
-              className="transition-colors hover:text-[#093E85] dark:hover:text-sky-300"
-            >
-              3D Showcase
-            </a>
-            <a
-              href="#comparison-showcase"
-              onClick={(e) => {
-                e.preventDefault();
-                smoothScrollToSection('comparison-showcase');
-              }}
-              className="transition-colors hover:text-[#093E85] dark:hover:text-sky-300"
-            >
-              Comparison Tests
-            </a>
-            <a
-              href="#complete-package"
-              onClick={(e) => {
-                e.preventDefault();
-                smoothScrollToSection('complete-package');
-              }}
-              className="transition-colors hover:text-[#093E85] dark:hover:text-sky-300"
-            >
-              Complete Package
-            </a>
-          </div>
-        </div>
-      </footer>
 
       {/* Interactive 3D Studio Zoom & Hotspot Inspector Modal */}
       <AnimatePresence>

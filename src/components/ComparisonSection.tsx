@@ -122,14 +122,15 @@ export function ComparisonSection({
       id="comparison-showcase"
       data-section="Section 3: Comparison Tests"
       aria-labelledby="comparison-showcase-heading"
-      className="relative w-full scroll-mt-[64px] overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#FFFFFF] via-[#F6FAFF] to-[#FFFFFF] py-14 dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#090E17] dark:to-[#06080D] sm:scroll-mt-[72px] sm:py-16 lg:scroll-mt-[76px] lg:py-20"
+      className="relative w-full scroll-mt-[64px] overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#FFFFFF] via-[#F6FAFF] to-[#FFFFFF] py-14 dark:border-white/[0.08] dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] sm:scroll-mt-[72px] sm:py-16 lg:scroll-mt-[76px] lg:py-20"
     >
       {/* Subtle architectural grid & soft ambient lighting */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="grid-tex absolute inset-0 opacity-40 dark:opacity-60" />
+        <div className="grid-tex absolute inset-0 opacity-40 dark:opacity-75" />
+        <div className="absolute right-1/4 -top-24 h-[460px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/20 via-transparent to-transparent blur-3xl dark:from-sky-400/10" />
         <div
           className="absolute left-1/4 top-0 h-[360px] w-[480px] -translate-x-1/2 rounded-full blur-[135px]"
           style={{
@@ -275,6 +276,7 @@ export function ComparisonSection({
                     ))}
                   </div>
                 </div>
+                <span aria-hidden="true" className="studio-rim-bottom" />
               </motion.article>
             );
           })}

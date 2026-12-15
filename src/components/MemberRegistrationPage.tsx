@@ -897,28 +897,35 @@ export function MemberRegistrationPage({
   return (
     <section
       id="member-registration-page"
-      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EEF5FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] dark:text-slate-100 sm:pt-8"
+      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
-      {/* Ambient Background Grid & Lighting Orbs */}
+      {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
-        <div className="absolute -right-24 top-10 h-[520px] w-[520px] rounded-full bg-sky-300/28 blur-[120px] dark:bg-sky-500/15" />
-        <div className="absolute left-1/3 top-40 h-[380px] w-[480px] rounded-full bg-cyan-200/32 blur-[110px] dark:bg-cyan-500/10" />
+        <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
+        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
+        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
+        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="aurora-mid opacity-85" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        <div className="mb-5">
+        {/* Top Studio Context Bar */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
           </button>
+
+          <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
+            Waters Philippines Inc. &middot; Member &amp; Partner Onboarding
+          </p>
         </div>
 
         {/* Two-Column Split: Left Registration Form + Right Higgsfield-Inspired 3D Product Showcase */}
@@ -930,7 +937,7 @@ export function MemberRegistrationPage({
                 <motion.div
                   key="registration-receipt"
                   {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-8"
+                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
                 >
                 <span aria-hidden="true" className="studio-rim-top" />
                 <div className="flex items-center gap-3.5">
@@ -1004,6 +1011,7 @@ export function MemberRegistrationPage({
                     Return to Home
                   </button>
                 </div>
+                <span aria-hidden="true" className="studio-rim-bottom" />
               </motion.div>
             ) : (
               <motion.form
@@ -1011,7 +1019,7 @@ export function MemberRegistrationPage({
                 {...fadeSwapMotionProps(prefersReducedMotion)}
                 onSubmit={handleSubmit}
                 noValidate
-                className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-8"
+                className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
               >
                 <span aria-hidden="true" className="studio-rim-top" />
                 {submitError && (
@@ -1026,8 +1034,8 @@ export function MemberRegistrationPage({
                 {/* SECTION 1: BASIC INFORMATION */}
                 <div>
                   <div className="border-b border-slate-200/80 pb-4 dark:border-white/10">
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
-                      01 · Basic Information
+                    <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
+                      01 &middot; Basic Information
                     </p>
                     <h1 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
                       Member Profile &amp; Sponsor
@@ -1227,8 +1235,8 @@ export function MemberRegistrationPage({
 
                 {/* SECTION 2: CONTACT INFORMATION */}
                 <div className="mt-9 border-t border-slate-200/80 pt-7 dark:border-white/10">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
-                    02 · Contact Information
+                  <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
+                    02 &middot; Contact Information
                   </p>
                   <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
                     Delivery Address &amp; Reachability
@@ -1428,8 +1436,8 @@ export function MemberRegistrationPage({
 
                 {/* SECTION 3: ADDITIONAL INFORMATION */}
                 <div className="mt-9 border-t border-slate-200/80 pt-7 dark:border-white/10">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
-                    03 · Additional Information
+                  <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
+                    03 &middot; Additional Information
                   </p>
                   <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
                     Residency, Occupation &amp; Verification
@@ -1579,6 +1587,7 @@ export function MemberRegistrationPage({
                     </div>
                   </div>
                 </div>
+                <span aria-hidden="true" className="studio-rim-bottom" />
               </motion.form>
             )}
             </AnimatePresence>
@@ -1594,6 +1603,7 @@ export function MemberRegistrationPage({
                 className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-sky-100/50 to-transparent dark:from-sky-500/10"
               />
               <Showcase3DCarousel />
+              <span aria-hidden="true" className="studio-rim-bottom" />
             </div>
           </div>
         </div>

@@ -363,6 +363,7 @@ export function SearchableSelect({
                 ))
               )}
             </div>
+            <span aria-hidden="true" className="studio-rim-bottom" />
           </div>
         ) : (
           <div
@@ -430,6 +431,7 @@ export function SearchableSelect({
                 <ChevronDown className="h-3.5 w-3.5" />
               </div>
             )}
+            <span aria-hidden="true" className="studio-rim-bottom" />
           </div>
         ))}
     </div>
