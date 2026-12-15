@@ -267,9 +267,9 @@ export function DatePickerField({
   return (
     <div ref={containerRef} className="relative mt-1.5">
       <div
-        className={`flex overflow-hidden rounded-md border bg-white transition-colors dark:bg-[#0D131F] ${
+        className={`flex overflow-hidden rounded-xl border bg-slate-50/60 transition-colors focus-within:bg-white dark:bg-[#0D131F] dark:focus-within:bg-[#101829] ${
           open
-            ? 'border-[#0B4DA2] ring-1 ring-[#0B4DA2]/20 dark:border-sky-400 dark:ring-sky-400/20'
+            ? 'border-[#0B4DA2] bg-white ring-1 ring-[#0B4DA2]/20 dark:border-sky-400 dark:bg-[#101829] dark:ring-sky-400/20'
             : hasError
               ? 'border-rose-500 dark:border-rose-400'
               : 'border-slate-200/95 focus-within:border-[#0B4DA2] dark:border-white/12 dark:focus-within:border-sky-400'
@@ -305,21 +305,21 @@ export function DatePickerField({
         <div
           role="dialog"
           aria-label={`${ariaLabel ?? 'Date'} calendar`}
-          className="absolute left-0 top-full z-40 mt-2.5 w-[min(308px,calc(100vw-2rem))] rounded-xl border border-slate-200/95 bg-white p-3.5 shadow-[0_18px_40px_-10px_rgba(15,23,42,0.22)] dark:border-white/15 dark:bg-[#0D131F] dark:shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)]"
+          className="absolute left-0 top-full z-40 mt-2.5 w-[min(308px,calc(100vw-2rem))] rounded-2xl border border-slate-200/95 bg-white/97 p-3.5 shadow-[0_22px_52px_-12px_rgba(15,35,85,0.22)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#0B101A]/97 dark:shadow-[0_24px_56px_-12px_rgba(0,0,0,0.88)]"
         >
           {/* Top center pointer triangle */}
           <span
             aria-hidden="true"
-            className="absolute -top-[6px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-slate-200/95 bg-white dark:border-white/15 dark:bg-[#0D131F]"
+            className="absolute -top-[6px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-slate-200/95 bg-white dark:border-white/15 dark:bg-[#0B101A]"
           />
 
           {/* Rounded Month/Year Header Bar */}
-          <div className="flex items-center justify-between rounded-lg bg-slate-100/90 px-1.5 py-1.5 dark:bg-white/[0.06]">
+          <div className="flex items-center justify-between rounded-xl bg-slate-100/90 px-1.5 py-1.5 dark:bg-white/[0.06]">
             <button
               type="button"
               onClick={handlePrev}
               aria-label="Previous"
-              className="grid h-8 w-8 place-items-center rounded-md text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+              className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -335,7 +335,7 @@ export function DatePickerField({
                       : 'days'
                 )
               }
-              className="rounded-md px-3 py-1 font-display text-[15px] font-bold tracking-tight text-slate-900 transition-colors hover:bg-white dark:text-white dark:hover:bg-white/10 cursor-pointer"
+              className="rounded-lg px-3 py-1 font-display text-[15px] font-bold tracking-tight text-slate-900 transition-colors hover:bg-white dark:text-white dark:hover:bg-white/10 cursor-pointer"
             >
               {viewMode === 'days'
                 ? `${MONTH_NAMES[viewMonth]} ${viewYear}`
@@ -348,7 +348,7 @@ export function DatePickerField({
               type="button"
               onClick={handleNext}
               aria-label="Next"
-              className="grid h-8 w-8 place-items-center rounded-md text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+              className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -388,7 +388,7 @@ export function DatePickerField({
                           <button
                             type="button"
                             onClick={() => handlePickDay(day)}
-                            className={`relative mx-auto flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md text-[13px] transition-colors cursor-pointer ${
+                            className={`relative mx-auto flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-[13px] transition-colors cursor-pointer ${
                               selected
                                 ? 'bg-[#0B4DA2] font-semibold text-white dark:bg-sky-400 dark:text-slate-950'
                                 : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'

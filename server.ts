@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,44 +7,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
-const MODULE_ROOT = path.resolve(
-  __dirname,
-  'odoo_20_module/waters_philippines_website'
-);
-
-const ODOO_MODULE_FILES: { id: string; label: string; relPath: string }[] = [
-  { id: 'manifest', label: '__manifest__.py', relPath: '__manifest__.py' },
-  {
-    id: 'header',
-    label: 'views/waters_header_templates.xml',
-    relPath: 'views/waters_header_templates.xml',
-  },
-  {
-    id: 'homepage',
-    label: 'views/waters_homepage_templates.xml',
-    relPath: 'views/waters_homepage_templates.xml',
-  },
-  {
-    id: 'owl-xml',
-    label: 'static/src/xml/waters_owl_templates.xml',
-    relPath: 'static/src/xml/waters_owl_templates.xml',
-  },
-  {
-    id: 'owl-js',
-    label: 'static/src/js/waters_showcase.js',
-    relPath: 'static/src/js/waters_showcase.js',
-  },
-  {
-    id: 'scss',
-    label: 'static/src/scss/waters_theme.scss',
-    relPath: 'static/src/scss/waters_theme.scss',
-  },
-  {
-    id: 'controller',
-    label: 'controllers/main.py',
-    relPath: 'controllers/main.py',
-  },
-];
 
 interface OdooEnvConfig {
   baseUrl: string;
@@ -106,86 +67,6 @@ async function callOdoo20Json2<T>(
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '256kb' }));
-
-  app.get('/api/odoo/status', (_req: Request, res: Response) => {
-    const cfg = getOdooConfig();
-    if (!cfg) {
-      res.json({ configured: false, host: null });
-      return;
-    }
-    let host: string | null = null;
-    try {
-      host = new URL(cfg.baseUrl).host;
-    } catch {
-      host = null;
-    }
-    res.json({ configured: true, host });
-  });
-
-  app.get('/api/odoo/module-files', async (_req: Request, res: Response) => {
-    try {
-      const files = await Promise.all(
-        ODOO_MODULE_FILES.map(async (entry) => {
-          const fullPath = path.resolve(MODULE_ROOT, entry.relPath);
-          const content = await fs.readFile(fullPath, 'utf-8');
-          return { ...entry, content };
-        })
-      );
-      res.json({ ok: true, files });
-    } catch {
-      res.status(500).json({ ok: false, error: 'Failed to load Odoo 20 module files.' });
-    }
-  });
-
-  app.get('/api/odoo/catalog', async (_req: Request, res: Response) => {
-    const cfg = getOdooConfig();
-    if (!cfg) {
-      res.json({
-        ok: true,
-        mode: 'preview',
-        menus: [],
-        products: [],
-      });
-      return;
-    }
-
-    const [menusRes, productsRes] = await Promise.all([
-      callOdoo20Json2<Array<{ id: number; name: string; url: string }>>(
-        cfg,
-        'website.menu',
-        'search_read',
-        {
-          domain: [['website_id', '!=', false]],
-          fields: ['id', 'name', 'url'],
-          order: 'sequence asc',
-          limit: 12,
-        }
-      ),
-      callOdoo20Json2<
-        Array<{ id: number; name: string; list_price: number; default_code?: string | false }>
-      >(cfg, 'product.template', 'search_read', {
-        domain: [['website_published', '=', true]],
-        fields: ['id', 'name', 'list_price', 'default_code'],
-        limit: 12,
-      }),
-    ]);
-
-    if (!menusRes.ok || !productsRes.ok) {
-      res.status(502).json({
-        ok: false,
-        mode: 'live',
-        error: menusRes.error ?? productsRes.error ?? 'Odoo 20 sync failed.',
-      });
-      return;
-    }
-
-    res.json({
-      ok: true,
-      mode: 'live',
-      menus: menusRes.data ?? [],
-      products: productsRes.data ?? [],
-    });
-  });
 
   app.post('/api/odoo/leads', async (req: Request, res: Response) => {
     const body = (req.body ?? {}) as Record<string, unknown>;

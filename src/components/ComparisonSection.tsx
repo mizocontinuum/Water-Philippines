@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Droplets, Maximize2, X } from 'lucide-react';
 import plantComparisonImg from '../assets/images/plant_growth_comparison_1797222088908.jpg';
 import waterBeakerImg from '../assets/images/water_beaker_comparison_1797222087045.jpg';
+import {
+  backdropMotionProps,
+  inViewRevealProps,
+  modalPanelMotionProps,
+} from '../utils/motion';
 
 interface SampleColumn {
   label: string;
@@ -179,16 +184,10 @@ export function ComparisonSection({
             return (
               <motion.article
                 key={card.id}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.18 }}
-                transition={{
-                  duration: 0.45,
-                  delay: idx * 0.08,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="group flex h-full flex-col justify-between rounded-[26px] border border-slate-200/85 bg-white p-5 shadow-[0_20px_52px_-30px_rgba(11,77,162,0.16)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/10 dark:bg-[#0B0F18] dark:shadow-[0_26px_64px_-30px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/30 sm:p-7"
+                {...inViewRevealProps(prefersReducedMotion, idx * 0.08)}
+                className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/85 bg-white p-5 shadow-[0_20px_52px_-30px_rgba(11,77,162,0.16)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_26px_64px_-30px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/35 sm:p-7"
               >
+                <span aria-hidden="true" className="studio-rim-top" />
                 {/* Card Header & Description */}
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
@@ -301,72 +300,78 @@ export function ComparisonSection({
       </div>
 
       {/* Demonstration Lightbox Modal */}
-      {zoomedCard && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="comparison-zoom-title"
-          onClick={() => setZoomedCard(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-md dark:bg-black/80 sm:p-6"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#0C1018]"
+      <AnimatePresence>
+        {zoomedCard && (
+          <motion.div
+            key="comparison-lightbox-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="comparison-zoom-title"
+            {...backdropMotionProps(prefersReducedMotion)}
+            onClick={() => setZoomedCard(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-md dark:bg-black/80 sm:p-6"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-white/10 sm:px-6">
-              <div>
-                <p className="text-[12px] font-semibold text-[#0B4DA2] dark:text-sky-400">
-                  {zoomedCard.index} · {zoomedCard.kicker}
-                </p>
-                <h3
-                  id="comparison-zoom-title"
-                  className="mt-0.5 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl"
+            <motion.div
+              {...modalPanelMotionProps(prefersReducedMotion)}
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97"
+            >
+              <span aria-hidden="true" className="studio-rim-top" />
+              <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-white/10 sm:px-6">
+                <div>
+                  <p className="text-[12px] font-semibold text-[#0B4DA2] dark:text-sky-400">
+                    {zoomedCard.index} · {zoomedCard.kicker}
+                  </p>
+                  <h3
+                    id="comparison-zoom-title"
+                    className="mt-0.5 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl"
+                  >
+                    {zoomedCard.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setZoomedCard(null)}
+                  aria-label="Close enlarged demonstration view"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white cursor-pointer"
                 >
-                  {zoomedCard.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setZoomedCard(null)}
-                aria-label="Close enlarged demonstration view"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white cursor-pointer"
-              >
-                <X className="h-4.5 w-4.5" />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto p-4 sm:p-6">
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-900/5 dark:bg-[#111827] dark:ring-white/10">
-                <img
-                  src={zoomedCard.image}
-                  alt={zoomedCard.imageAlt}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-center"
-                />
+                  <X className="h-4.5 w-4.5" />
+                </button>
               </div>
 
-              <div className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
-                {zoomedCard.columns.map((col) => (
-                  <div key={col.label} className="text-center">
-                    <span
-                      aria-hidden="true"
-                      className={`mx-auto mb-2 block h-[2px] w-10 rounded-full ${col.accentClass}`}
-                    />
-                    <p
-                      className={`text-[13px] font-bold sm:text-sm ${col.labelClass}`}
-                    >
-                      {col.label}
-                    </p>
-                    <p className="tabular-nums mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400 sm:text-xs">
-                      {col.sublabel}
-                    </p>
-                  </div>
-                ))}
+              <div className="overflow-y-auto p-4 sm:p-6">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-900/5 dark:bg-[#111827] dark:ring-white/10">
+                  <img
+                    src={zoomedCard.image}
+                    alt={zoomedCard.imageAlt}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
+
+                <div className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
+                  {zoomedCard.columns.map((col) => (
+                    <div key={col.label} className="text-center">
+                      <span
+                        aria-hidden="true"
+                        className={`mx-auto mb-2 block h-[2px] w-10 rounded-full ${col.accentClass}`}
+                      />
+                      <p
+                        className={`text-[13px] font-bold sm:text-sm ${col.labelClass}`}
+                      >
+                        {col.label}
+                      </p>
+                      <p className="tabular-nums mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400 sm:text-xs">
+                        {col.sublabel}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

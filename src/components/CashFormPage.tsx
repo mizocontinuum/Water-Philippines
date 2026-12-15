@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   PH_PROVINCES,
 } from '../data/phLocations';
 import {
+  SELLER_OPTIONS,
   SHOP_CATALOG,
   isValidEmail,
   type ShopCategory,
@@ -18,6 +20,8 @@ import {
   SearchableSelect,
   type SearchableSelectOption,
 } from './SearchableSelect';
+import { submitOdooLead } from '../utils/leads';
+import { fadeSwapMotionProps } from '../utils/motion';
 
 interface CashFormPageProps {
   onBackHome: () => void;
@@ -26,17 +30,8 @@ interface CashFormPageProps {
 
 type CashPaymentType = 'Cash' | 'Card';
 
-const SELLER_OPTIONS = [
-  'Waters Direct Online Desk',
-  'Metro Manila Sales Consultant',
-  'Luzon Regional Desk',
-  'Visayas & Mindanao Desk',
-  'Makati Head Office Consultant',
-  'Quezon City Branch Desk',
-  'Walk-in / No Assigned Seller',
-];
-
 export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [paymentType, setPaymentType] = useState<CashPaymentType | ''>('');
   const [lastName, setLastName] = useState<string>('');
   const [firstName, setFirstName] = useState<string>('');
@@ -216,10 +211,8 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
       .join('\n');
 
     try {
-      const response = await fetch('/api/odoo/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const result = await submitOdooLead(
+        {
           contactName: fullName,
           email: email.trim(),
           phone: mobileNo.trim(),
@@ -228,26 +221,20 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
             : `${productId} × ${qtyNum}`,
           monthlyInstallment: `${paymentType} Purchase · ${computedTotal || 'Direct Order'}`,
           notes,
-        }),
-      });
+        },
+        3012
+      );
 
-      const data = (await response.json()) as {
-        ok?: boolean;
-        mode?: 'live' | 'preview';
-        leadId?: number;
-        error?: string;
-      };
-
-      if (!response.ok || !data.ok) {
+      if (!result.ok) {
         setSubmitError(
-          data.error ?? 'Unable to submit Cash/Card form. Please try again.'
+          result.error ?? 'Unable to submit Cash/Card form. Please try again.'
         );
         return;
       }
 
       setSubmittedReceipt({
-        leadId: data.leadId ?? 3012,
-        isPreview: data.mode !== 'live',
+        leadId: result.leadId,
+        isPreview: result.isPreview,
         customerName: fullName,
         paymentType,
         productTitle: selectedProduct?.title ?? productId,
@@ -265,7 +252,7 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
   };
 
   const inputBase =
-    'mt-1.5 w-full rounded-md border border-slate-200/95 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:outline-none dark:border-white/12 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400';
+    'mt-1.5 w-full rounded-xl border border-slate-200/95 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-[#101829]';
 
   const labelBase =
     'block text-[13.5px] font-medium text-slate-800 dark:text-slate-200';
@@ -275,9 +262,19 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
   return (
     <section
       id="cash-form-page"
-      className="min-h-[calc(100dvh-76px)] bg-[#F7FAFF] pb-20 pt-8 text-slate-900 dark:bg-[#06080D] dark:text-slate-100 sm:pt-10"
+      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EEF5FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-8 text-slate-900 dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] dark:text-slate-100 sm:pt-10"
     >
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      {/* Ambient Background Grid & Soft Lighting */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
+        <div className="absolute -right-24 top-8 h-[460px] w-[460px] rounded-full bg-sky-300/24 blur-[130px] dark:bg-sky-500/12" />
+        <div className="absolute left-1/4 top-1/3 h-[340px] w-[420px] rounded-full bg-cyan-200/24 blur-[120px] dark:bg-cyan-500/8" />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
         <div className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -289,7 +286,10 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Home</span>
             </button>
-            <h1 className="mt-2.5 font-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+            <p className="mt-3 text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
+              Waters Direct Order · Cash &amp; Card Form
+            </p>
+            <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
               Cash/Card Form Online
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -337,8 +337,14 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
           </div>
         </div>
 
-        {submittedReceipt ? (
-          <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-white/12 dark:bg-[#0B101A] sm:p-8">
+        <AnimatePresence mode="wait">
+          {submittedReceipt ? (
+            <motion.div
+              key="cash-receipt"
+              {...fadeSwapMotionProps(prefersReducedMotion)}
+              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-8"
+            >
+            <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-center gap-3.5">
               <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
                 <CheckCircle2 className="h-6 w-6" />
@@ -392,31 +398,46 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
               <button
                 type="button"
                 onClick={resetForm}
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
               >
                 Submit Another Order
               </button>
               <button
                 type="button"
                 onClick={onBackHome}
-                className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 Return to Home
               </button>
             </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-6">
+            </motion.div>
+          ) : (
+            <motion.form
+              key="cash-form"
+              onSubmit={handleSubmit}
+              noValidate
+              {...fadeSwapMotionProps(prefersReducedMotion)}
+              className="space-y-6"
+            >
             {submitError && (
               <div
                 role="alert"
-                className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
               >
                 {submitError}
               </div>
             )}
 
-            <div className="rounded-lg border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-white/10 dark:bg-[#0B101A] sm:p-7">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-7">
+              <span aria-hidden="true" className="studio-rim-top" />
+              <div className="mb-5 border-b border-slate-200/80 pb-4 dark:border-white/10">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
+                  01 · Cash / Card Order Details
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Fields marked with <span className="text-rose-500">*</span> are required.
+                </p>
+              </div>
               <div className="space-y-5">
                 {/* Payment Type */}
                 <div
@@ -753,20 +774,21 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
                 </div>
 
                 {/* Submit Bar */}
-                <div className="flex flex-col items-stretch justify-end pt-2 sm:flex-row">
+                <div className="flex flex-col items-stretch justify-end border-t border-slate-200/80 pt-5 dark:border-white/10 sm:flex-row">
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                   >
-                    <Send className="h-3.5 w-3.5" />
+                    <Send className="h-4 w-4" />
                     <span>{submitting ? 'Submitting...' : 'Submit'}</span>
                   </button>
                 </div>
               </div>
             </div>
-          </form>
-        )}
+            </motion.form>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

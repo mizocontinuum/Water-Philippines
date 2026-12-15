@@ -225,18 +225,18 @@ export function SearchableSelect({
               return !prev;
             });
           }}
-          className={`flex w-full items-center justify-between gap-2 border py-2.5 pl-3.5 ${
+          className={`flex min-h-[42px] w-full items-center justify-between gap-2 border py-2.5 pl-3.5 ${
             allowClear && value ? 'pr-12' : 'pr-3.5'
           } text-left text-sm transition-colors cursor-pointer ${
             open
               ? searchable
-                ? 'rounded-t-md rounded-b-none border-[#2563EB] bg-white ring-1 ring-[#2563EB]/25 dark:border-sky-400 dark:bg-[#0D131F] dark:ring-sky-400/20'
-                : 'rounded-md border-[#7C6992]/70 bg-white ring-2 ring-[#7C6992]/25 dark:border-sky-400/60 dark:bg-[#0D131F] dark:ring-sky-400/20'
+                ? 'rounded-t-xl rounded-b-none border-[#0B4DA2] bg-white ring-1 ring-[#0B4DA2]/20 dark:border-sky-400 dark:bg-[#0D131F] dark:ring-sky-400/20'
+                : 'rounded-xl border-[#0B4DA2] bg-white ring-1 ring-[#0B4DA2]/20 dark:border-sky-400 dark:bg-[#0D131F] dark:ring-sky-400/20'
               : hasError
-                ? 'rounded-md border-rose-500 bg-white dark:border-rose-400 dark:bg-[#0D131F]'
+                ? 'rounded-xl border-rose-500 bg-slate-50/60 dark:border-rose-400 dark:bg-[#0D131F]'
                 : muted
-                  ? 'rounded-md border-slate-200/95 bg-slate-100/90 hover:border-slate-300 dark:border-white/12 dark:bg-white/[0.06] dark:hover:border-white/25'
-                  : 'rounded-md border-slate-200/95 bg-white hover:border-slate-300 dark:border-white/12 dark:bg-[#0D131F] dark:hover:border-white/25'
+                  ? 'rounded-xl border-slate-200/95 bg-slate-100/90 hover:border-slate-300 dark:border-white/12 dark:bg-white/[0.06] dark:hover:border-white/25'
+                  : 'rounded-xl border-slate-200/95 bg-slate-50/60 hover:border-slate-300 dark:border-white/12 dark:bg-[#0D131F] dark:hover:border-white/25'
           }`}
         >
           <span
@@ -258,7 +258,7 @@ export function SearchableSelect({
               viewBox="0 0 10 6"
               className={`h-2 w-2.5 shrink-0 transition-transform duration-150 ${
                 open
-                  ? 'rotate-180 text-[#2563EB] dark:text-sky-400'
+                  ? 'rotate-180 text-[#0B4DA2] dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
               fill="currentColor"
@@ -286,7 +286,7 @@ export function SearchableSelect({
               setQuery('');
             }}
             aria-label={`Clear ${ariaLabel ?? 'selection'}`}
-            className="absolute right-7 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+            className="absolute right-7 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -298,10 +298,10 @@ export function SearchableSelect({
           <div
             id={listboxId}
             role="listbox"
-            className="absolute left-0 right-0 top-full z-40 overflow-hidden rounded-b-md border border-t-0 border-slate-300 bg-white shadow-[0_12px_28px_-6px_rgba(15,23,42,0.18)] dark:border-white/15 dark:bg-[#0D131F] dark:shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)]"
+            className="absolute left-0 right-0 top-full z-40 overflow-hidden rounded-b-xl border border-t-0 border-slate-200/95 bg-white/97 shadow-[0_18px_42px_-10px_rgba(15,35,85,0.2)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#0B101A]/97 dark:shadow-[0_20px_48px_-12px_rgba(0,0,0,0.88)]"
           >
-            {/* Pinned top search box matching Select2 screenshot */}
-            <div className="border-b border-slate-200/80 bg-white p-1.5 dark:border-white/10 dark:bg-[#0B101A]">
+            {/* Pinned top search box matching studio frosted design */}
+            <div className="border-b border-slate-200/80 bg-slate-50/70 p-2 dark:border-white/10 dark:bg-[#090E17]/90">
               <input
                 ref={searchInputRef}
                 type="text"
@@ -312,7 +312,7 @@ export function SearchableSelect({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label="Filter options"
-                className="w-full rounded-[3px] border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#3B82F6] focus:outline-none dark:border-white/15 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400"
+                className="w-full rounded-lg border border-slate-200/95 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:outline-none dark:border-white/15 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400"
               />
             </div>
 
@@ -349,10 +349,10 @@ export function SearchableSelect({
                           onClick={() => handleSelect(opt.value)}
                           className={`block w-full px-3 py-2.5 sm:py-2 text-left text-sm transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#3B82F6] font-medium text-white dark:bg-[#0B4DA2] dark:text-white'
+                              ? 'bg-[#0B4DA2] font-medium text-white dark:bg-sky-400 dark:text-slate-950'
                               : isSelected
-                                ? 'bg-slate-200/80 font-medium text-slate-900 dark:bg-white/10 dark:text-white'
-                                : 'text-slate-800 hover:bg-[#3B82F6] hover:text-white dark:text-slate-200 dark:hover:bg-[#0B4DA2]'
+                                ? 'bg-sky-50 font-medium text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-300'
+                                : 'text-slate-800 hover:bg-sky-50 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white'
                           }`}
                         >
                           <span className="block truncate">{opt.label}</span>
@@ -368,8 +368,9 @@ export function SearchableSelect({
           <div
             id={listboxId}
             role="listbox"
-            className="absolute left-0 right-0 top-[2px] z-40 overflow-hidden rounded-lg border border-black/35 bg-[#5C5C5C]/95 text-white shadow-[0_16px_38px_-6px_rgba(0,0,0,0.45)] ring-1 ring-white/20 backdrop-blur-md dark:border-white/20 dark:bg-[#1B2332]/95 dark:ring-white/10 dark:shadow-[0_18px_40px_-8px_rgba(0,0,0,0.85)]"
+            className="absolute left-0 right-0 top-[4px] z-40 overflow-hidden rounded-xl border border-slate-200/95 bg-white/97 text-slate-900 shadow-[0_20px_48px_-12px_rgba(15,35,85,0.2)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#0B101A]/97 dark:text-slate-100 dark:shadow-[0_22px_52px_-12px_rgba(0,0,0,0.88)]"
           >
+            <span aria-hidden="true" className="studio-rim-top" />
             <div
               ref={listRef}
               onScroll={() => {
@@ -383,7 +384,7 @@ export function SearchableSelect({
               {groupedSections.map((section) => (
                 <div key={section.group ?? '__default'}>
                   {section.group && (
-                    <div className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-white/60">
+                    <div className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                       {section.group}
                     </div>
                   )}
@@ -403,13 +404,15 @@ export function SearchableSelect({
                           setHighlightIndex(flatIndex);
                         }}
                         onClick={() => handleSelect(opt.value)}
-                        className={`mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-[5px] px-2 py-2 sm:py-1.5 text-left text-sm transition-colors cursor-pointer ${
+                        className={`mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-lg px-2.5 py-2 sm:py-1.5 text-left text-sm transition-colors cursor-pointer ${
                           isHighlighted
-                            ? 'bg-white/22 text-white'
-                            : 'text-white/95 hover:bg-white/16'
+                            ? 'bg-sky-50 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-300'
+                            : isSelected
+                              ? 'bg-slate-100/80 font-medium text-slate-950 dark:bg-white/[0.06] dark:text-white'
+                              : 'text-slate-700 hover:bg-sky-50/80 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white'
                         }`}
                       >
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[#0B4DA2] dark:text-sky-400">
                           {isSelected && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
                         </span>
                         <span className="min-w-0 flex-1 truncate">{opt.label}</span>
@@ -422,7 +425,7 @@ export function SearchableSelect({
             {canScrollDown && (
               <div
                 aria-hidden="true"
-                className="flex items-center justify-center border-t border-white/10 bg-[#5C5C5C]/95 py-0.5 text-white/80 dark:bg-[#1B2332]/95"
+                className="flex items-center justify-center border-t border-slate-200/80 bg-white/95 py-0.5 text-slate-500 dark:border-white/10 dark:bg-[#0B101A]/95 dark:text-slate-400"
               >
                 <ChevronDown className="h-3.5 w-3.5" />
               </div>

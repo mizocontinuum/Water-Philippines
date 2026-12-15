@@ -13,15 +13,18 @@ import {
 } from 'lucide-react';
 import { WATERS_PRODUCTS, type ProductSlide } from '../data/products';
 import { WaterDropSvg } from './WaterDropSvg';
+import { getCircularDiff } from '../utils/carousel';
 import { smoothScrollToSection } from '../utils/scroll';
-
-function getCircularDiff(index: number, active: number, total: number): number {
-  let diff = index - active;
-  const half = total / 2;
-  if (diff > half) diff -= total;
-  if (diff < -half) diff += total;
-  return diff;
-}
+import {
+  CAROUSEL_DRAG_SPRING,
+  CAROUSEL_SETTLE_SPRING,
+  STUDIO_EASE,
+  backdropMotionProps,
+  fadeSwapMotionProps,
+  inViewRevealProps,
+  modalPanelMotionProps,
+  tabIndicatorTransition,
+} from '../utils/motion';
 
 interface FeaturedEventsSectionProps {
   isDark: boolean;
@@ -441,10 +444,7 @@ export function FeaturedEventsSection({
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeSlide.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  {...fadeSwapMotionProps(prefersReducedMotion)}
                   className="max-w-xl lg:max-w-[460px]"
                 >
                   <p className="text-[13px] font-semibold tracking-tight text-[#0B4DA2] dark:text-sky-400">
@@ -559,10 +559,21 @@ export function FeaturedEventsSection({
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={activeSlide.id}
-                    initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 1 }
+                        : { opacity: 0, y: 18, scale: 0.96 }
+                    }
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -14, scale: 1.03 }}
-                    transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: -14, scale: 1.03 }
+                    }
+                    transition={{
+                      duration: prefersReducedMotion ? 0 : 0.42,
+                      ease: STUDIO_EASE,
+                    }}
                     className="block max-w-full whitespace-nowrap text-center text-[clamp(1.75rem,8vw,3.4rem)] font-extrabold uppercase leading-[0.88] tracking-[-0.025em] sm:text-[54px] lg:text-[clamp(2.75rem,4.4vw,4.5rem)]"
                     style={{
                       fontFamily: 'var(--font-display)',
@@ -698,20 +709,10 @@ export function FeaturedEventsSection({
                       }}
                       transition={
                         prefersReducedMotion
-                          ? { duration: 0.15 }
+                          ? { duration: 0 }
                           : isStageDragging
-                            ? {
-                                type: 'spring',
-                                stiffness: 420,
-                                damping: 36,
-                                mass: 0.45,
-                              }
-                            : {
-                                type: 'spring',
-                                stiffness: 215,
-                                damping: 24,
-                                mass: 0.85,
-                              }
+                            ? CAROUSEL_DRAG_SPRING
+                            : CAROUSEL_SETTLE_SPRING
                       }
                       onMouseEnter={() => {
                         if (isActive || isNeighbor) setHoveredIdx(idx);
@@ -946,12 +947,14 @@ export function FeaturedEventsSection({
                     >
                       {isCurrent && (
                         <motion.span
-                          layoutId="noahModelDockActive"
-                          transition={
+                          layoutId={
                             prefersReducedMotion
-                              ? { duration: 0 }
-                              : { type: 'spring', stiffness: 420, damping: 34 }
+                              ? undefined
+                              : 'noahModelDockActive'
                           }
+                          transition={tabIndicatorTransition(
+                            prefersReducedMotion
+                          )}
                           className="absolute inset-0 rounded-lg bg-[#0B4DA2] shadow-2xs dark:bg-white"
                         />
                       )}
@@ -1017,6 +1020,7 @@ export function FeaturedEventsSection({
         aria-labelledby="inquiries-heading"
         className="relative w-full scroll-mt-[64px] sm:scroll-mt-[72px] lg:scroll-mt-[76px] overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#FFFFFF] via-[#F2F7FF] to-[#EAF3FF] py-16 dark:border-white/[0.08] dark:from-[#06080D] dark:via-[#080D17] dark:to-[#05070B] sm:py-20 lg:py-24"
       >
+        <span aria-hidden="true" className="studio-rim-top" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
           <div
@@ -1030,10 +1034,7 @@ export function FeaturedEventsSection({
         </div>
 
         <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          {...inViewRevealProps(prefersReducedMotion)}
           className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8"
         >
           <p className="text-xs font-semibold tracking-[0.06em] text-[#0B4DA2] dark:text-sky-400">
@@ -1113,17 +1114,24 @@ export function FeaturedEventsSection({
       </footer>
 
       {/* Interactive 3D Studio Zoom & Hotspot Inspector Modal */}
-      {inspectOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`3D Studio Inspector for ${activeSlide.title}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setInspectOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-md dark:bg-black/80 sm:p-4"
-        >
-          <div className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#0C1018] sm:rounded-3xl md:flex-row md:overflow-hidden">
+      <AnimatePresence>
+        {inspectOpen && (
+          <motion.div
+            key="showcase-3d-inspector-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`3D Studio Inspector for ${activeSlide.title}`}
+            {...backdropMotionProps(prefersReducedMotion)}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setInspectOpen(false);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-md dark:bg-black/80 sm:p-4"
+          >
+            <motion.div
+              {...modalPanelMotionProps(prefersReducedMotion)}
+              className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97 sm:rounded-3xl md:flex-row md:overflow-hidden"
+            >
+              <span aria-hidden="true" className="studio-rim-top" />
             {/* Left Interactive 3D Canvas */}
             <div
               className="relative flex min-h-[340px] flex-1 cursor-grab items-center justify-center overflow-hidden bg-gradient-to-b from-[#EAF3FF] via-[#F5F9FF] to-[#FFFFFF] px-6 pb-16 pt-14 active:cursor-grabbing dark:from-[#11192A] dark:via-[#0B101B] dark:to-[#070A10] sm:min-h-[400px] sm:px-8 sm:pb-18 sm:pt-16 md:min-h-[440px]"
@@ -1215,14 +1223,14 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom out"
-                  className="grid min-h-[38px] min-w-[38px] place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={resetInspectorView}
-                  className="min-h-[38px] rounded-lg px-3 text-xs font-semibold text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  className="min-h-[40px] rounded-xl px-3.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                 >
                   Reset
                 </button>
@@ -1234,7 +1242,7 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom in"
-                  className="grid min-h-[38px] min-w-[38px] place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomIn className="h-4 w-4" />
                 </button>
@@ -1242,7 +1250,7 @@ export function FeaturedEventsSection({
             </div>
 
             {/* Right Product Details + Hotspots */}
-            <div className="flex w-full flex-col justify-between border-t border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#0C1018] sm:p-6 md:w-80 md:overflow-y-auto md:border-l md:border-t-0">
+            <div className="flex w-full flex-col justify-between border-t border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#0B101A] sm:p-6 md:w-80 md:overflow-y-auto md:border-l md:border-t-0">
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -1257,7 +1265,7 @@ export function FeaturedEventsSection({
                     type="button"
                     onClick={() => setInspectOpen(false)}
                     aria-label="Close 3D inspector"
-                    className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:border-white/14 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                    className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:border-white/14 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1315,9 +1323,10 @@ export function FeaturedEventsSection({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

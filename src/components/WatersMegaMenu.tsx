@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { ShopCategory } from '../data/products';
+import { STUDIO_EASE } from '../utils/motion';
 
 interface WatersMegaMenuProps {
   onClose: () => void;
@@ -43,10 +44,10 @@ export function StudioMegaMenuShell({
       aria-label={ariaLabel}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: STUDIO_EASE }}
       className="absolute inset-x-0 top-full z-50 overflow-hidden border-b border-slate-200/85 bg-white/97 shadow-[0_32px_84px_-22px_rgba(11,35,85,0.2)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#070B13]/97 dark:shadow-[0_36px_96px_-18px_rgba(0,0,0,0.92)]"
     >
       {/* Subtle Higgsfield-AI Studio Light Beams & Architectural Grid */}
@@ -98,9 +99,9 @@ export function StudioMegaMenuCard({
       initial={prefersReducedMotion ? undefined : { opacity: 0, y: 5 }}
       animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
       transition={{
-        duration: 0.2,
+        duration: prefersReducedMotion ? 0 : 0.2,
         delay: prefersReducedMotion ? 0 : index * 0.015,
-        ease: [0.22, 1, 0.36, 1],
+        ease: STUDIO_EASE,
       }}
       className={`group relative flex items-start gap-4 rounded-2xl border p-3.5 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-[#0B4DA2] dark:focus-visible:outline-sky-400 cursor-pointer ${
         item.active

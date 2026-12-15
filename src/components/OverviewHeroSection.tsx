@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Check, ChevronRight, CreditCard } from 'lucide-react';
 import bmp1000Img from '../assets/images/waters_bmp_1000_cutout.png';
 import { WaterDropSvg } from './WaterDropSvg';
+import { DURATION_SLOW, STUDIO_EASE } from '../utils/motion';
 
 interface SystemStage {
   id: string;
@@ -114,7 +115,10 @@ export function OverviewHeroSection({
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : DURATION_SLOW,
+              ease: STUDIO_EASE,
+            }}
             className="lg:col-span-5"
           >
             <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
@@ -201,10 +205,15 @@ export function OverviewHeroSection({
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.48,
+              delay: prefersReducedMotion ? 0 : 0.08,
+              ease: STUDIO_EASE,
+            }}
             className="lg:col-span-7"
           >
-            <div className="overflow-hidden rounded-[24px] sm:rounded-[28px] border border-slate-200/85 bg-white shadow-[0_34px_80px_-28px_rgba(11,77,162,0.18),0_4px_16px_-6px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-[#0B0F18] dark:shadow-[0_38px_90px_-28px_rgba(0,0,0,0.88)]">
+            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/85 bg-white shadow-[0_34px_80px_-28px_rgba(11,77,162,0.18),0_4px_16px_-6px_rgba(15,23,42,0.05)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_38px_90px_-28px_rgba(0,0,0,0.88)]">
+              <span aria-hidden="true" className="studio-rim-top" />
               {/* Unified Card Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-[#F4F9FF] via-[#FAFDFE] to-white px-4 py-4 dark:border-white/[0.08] dark:bg-none dark:bg-white/[0.02] sm:px-7 sm:py-4.5">
                 <div>
@@ -230,6 +239,7 @@ export function OverviewHeroSection({
                 {/* Left: Volumetric Studio Product Chamber */}
                 <div
                   onPointerMove={(e) => {
+                    if (prefersReducedMotion) return;
                     const rect = e.currentTarget.getBoundingClientRect();
                     const nx = (e.clientX - rect.left) / rect.width - 0.5;
                     const ny = (e.clientY - rect.top) / rect.height - 0.5;

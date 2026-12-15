@@ -16,6 +16,13 @@ import {
   Layers,
   SlidersHorizontal,
 } from 'lucide-react';
+import { getCircularDiff } from '../utils/carousel';
+import {
+  CAROUSEL_DRAG_SPRING,
+  CAROUSEL_SETTLE_SPRING,
+  inViewRevealProps,
+  tabIndicatorTransition,
+} from '../utils/motion';
 
 export type PackageItemStatus = 'Included' | 'Optional';
 export type PackageFilterMode = 'all' | 'included' | 'optional';
@@ -196,16 +203,6 @@ interface CompletePackageSectionProps {
   onApplyInstallment: () => void;
   onShopReplacementFilters: () => void;
   onAskAboutService: () => void;
-}
-
-function getCircularOffset(index: number, active: number, total: number): number {
-  if (total <= 1) return 0;
-  let offset = index - active;
-  if (total > 2) {
-    if (offset > total / 2) offset -= total;
-    if (offset < -total / 2) offset += total;
-  }
-  return offset;
 }
 
 export function CompletePackageSection({
@@ -507,10 +504,7 @@ export function CompletePackageSection({
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Editorial Header */}
         <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          {...inViewRevealProps(prefersReducedMotion)}
           className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10"
         >
           <div className="lg:col-span-8">
@@ -543,12 +537,13 @@ export function CompletePackageSection({
         {/* Precision Filter Deck + Slide Telemetry & Controls */}
         <div
           id="complete-package-interactive"
-          className={`mt-7 flex scroll-mt-[80px] flex-col items-stretch justify-between gap-3.5 rounded-2xl border bg-white/90 p-2 backdrop-blur-md transition-all duration-300 dark:bg-[#0D131F]/90 sm:scroll-mt-[88px] sm:flex-row sm:items-center sm:p-2.5 lg:scroll-mt-[94px] ${
+          className={`relative mt-7 flex scroll-mt-[80px] flex-col items-stretch justify-between gap-3.5 overflow-hidden rounded-2xl border bg-white/90 p-2 backdrop-blur-md transition-all duration-300 dark:bg-[#0D131F]/90 sm:scroll-mt-[88px] sm:flex-row sm:items-center sm:p-2.5 lg:scroll-mt-[94px] ${
             isSpotlight
               ? 'border-[#0B4DA2]/55 ring-2 ring-[#0B4DA2]/20 shadow-[0_18px_40px_-20px_rgba(11,77,162,0.34)] dark:border-sky-400/55 dark:ring-sky-400/20 dark:shadow-[0_22px_52px_-20px_rgba(56,189,248,0.28)]'
-              : 'border-slate-200/90 shadow-[0_14px_34px_-24px_rgba(11,77,162,0.18)] dark:border-white/10 dark:shadow-[0_20px_48px_-24px_rgba(0,0,0,0.8)]'
+              : 'border-slate-200/90 shadow-[0_14px_34px_-24px_rgba(11,77,162,0.18)] dark:border-white/12 dark:shadow-[0_20px_48px_-24px_rgba(0,0,0,0.8)]'
           }`}
         >
+          <span aria-hidden="true" className="studio-rim-top" />
           <div
             role="tablist"
             aria-label="Filter package components"
@@ -593,12 +588,12 @@ export function CompletePackageSection({
                 >
                   {isSelected && (
                     <motion.span
-                      layoutId="packageFilterActiveBg"
-                      transition={
+                      layoutId={
                         prefersReducedMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 420, damping: 34 }
+                          ? undefined
+                          : 'packageFilterActiveBg'
                       }
+                      transition={tabIndicatorTransition(prefersReducedMotion)}
                       className="absolute inset-0 rounded-lg bg-[#0B4DA2] shadow-2xs dark:bg-white"
                     />
                   )}
@@ -775,7 +770,7 @@ export function CompletePackageSection({
             style={{ transformStyle: 'preserve-3d' }}
           >
             {filteredItems.map((item, idx) => {
-              const offset = getCircularOffset(idx, clampedIndex, totalItems);
+              const offset = getCircularDiff(idx, clampedIndex, totalItems);
               const pose = get3DTransform(offset);
               const isCenter = offset === 0;
               const isIncluded = item.status === 'Included';
@@ -798,20 +793,10 @@ export function CompletePackageSection({
                   }}
                   transition={
                     prefersReducedMotion
-                      ? { duration: 0.15 }
+                      ? { duration: 0 }
                       : isDragging
-                        ? {
-                            type: 'spring',
-                            stiffness: 460,
-                            damping: 38,
-                            mass: 0.45,
-                          }
-                        : {
-                            type: 'spring',
-                            stiffness: 250,
-                            damping: 27,
-                            mass: 0.85,
-                          }
+                        ? CAROUSEL_DRAG_SPRING
+                        : CAROUSEL_SETTLE_SPRING
                   }
                   onPointerMove={isCenter ? handleCenterTiltMove : undefined}
                   onPointerLeave={isCenter ? resetCenterTilt : undefined}
@@ -826,17 +811,18 @@ export function CompletePackageSection({
                     transformStyle: 'preserve-3d',
                     pointerEvents: pose.visible ? 'auto' : 'none',
                   }}
-                  className={`group absolute inset-0 m-auto flex h-[356px] w-[calc(100vw-2.5rem)] max-w-[390px] flex-col justify-between overflow-hidden rounded-[26px] border p-4 transition-colors duration-300 sm:h-[372px] sm:w-[440px] sm:max-w-none sm:p-5 lg:h-[382px] lg:w-[465px] ${
+                  className={`group absolute inset-0 m-auto flex h-[356px] w-[calc(100vw-2.5rem)] max-w-[390px] flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border p-4 transition-colors duration-300 sm:h-[372px] sm:w-[440px] sm:max-w-none sm:p-5 lg:h-[382px] lg:w-[465px] ${
                     isCenter
                       ? 'border-[#0B4DA2]/40 bg-white shadow-[0_32px_70px_-24px_rgba(11,77,162,0.34),0_12px_28px_-14px_rgba(15,23,42,0.12)] dark:border-sky-400/40 dark:bg-[#0D131F] dark:shadow-[0_34px_80px_-22px_rgba(0,0,0,0.95),0_0_48px_-18px_rgba(56,189,248,0.22)]'
-                      : 'cursor-pointer border-slate-200/85 bg-white/95 shadow-[0_22px_48px_-26px_rgba(15,23,42,0.22)] hover:border-[#0B4DA2]/35 dark:border-white/10 dark:bg-[#0B101A]/95 dark:shadow-[0_24px_54px_-24px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/35'
+                      : 'cursor-pointer border-slate-200/85 bg-white/95 shadow-[0_22px_48px_-26px_rgba(15,23,42,0.22)] hover:border-[#0B4DA2]/35 dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_24px_54px_-24px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/35'
                   }`}
                 >
+                  <span aria-hidden="true" className="studio-rim-top" />
                   {/* Subtle Interactive Specular Glint on Center 3D Card */}
                   {isCenter && !prefersReducedMotion && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[26px] opacity-80 transition-opacity duration-300"
+                      className="pointer-events-none absolute inset-0 rounded-2xl sm:rounded-3xl opacity-80 transition-opacity duration-300"
                       style={{
                         background: isDark
                           ? `radial-gradient(360px circle at ${tilt.gx}% ${tilt.gy}%, rgba(56, 189, 248, 0.13), transparent 60%)`
@@ -849,7 +835,7 @@ export function CompletePackageSection({
                   {!isCenter && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-20 rounded-[26px] bg-slate-900/[0.035] transition-opacity duration-200 group-hover:bg-transparent dark:bg-black/30 dark:group-hover:bg-black/10"
+                      className="pointer-events-none absolute inset-0 z-20 rounded-2xl sm:rounded-3xl bg-slate-900/[0.035] transition-opacity duration-200 group-hover:bg-transparent dark:bg-black/30 dark:group-hover:bg-black/10"
                     />
                   )}
 

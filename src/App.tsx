@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -16,14 +17,15 @@ import {
   type PackageFilterMode,
 } from './components/CompletePackageSection';
 import { CashFormPage } from './components/CashFormPage';
+import { ContactUsPage } from './components/ContactUsPage';
 import { CreditApplicationPage } from './components/CreditApplicationPage';
 import { FeaturedEventsSection } from './components/FeaturedEventsSection';
 import { LifetimeFeaturesSection } from './components/LifetimeFeaturesSection';
 import { MemberRegistrationPage } from './components/MemberRegistrationPage';
 import { Navbar } from './components/Navbar';
-import type { Odoo20ModalMode } from './components/Odoo20HeaderModal';
 import { OverviewHeroSection } from './components/OverviewHeroSection';
 import { ShopPage } from './components/ShopPage';
+import { SuccessStoriesPage } from './components/SuccessStoriesPage';
 import {
   SHOP_CATALOG,
   WATERS_PRODUCTS,
@@ -31,6 +33,13 @@ import {
   type ProductSlide,
   type ShopCategory,
 } from './data/products';
+import {
+  backdropMotionProps,
+  drawerMotionProps,
+  fadeSwapMotionProps,
+  modalPanelMotionProps,
+  pageEnterMotionProps,
+} from './utils/motion';
 import { smoothScrollToSection } from './utils/scroll';
 
 interface CartEntry {
@@ -41,6 +50,7 @@ interface CartEntry {
 type PaymentMethod = 'cod' | 'installment';
 
 export default function App() {
+  const prefersReducedMotion = useReducedMotion();
   const [activeModelIdx, setActiveModelIdx] = useState(0);
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -70,11 +80,10 @@ export default function App() {
   const [accountInputEmail, setAccountInputEmail] = useState('');
   const [accountError, setAccountError] = useState('');
   const [activePage, setActivePage] = useState<
-    'home' | 'shop' | 'credit' | 'cash' | 'registration'
+    'home' | 'shop' | 'credit' | 'cash' | 'registration' | 'stories' | 'contact'
   >('home');
   const [shopCategory, setShopCategory] = useState<ShopCategory>('All Products');
   const [creditPreselectProductId, setCreditPreselectProductId] = useState<string | null>(null);
-  const [headerModalMode, setHeaderModalMode] = useState<Odoo20ModalMode>(null);
   const [packageFocusTick, setPackageFocusTick] = useState(0);
   const [packageFilterRequest, setPackageFilterRequest] =
     useState<PackageFilterMode>('all');
@@ -103,7 +112,6 @@ export default function App() {
         setCartOpen(false);
         setSearchOpen(false);
         setAccountOpen(false);
-        setHeaderModalMode(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -239,6 +247,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const navigateToStories = () => {
+    setActivePage('stories');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToContact = () => {
+    setActivePage('contact');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navigateToHomeSection = (sectionId: string) => {
     if (activePage !== 'home') {
       setActivePage('home');
@@ -275,89 +293,112 @@ export default function App() {
         onToggleTheme={() =>
           setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
         }
-        modalMode={headerModalMode}
-        onModalModeChange={setHeaderModalMode}
         activePage={activePage}
         onNavigateHomeSection={navigateToHomeSection}
         onNavigateShop={navigateToShop}
         onNavigateCredit={() => navigateToCredit()}
         onNavigateCash={navigateToCash}
         onNavigateRegistration={navigateToRegistration}
+        onNavigateStories={navigateToStories}
+        onNavigateContact={navigateToContact}
       />
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
-        {activePage === 'credit' ? (
-          <CreditApplicationPage
-            initialProductId={creditPreselectProductId}
-            onBackHome={() => navigateToHomeSection('top')}
-            onBrowseShop={navigateToShop}
-          />
-        ) : activePage === 'cash' ? (
-          <CashFormPage
-            onBackHome={() => navigateToHomeSection('top')}
-            onBrowseShop={navigateToShop}
-          />
-        ) : activePage === 'registration' ? (
-          <MemberRegistrationPage
-            onBackHome={() => navigateToHomeSection('top')}
-          />
-        ) : activePage === 'shop' ? (
-          <ShopPage
-            selectedCategory={shopCategory}
-            onSelectCategory={setShopCategory}
-            onAddToCart={handleAddToCart}
-            onBackHome={() => navigateToHomeSection('top')}
-            onApplyInstallment={() => navigateToCredit()}
-          />
-        ) : (
-          <>
-            <OverviewHeroSection
-              isDark={isDark}
-              onApplyInstallment={() => navigateToCredit()}
-              onExploreModels={() => {
-                setActiveModelIdx(0);
-                smoothScrollToSection('hero-3d-showcase-section');
-              }}
+        <motion.div
+          key={activePage}
+          {...pageEnterMotionProps(prefersReducedMotion)}
+        >
+          {activePage === 'credit' ? (
+            <CreditApplicationPage
+              initialProductId={creditPreselectProductId}
+              onBackHome={() => navigateToHomeSection('top')}
+              onBrowseShop={navigateToShop}
             />
-            <LifetimeFeaturesSection isDark={isDark} />
-            <ComparisonSection
-              isDark={isDark}
-              onExploreNoahPlus={() => jumpToPackageSection('all')}
+          ) : activePage === 'cash' ? (
+            <CashFormPage
+              onBackHome={() => navigateToHomeSection('top')}
+              onBrowseShop={navigateToShop}
             />
-            <CompletePackageSection
-              isDark={isDark}
-              focusTrigger={packageFocusTick}
-              requestedFilter={packageFilterRequest}
-              onApplyInstallment={() => navigateToCredit()}
-              onShopReplacementFilters={() =>
-                navigateToShop('Replacement Filters')
-              }
-              onAskAboutService={() => {
-                smoothScrollToSection('inquiries');
-              }}
+          ) : activePage === 'registration' ? (
+            <MemberRegistrationPage
+              onBackHome={() => navigateToHomeSection('top')}
             />
-            <FeaturedEventsSection
-              isDark={isDark}
+          ) : activePage === 'stories' ? (
+            <SuccessStoriesPage
+              onBackHome={() => navigateToHomeSection('top')}
+              onNavigateRegistration={navigateToRegistration}
+              onBrowseShop={navigateToShop}
+            />
+          ) : activePage === 'contact' ? (
+            <ContactUsPage
+              onBackHome={() => navigateToHomeSection('top')}
+              onBrowseShop={() => navigateToShop('All Products')}
+              onNavigateCredit={() => navigateToCredit()}
+              onNavigateRegistration={navigateToRegistration}
+            />
+          ) : activePage === 'shop' ? (
+            <ShopPage
+              selectedCategory={shopCategory}
+              onSelectCategory={setShopCategory}
               onAddToCart={handleAddToCart}
-              activeIndex={activeModelIdx}
-              onActiveIndexChange={setActiveModelIdx}
+              onBackHome={() => navigateToHomeSection('top')}
+              onApplyInstallment={() => navigateToCredit()}
             />
-          </>
-        )}
+          ) : (
+            <>
+              <OverviewHeroSection
+                isDark={isDark}
+                onApplyInstallment={() => navigateToCredit()}
+                onExploreModels={() => {
+                  setActiveModelIdx(0);
+                  smoothScrollToSection('hero-3d-showcase-section');
+                }}
+              />
+              <LifetimeFeaturesSection isDark={isDark} />
+              <ComparisonSection
+                isDark={isDark}
+                onExploreNoahPlus={() => jumpToPackageSection('all')}
+              />
+              <CompletePackageSection
+                isDark={isDark}
+                focusTrigger={packageFocusTick}
+                requestedFilter={packageFilterRequest}
+                onApplyInstallment={() => navigateToCredit()}
+                onShopReplacementFilters={() =>
+                  navigateToShop('Replacement Filters')
+                }
+                onAskAboutService={navigateToContact}
+              />
+              <FeaturedEventsSection
+                isDark={isDark}
+                onAddToCart={handleAddToCart}
+                activeIndex={activeModelIdx}
+                onActiveIndexChange={setActiveModelIdx}
+              />
+            </>
+          )}
+        </motion.div>
       </main>
 
       {/* Catalog Search Modal */}
-      {searchOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search Waters lineup"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSearchOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-3 pt-10 backdrop-blur-sm dark:bg-black/80 sm:p-4 sm:pt-20"
-        >
-          <div className="flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#0C1018]">
+      <AnimatePresence>
+        {searchOpen && (
+          <motion.div
+            key="search-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search Waters lineup"
+            {...backdropMotionProps(prefersReducedMotion)}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSearchOpen(false);
+            }}
+            className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-3 pt-10 backdrop-blur-sm dark:bg-black/80 sm:p-4 sm:pt-20"
+          >
+            <motion.div
+              {...modalPanelMotionProps(prefersReducedMotion)}
+              className="relative flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97"
+            >
+              <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-center gap-3 border-b border-slate-200 dark:border-white/10 px-4 py-3 sm:px-5 sm:py-3.5">
               <Search className="h-4.5 w-4.5 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
               <input
@@ -372,7 +413,7 @@ export default function App() {
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -442,22 +483,30 @@ export default function App() {
                 })
               )}
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Customer Account Modal */}
-      {accountOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Customer account"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAccountOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm dark:bg-black/80 sm:p-4"
-        >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-[#0C1018] sm:p-6">
+      <AnimatePresence>
+        {accountOpen && (
+          <motion.div
+            key="account-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Customer account"
+            {...backdropMotionProps(prefersReducedMotion)}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setAccountOpen(false);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm dark:bg-black/80 sm:p-4"
+          >
+            <motion.div
+              {...modalPanelMotionProps(prefersReducedMotion)}
+              className="relative max-h-[90dvh] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/97 p-5 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97 sm:p-6"
+            >
+              <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-sky-50 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-400">
@@ -476,7 +525,7 @@ export default function App() {
                 type="button"
                 onClick={() => setAccountOpen(false)}
                 aria-label="Close account dialog"
-                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4.5 w-4.5" />
               </button>
@@ -541,22 +590,30 @@ export default function App() {
                 </button>
               </form>
             )}
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Slide-over E-Commerce Cart & Checkout Drawer */}
-      {cartOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Shopping cart"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCartOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-sm dark:bg-black/80"
-        >
-          <div className="flex h-dvh w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-white/12 dark:bg-[#0C1018]">
+      <AnimatePresence>
+        {cartOpen && (
+          <motion.div
+            key="cart-drawer-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Shopping cart"
+            {...backdropMotionProps(prefersReducedMotion)}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setCartOpen(false);
+            }}
+            className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-sm dark:bg-black/80"
+          >
+            <motion.div
+              {...drawerMotionProps(prefersReducedMotion, 'right')}
+              className="relative flex h-dvh w-full max-w-md flex-col overflow-hidden border-l border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-[#0B101A]/97"
+            >
+              <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 px-4 py-4 sm:px-6">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="h-5 w-5 text-[#0B4DA2] dark:text-sky-400" />
@@ -572,15 +629,20 @@ export default function App() {
                 type="button"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close cart"
-                className="grid min-h-[40px] min-w-[40px] place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-              {checkoutStep === 'confirmed' && confirmedOrder ? (
-                <div className="flex h-full flex-col items-center justify-center text-center">
+              <AnimatePresence mode="wait">
+                {checkoutStep === 'confirmed' && confirmedOrder ? (
+                  <motion.div
+                    key="cart-step-confirmed"
+                    {...fadeSwapMotionProps(prefersReducedMotion)}
+                    className="flex h-full flex-col items-center justify-center text-center"
+                  >
                   <div className="grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
@@ -623,13 +685,15 @@ export default function App() {
                   >
                     Continue Browsing
                   </button>
-                </div>
-              ) : checkoutStep === 'details' ? (
-                <form
-                  id="checkout-form"
-                  onSubmit={handlePlaceOrder}
-                  className="space-y-4"
-                >
+                  </motion.div>
+                ) : checkoutStep === 'details' ? (
+                  <motion.form
+                    key="cart-step-details"
+                    id="checkout-form"
+                    onSubmit={handlePlaceOrder}
+                    {...fadeSwapMotionProps(prefersReducedMotion)}
+                    className="space-y-4"
+                  >
                   <div>
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Payment Option
@@ -701,9 +765,13 @@ export default function App() {
                       {checkoutError}
                     </p>
                   )}
-                </form>
-              ) : cart.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center text-center">
+                  </motion.form>
+                ) : cart.length === 0 ? (
+                  <motion.div
+                    key="cart-step-empty"
+                    {...fadeSwapMotionProps(prefersReducedMotion)}
+                    className="flex h-full flex-col items-center justify-center text-center"
+                  >
                   <ShoppingBag className="h-10 w-10 text-slate-300 dark:text-slate-600" />
                   <p className="mt-3 font-semibold text-slate-950 dark:text-white">
                     Your cart is empty
@@ -721,9 +789,13 @@ export default function App() {
                   >
                     Browse Shop
                   </button>
-                </div>
-              ) : (
-                <div className="space-y-4">
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="cart-step-items"
+                    {...fadeSwapMotionProps(prefersReducedMotion)}
+                    className="space-y-4"
+                  >
                   {cart.map(({ product, quantity }) => (
                     <div
                       key={product.id}
@@ -749,7 +821,7 @@ export default function App() {
                             type="button"
                             onClick={() => updateQty(product.id, -1)}
                             aria-label="Decrease quantity"
-                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
@@ -760,7 +832,7 @@ export default function App() {
                             type="button"
                             onClick={() => updateQty(product.id, 1)}
                             aria-label="Increase quantity"
-                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -770,14 +842,15 @@ export default function App() {
                         type="button"
                         onClick={() => updateQty(product.id, -quantity)}
                         aria-label={`Remove ${product.title}`}
-                        className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 cursor-pointer"
+                        className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
-                </div>
-              )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {cart.length > 0 && checkoutStep !== 'confirmed' && (
@@ -821,9 +894,10 @@ export default function App() {
                 )}
               </div>
             )}
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

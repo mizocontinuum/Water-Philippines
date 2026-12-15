@@ -1180,6 +1180,16 @@ export const SHOP_CATALOG: ShopProduct[] = [
   },
 ];
 
+export const SELLER_OPTIONS = [
+  'Waters Direct Online Desk',
+  'Metro Manila Sales Consultant',
+  'Luzon Regional Desk',
+  'Visayas & Mindanao Desk',
+  'Makati Head Office Consultant',
+  'Quezon City Branch Desk',
+  'Walk-in / No Assigned Seller',
+];
+
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }

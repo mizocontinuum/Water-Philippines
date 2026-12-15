@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
@@ -18,6 +18,13 @@ import {
   type ShopCategory,
   type ShopProduct,
 } from '../data/products';
+import {
+  STUDIO_EASE,
+  backdropMotionProps,
+  drawerMotionProps,
+  modalPanelMotionProps,
+  tabIndicatorTransition,
+} from '../utils/motion';
 
 interface ShopPageProps {
   selectedCategory: ShopCategory;
@@ -82,6 +89,18 @@ export function ShopPage({
 
   const [quickViewItem, setQuickViewItem] = useState<ShopProduct | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!mobileFiltersOpen && !quickViewItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileFiltersOpen(false);
+        setQuickViewItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileFiltersOpen, quickViewItem]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
@@ -153,7 +172,7 @@ export function ShopPage({
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const renderSidebarContent = () => (
+  const renderSidebarContent = (scope: 'desktop' | 'mobile') => (
     <div className="space-y-6">
       {/* Categories Section */}
       <section className="border-b border-slate-200/80 pb-6 dark:border-white/[0.09]">
@@ -195,9 +214,9 @@ export function ShopPage({
                       layoutId={
                         prefersReducedMotion
                           ? undefined
-                          : 'shop-active-category'
+                          : `shop-active-category-${scope}`
                       }
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      transition={tabIndicatorTransition(prefersReducedMotion)}
                       className="absolute inset-0 rounded-xl border border-[#0B4DA2]/20 bg-[#EDF5FF] dark:border-sky-400/30 dark:bg-sky-400/12"
                       aria-hidden="true"
                     />
@@ -443,9 +462,10 @@ export function ShopPage({
           {/* Desktop Glass Studio Sidebar */}
           <aside
             aria-label="Shop product filters"
-            className="hidden rounded-2xl border border-slate-200/80 bg-white/86 p-5 shadow-[0_18px_48px_-28px_rgba(15,35,85,0.16)] backdrop-blur-xl dark:border-white/[0.09] dark:bg-[#0A0F1A]/85 dark:shadow-[0_24px_56px_-24px_rgba(0,0,0,0.85)] lg:sticky lg:top-24 lg:block"
+            className="relative hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white/88 p-5 shadow-[0_18px_48px_-28px_rgba(15,35,85,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/90 dark:shadow-[0_24px_56px_-24px_rgba(0,0,0,0.85)] lg:sticky lg:top-24 lg:block"
           >
-            {renderSidebarContent()}
+            <span aria-hidden="true" className="studio-rim-top" />
+            {renderSidebarContent('desktop')}
           </aside>
 
           {/* Product Grid Area */}
@@ -462,7 +482,8 @@ export function ShopPage({
             </div>
 
             {filteredProducts.length === 0 ? (
-              <div className="rounded-3xl border border-slate-200/85 bg-white/85 px-6 py-16 text-center backdrop-blur-xl dark:border-white/10 dark:bg-[#0A0F1A]/85">
+              <div className="relative overflow-hidden rounded-3xl border border-slate-200/85 bg-white/90 px-6 py-16 text-center backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/90">
+                <span aria-hidden="true" className="studio-rim-top" />
                 <Droplets className="mx-auto h-9 w-9 text-[#0B4DA2] dark:text-sky-400" />
                 <h2 className="mt-4 text-lg font-bold text-slate-950 dark:text-white">
                   No matching Waters products
@@ -485,10 +506,14 @@ export function ShopPage({
                   return (
                     <motion.article
                       key={item.id}
-                      layout={!prefersReducedMotion}
-                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white/92 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B4DA2]/35 hover:shadow-[0_22px_48px_-24px_rgba(11,77,162,0.22)] dark:border-white/[0.09] dark:bg-[#0A0F1A]/90 dark:hover:border-sky-400/35 dark:hover:shadow-[0_24px_52px_-24px_rgba(56,189,248,0.22)]"
+                      layout={prefersReducedMotion ? false : 'position'}
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.22,
+                        ease: STUDIO_EASE,
+                      }}
+                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white/95 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B4DA2]/35 hover:shadow-[0_22px_48px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A]/95 dark:hover:border-sky-400/35 dark:hover:shadow-[0_24px_52px_-24px_rgba(56,189,248,0.22)]"
                     >
+                      <span aria-hidden="true" className="studio-rim-top" />
                       {/* Uniform 4:3 Studio Frame */}
                       <button
                         type="button"
@@ -601,22 +626,22 @@ export function ShopPage({
       {/* Mobile Slide-Over Filters Sheet */}
       <AnimatePresence>
         {mobileFiltersOpen && (
-          <div
+          <motion.div
+            key="shop-mobile-filters-backdrop"
             role="dialog"
             aria-modal="true"
             aria-label="Filter products"
+            {...backdropMotionProps(prefersReducedMotion)}
             onClick={(e) => {
               if (e.target === e.currentTarget) setMobileFiltersOpen(false);
             }}
             className="fixed inset-0 z-50 flex justify-start bg-slate-950/60 backdrop-blur-sm dark:bg-black/80 lg:hidden"
           >
             <motion.div
-              initial={prefersReducedMotion ? { opacity: 1 } : { x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { x: '-100%' }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="flex h-dvh w-full max-w-xs flex-col border-r border-slate-200 bg-white p-5 shadow-2xl dark:border-white/12 dark:bg-[#0B101A]"
+              {...drawerMotionProps(prefersReducedMotion, 'left')}
+              className="relative flex h-dvh w-full max-w-xs flex-col overflow-hidden border-r border-slate-200/90 bg-white/97 p-5 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-[#0B101A]/97"
             >
+              <span aria-hidden="true" className="studio-rim-top" />
               <div className="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-white/10">
                 <h2 className="text-base font-bold text-slate-950 dark:text-white">
                   Filter Products
@@ -625,46 +650,38 @@ export function ShopPage({
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
                   aria-label="Close filters"
-                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10 cursor-pointer"
+                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-4.5 w-4.5" />
                 </button>
               </div>
               <div className="mt-5 flex-1 overflow-y-auto pr-1">
-                {renderSidebarContent()}
+                {renderSidebarContent('mobile')}
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* Product Detail Quick-View Modal (Contiguous Purchase Module) */}
       <AnimatePresence>
         {quickViewItem && (
-          <div
+          <motion.div
+            key="shop-quick-view-backdrop"
             role="dialog"
             aria-modal="true"
             aria-label={quickViewItem.title}
+            {...backdropMotionProps(prefersReducedMotion)}
             onClick={(e) => {
               if (e.target === e.currentTarget) setQuickViewItem(null);
             }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm dark:bg-black/80"
           >
             <motion.div
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { opacity: 0, scale: 0.97, y: 8 }
-              }
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, scale: 0.98, y: 6 }
-              }
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="relative grid max-h-[90dvh] w-full max-w-3xl grid-cols-1 overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-white/12 dark:bg-[#0B101A] md:grid-cols-2 md:overflow-hidden"
+              {...modalPanelMotionProps(prefersReducedMotion)}
+              className="relative grid max-h-[90dvh] w-full max-w-3xl grid-cols-1 overflow-y-auto rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97 md:grid-cols-2 md:overflow-hidden"
             >
+              <span aria-hidden="true" className="studio-rim-top" />
               <button
                 type="button"
                 onClick={() => setQuickViewItem(null)}
@@ -776,7 +793,7 @@ export function ShopPage({
                 </div>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </section>

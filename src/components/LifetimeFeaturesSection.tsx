@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { CheckCircle2, Droplets, ShieldCheck } from 'lucide-react';
+import { inViewRevealProps } from '../utils/motion';
 
 interface FeatureSpec {
   label: string;
@@ -560,16 +561,10 @@ export function LifetimeFeaturesSection({
           {LIFETIME_FEATURES.map((item, idx) => (
             <motion.article
               key={item.id}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.18 }}
-              transition={{
-                duration: 0.45,
-                delay: idx * 0.08,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="relative flex w-full flex-col overflow-hidden rounded-[26px] border border-slate-200/90 bg-white shadow-[0_22px_54px_-30px_rgba(11,77,162,0.18)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/10 dark:bg-[#0B0F18] dark:shadow-[0_28px_68px_-30px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/30"
+              {...inViewRevealProps(prefersReducedMotion, idx * 0.08)}
+              className="relative flex w-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white shadow-[0_22px_54px_-30px_rgba(11,77,162,0.18)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_68px_-30px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/35"
             >
+              <span aria-hidden="true" className="studio-rim-top" />
               {/* Seamless Studio Chamber Viewport */}
               <div className="relative w-full border-b border-slate-200/70 bg-gradient-to-b from-[#EDF5FF] via-[#F7FAFF] to-white px-5 pt-5 pb-3 dark:border-white/[0.07] dark:from-[#111A2C] dark:via-[#0E1523] dark:to-[#0C1018] sm:px-7 sm:pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">

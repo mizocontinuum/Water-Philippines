@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   PH_PROVINCES,
 } from '../data/phLocations';
 import {
+  SELLER_OPTIONS,
   SHOP_CATALOG,
   isValidEmail,
   type ShopCategory,
@@ -23,6 +25,8 @@ import {
   type SearchableSelectOption,
 } from './SearchableSelect';
 import { TimePickerField } from './TimePickerField';
+import { submitOdooLead } from '../utils/leads';
+import { fadeSwapMotionProps } from '../utils/motion';
 
 interface CreditApplicationPageProps {
   initialProductId?: string | null;
@@ -52,16 +56,6 @@ const PAYMENT_TERMS_OPTIONS = [
   '40 Months',
 ];
 
-const SELLER_OPTIONS = [
-  'Waters Direct Online Desk',
-  'Metro Manila Sales Consultant',
-  'Luzon Regional Desk',
-  'Visayas & Mindanao Desk',
-  'Makati Head Office Consultant',
-  'Quezon City Branch Desk',
-  'Walk-in / No Assigned Seller',
-];
-
 const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Widowed', 'Separated'];
 
 function formatFileSize(bytes: number): string {
@@ -80,6 +74,7 @@ export function CreditApplicationPage({
   onBackHome,
   onBrowseShop,
 }: CreditApplicationPageProps) {
+  const prefersReducedMotion = useReducedMotion();
   const allCreditItems = SHOP_CATALOG;
 
   // Basic Information
@@ -374,10 +369,8 @@ export function CreditApplicationPage({
       .join('\n');
 
     try {
-      const response = await fetch('/api/odoo/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const result = await submitOdooLead(
+        {
           contactName: fullName,
           email: email.trim(),
           phone: contactNo.trim() || messengerViber.trim(),
@@ -386,24 +379,18 @@ export function CreditApplicationPage({
             : creditProductId,
           monthlyInstallment: `${creditType} · ${paymentMode} · ${paymentTerms}`,
           notes: detailedNotes,
-        }),
-      });
+        },
+        2048
+      );
 
-      const data = (await response.json()) as {
-        ok?: boolean;
-        mode?: 'live' | 'preview';
-        leadId?: number;
-        error?: string;
-      };
-
-      if (!response.ok || !data.ok) {
-        setSubmitError(data.error ?? 'Unable to submit credit application. Please try again.');
+      if (!result.ok) {
+        setSubmitError(result.error ?? 'Unable to submit credit application. Please try again.');
         return;
       }
 
       setSubmittedReceipt({
-        leadId: data.leadId ?? 2048,
-        isPreview: data.mode !== 'live',
+        leadId: result.leadId,
+        isPreview: result.isPreview,
         applicantName: fullName,
         productTitle: selectedProduct?.title ?? 'Waters System',
         priceLabel: selectedProduct?.priceLabel ?? '',
@@ -423,10 +410,10 @@ export function CreditApplicationPage({
   };
 
   const inputBase =
-    'mt-1.5 w-full rounded-md border border-slate-200/95 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:outline-none dark:border-white/12 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400';
+    'mt-1.5 w-full rounded-xl border border-slate-200/95 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-[#101829]';
 
   const mutedInputBase =
-    'mt-1.5 w-full rounded-md border border-slate-200/95 bg-slate-100/90 px-3.5 py-2.5 text-sm font-medium text-slate-700 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:focus:border-sky-400 dark:focus:bg-[#0D131F]';
+    'mt-1.5 w-full rounded-xl border border-slate-200/95 bg-slate-100/90 px-3.5 py-2.5 text-sm font-medium text-slate-700 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:focus:border-sky-400 dark:focus:bg-[#0D131F]';
 
   const labelBase =
     'block text-[13.5px] font-medium text-slate-800 dark:text-slate-200';
@@ -436,9 +423,19 @@ export function CreditApplicationPage({
   return (
     <section
       id="credit-application-page"
-      className="min-h-[calc(100dvh-76px)] bg-[#F7FAFF] pb-20 pt-8 text-slate-900 dark:bg-[#06080D] dark:text-slate-100 sm:pt-10"
+      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EEF5FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-8 text-slate-900 dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] dark:text-slate-100 sm:pt-10"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      {/* Ambient Background Grid & Soft Lighting */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
+        <div className="absolute -right-24 top-8 h-[460px] w-[460px] rounded-full bg-sky-300/24 blur-[130px] dark:bg-sky-500/12" />
+        <div className="absolute left-1/4 top-1/3 h-[340px] w-[420px] rounded-full bg-cyan-200/24 blur-[120px] dark:bg-cyan-500/8" />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
         <div className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -450,7 +447,10 @@ export function CreditApplicationPage({
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Home</span>
             </button>
-            <h1 className="mt-2.5 font-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+            <p className="mt-3 text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
+              Waters Financing · Leasing &amp; Installment
+            </p>
+            <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
               Credit Application
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -495,8 +495,14 @@ export function CreditApplicationPage({
           </div>
         </div>
 
-        {submittedReceipt ? (
-          <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-white/12 dark:bg-[#0B101A] sm:p-8">
+        <AnimatePresence mode="wait">
+          {submittedReceipt ? (
+            <motion.div
+              key="credit-receipt"
+              {...fadeSwapMotionProps(prefersReducedMotion)}
+              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-8"
+            >
+            <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3.5">
                 <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
@@ -571,35 +577,47 @@ export function CreditApplicationPage({
               <button
                 type="button"
                 onClick={resetForm}
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
               >
                 Submit Another Application
               </button>
               <button
                 type="button"
                 onClick={onBackHome}
-                className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 Return to Home
               </button>
             </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-6">
+            </motion.div>
+          ) : (
+            <motion.form
+              key="credit-form"
+              onSubmit={handleSubmit}
+              noValidate
+              {...fadeSwapMotionProps(prefersReducedMotion)}
+              className="space-y-6"
+            >
             {submitError && (
               <div
                 role="alert"
-                className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
               >
                 {submitError}
               </div>
             )}
 
             {/* SECTION 1: BASIC INFORMATION */}
-            <div className="rounded-lg border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-white/10 dark:bg-[#0B101A] sm:p-7">
-              <h2 className="font-display text-[15px] font-semibold tracking-wide text-slate-900 dark:text-white">
-                BASIC INFORMATION
-              </h2>
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-7">
+              <span aria-hidden="true" className="studio-rim-top" />
+              <div className="border-b border-slate-200/80 pb-4 dark:border-white/10">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
+                  01 · Basic Information
+                </p>
+                <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                  Plan Selection &amp; Applicant Details
+                </h2>
+              </div>
 
               <div className="mt-5 space-y-5">
                 {/* Credit Product */}
@@ -1139,10 +1157,16 @@ export function CreditApplicationPage({
             </div>
 
             {/* SECTION 2: EMPLOYMENT INFORMATION */}
-            <div className="rounded-lg border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-white/10 dark:bg-[#0B101A] sm:p-7">
-              <h2 className="font-display text-[15px] font-semibold tracking-wide text-slate-900 dark:text-white">
-                EMPLOYMENT INFORMATION
-              </h2>
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-7">
+              <span aria-hidden="true" className="studio-rim-top" />
+              <div className="border-b border-slate-200/80 pb-4 dark:border-white/10">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
+                  02 · Employment Information
+                </p>
+                <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                  Income &amp; Work Profile
+                </h2>
+              </div>
 
               <div className="mt-5 space-y-5">
                 <div>
@@ -1261,10 +1285,16 @@ export function CreditApplicationPage({
             </div>
 
             {/* SECTION 3: REQUIREMENTS */}
-            <div className="rounded-lg border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-white/10 dark:bg-[#0B101A] sm:p-7">
-              <h2 className="font-display text-[15px] font-semibold tracking-wide text-slate-900 dark:text-white">
-                REQUIREMENTS
-              </h2>
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-7">
+              <span aria-hidden="true" className="studio-rim-top" />
+              <div className="border-b border-slate-200/80 pb-4 dark:border-white/10">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
+                  03 · Supporting Requirements
+                </p>
+                <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                  Upload Verification Documents
+                </h2>
+              </div>
 
               <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
                 {(
@@ -1291,7 +1321,7 @@ export function CreditApplicationPage({
                 ).map(({ id, label, state, setter }) => (
                   <div key={id}>
                     <span className={labelBase}>{label}</span>
-                    <div className="mt-1.5 flex items-center overflow-hidden rounded-md border border-slate-200/95 bg-white dark:border-white/12 dark:bg-[#0D131F]">
+                    <div className="mt-1.5 flex items-center overflow-hidden rounded-xl border border-slate-200/95 bg-slate-50/60 dark:border-white/12 dark:bg-[#0D131F]">
                       <label
                         htmlFor={id}
                         className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-r border-slate-200/95 bg-slate-100 px-3.5 py-2.5 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-200/75 dark:border-white/12 dark:bg-white/[0.08] dark:text-slate-100 dark:hover:bg-white/[0.14]"
@@ -1317,7 +1347,7 @@ export function CreditApplicationPage({
                           type="button"
                           onClick={() => setter({ file: null })}
                           aria-label={`Remove ${label}`}
-                          className="mr-1.5 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                          className="mr-1.5 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -1333,14 +1363,15 @@ export function CreditApplicationPage({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
               >
-                <Send className="h-3.5 w-3.5" />
+                <Send className="h-4 w-4" />
                 <span>{submitting ? 'Submitting...' : 'Submit'}</span>
               </button>
             </div>
-          </form>
-        )}
+            </motion.form>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

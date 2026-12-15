@@ -4,7 +4,7 @@
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
-  --font-grotesk: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-grotesk: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --color-slate-300: #b4bbd8;
   --color-slate-600: #475569;
 }
@@ -81,6 +81,43 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Higgsfield-Inspired Studio Hairline & Surface Accents */
+.studio-rim-top {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(11, 77, 162, 0.34) 50%,
+    transparent 100%
+  );
+}
+
+html.dark .studio-rim-top {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.45) 50%,
+    transparent 100%
+  );
+}
+
+.studio-rim-bottom {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.35) 50%,
+    transparent 100%
+  );
+}
+
+html.dark .studio-rim-bottom {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(34, 211, 238, 0.35) 50%,
+    transparent 100%
+  );
 }
 
 /* Dual-Theme Waters Studio System */

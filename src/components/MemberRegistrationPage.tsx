@@ -23,6 +23,13 @@ import {
   SearchableSelect,
   type SearchableSelectOption,
 } from './SearchableSelect';
+import { getCircularDiff } from '../utils/carousel';
+import { submitOdooLead } from '../utils/leads';
+import {
+  CAROUSEL_DRAG_SPRING,
+  CAROUSEL_SETTLE_SPRING,
+  fadeSwapMotionProps,
+} from '../utils/motion';
 
 interface MemberRegistrationPageProps {
   onBackHome: () => void;
@@ -52,14 +59,6 @@ const WATER_TYPE_OPTIONS = [
   'Other',
 ];
 
-function getCircularDiff(index: number, active: number, total: number): number {
-  let diff = index - active;
-  const half = total / 2;
-  if (diff > half) diff -= total;
-  if (diff < -half) diff += total;
-  return diff;
-}
-
 interface FileInputRowProps {
   id: string;
   label: string;
@@ -85,7 +84,7 @@ function FileInputRow({
       >
         {label}
       </label>
-      <div className="mt-1.5 flex items-stretch overflow-hidden rounded-md border border-slate-300/95 bg-white transition-colors focus-within:border-[#0B4DA2] dark:border-white/15 dark:bg-[#0D131F] dark:focus-within:border-sky-400">
+      <div className="mt-1.5 flex items-stretch overflow-hidden rounded-xl border border-slate-200/95 bg-slate-50/60 transition-colors focus-within:border-[#0B4DA2] focus-within:bg-white dark:border-white/12 dark:bg-[#0D131F] dark:focus-within:border-sky-400 dark:focus-within:bg-[#101829]">
         <input
           ref={inputRef}
           id={id}
@@ -97,7 +96,7 @@ function FileInputRow({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="min-h-[42px] shrink-0 border-r border-slate-300/95 bg-slate-50 px-3.5 py-2 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.1] cursor-pointer"
+          className="min-h-[42px] shrink-0 border-r border-slate-200/95 bg-slate-100 px-3.5 py-2 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-200/75 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.1] cursor-pointer"
         >
           Choose File
         </button>
@@ -113,7 +112,7 @@ function FileInputRow({
                 onChange(null);
               }}
               aria-label={`Remove ${label}`}
-              className="grid min-h-[28px] min-w-[28px] shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+              className="grid min-h-[28px] min-w-[28px] shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -463,20 +462,10 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
                 }}
                 transition={
                   prefersReducedMotion
-                    ? { duration: 0.15 }
+                    ? { duration: 0 }
                     : isStageDragging
-                      ? {
-                          type: 'spring',
-                          stiffness: 420,
-                          damping: 36,
-                          mass: 0.45,
-                        }
-                      : {
-                          type: 'spring',
-                          stiffness: 215,
-                          damping: 24,
-                          mass: 0.85,
-                        }
+                      ? CAROUSEL_DRAG_SPRING
+                      : CAROUSEL_SETTLE_SPRING
                 }
                 style={{
                   zIndex: isActive ? 30 : isNeighbor ? 20 : isOuter ? 12 : 4,
@@ -588,10 +577,7 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
         <AnimatePresence mode="wait">
           <motion.div
             key={activeSlide.id}
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            {...fadeSwapMotionProps(prefersReducedMotion)}
           >
             <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#0B4DA2] dark:text-sky-400">
               <span className="font-mono tabular-nums tracking-wider">
@@ -657,6 +643,7 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
 export function MemberRegistrationPage({
   onBackHome,
 }: MemberRegistrationPageProps) {
+  const prefersReducedMotion = useReducedMotion();
   // Basic Information
   const [selfPicture, setSelfPicture] = useState<File | null>(null);
   const [idPicture, setIdPicture] = useState<File | null>(null);
@@ -858,10 +845,8 @@ export function MemberRegistrationPage({
       .join('\n');
 
     try {
-      const response = await fetch('/api/odoo/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const result = await submitOdooLead(
+        {
           contactName: fullName,
           email: email.trim(),
           phone: mobileNo.trim(),
@@ -872,26 +857,20 @@ export function MemberRegistrationPage({
             ? `Water Source: ${waterType}`
             : 'Company Member Registration',
           notes,
-        }),
-      });
+        },
+        4108
+      );
 
-      const data = (await response.json()) as {
-        ok?: boolean;
-        mode?: 'live' | 'preview';
-        leadId?: number;
-        error?: string;
-      };
-
-      if (!response.ok || !data.ok) {
+      if (!result.ok) {
         setSubmitError(
-          data.error ?? 'Unable to submit registration. Please try again.'
+          result.error ?? 'Unable to submit registration. Please try again.'
         );
         return;
       }
 
       setSubmittedReceipt({
-        leadId: data.leadId ?? 4108,
-        isPreview: data.mode !== 'live',
+        leadId: result.leadId,
+        isPreview: result.isPreview,
         fullName,
         sponsorName: sponsorName.trim() || 'Independent / Direct',
         addressSummary,
@@ -908,7 +887,7 @@ export function MemberRegistrationPage({
   };
 
   const inputBase =
-    'mt-1.5 w-full rounded-md border border-slate-300/95 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:outline-none dark:border-white/14 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400';
+    'mt-1.5 w-full rounded-xl border border-slate-200/95 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0D131F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-[#101829]';
 
   const labelBase =
     'block text-[13.5px] font-medium text-slate-800 dark:text-slate-200';
@@ -946,8 +925,14 @@ export function MemberRegistrationPage({
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
           {/* LEFT SIDE: Detailed Registration Form */}
           <div className="relative z-20 w-full max-w-[730px] mx-auto lg:mx-0 lg:w-[53%] lg:shrink-0 xl:w-[52%]">
-            {submittedReceipt ? (
-              <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-white/12 dark:bg-[#0B101A] sm:p-8">
+            <AnimatePresence mode="wait">
+              {submittedReceipt ? (
+                <motion.div
+                  key="registration-receipt"
+                  {...fadeSwapMotionProps(prefersReducedMotion)}
+                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-8"
+                >
+                <span aria-hidden="true" className="studio-rim-top" />
                 <div className="flex items-center gap-3.5">
                   <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
                     <CheckCircle2 className="h-6 w-6" />
@@ -1007,29 +992,32 @@ export function MemberRegistrationPage({
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                   >
                     New Registration
                   </button>
                   <button
                     type="button"
                     onClick={onBackHome}
-                    className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Return to Home
                   </button>
                 </div>
-              </div>
+              </motion.div>
             ) : (
-              <form
+              <motion.form
+                key="registration-form"
+                {...fadeSwapMotionProps(prefersReducedMotion)}
                 onSubmit={handleSubmit}
                 noValidate
-                className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-white/10 dark:bg-[#0B101A] sm:p-8"
+                className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:p-8"
               >
+                <span aria-hidden="true" className="studio-rim-top" />
                 {submitError && (
                   <div
                     role="alert"
-                    className="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                    className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
                   >
                     {submitError}
                   </div>
@@ -1037,9 +1025,14 @@ export function MemberRegistrationPage({
 
                 {/* SECTION 1: BASIC INFORMATION */}
                 <div>
-                  <h1 className="text-[15px] font-semibold tracking-[0.02em] text-slate-900 dark:text-white">
-                    BASIC INFORMATION
-                  </h1>
+                  <div className="border-b border-slate-200/80 pb-4 dark:border-white/10">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
+                      01 · Basic Information
+                    </p>
+                    <h1 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                      Member Profile &amp; Sponsor
+                    </h1>
+                  </div>
 
                   <div className="mt-5 space-y-5">
                     {/* Self Picture & ID Picture */}
@@ -1209,7 +1202,7 @@ export function MemberRegistrationPage({
                           type="text"
                           value={citizenship}
                           onChange={(e) => setCitizenship(e.target.value)}
-                          className="mt-1.5 w-full rounded-md border border-slate-200 bg-slate-100/95 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:focus:border-sky-400"
+                          className="mt-1.5 w-full rounded-xl border border-slate-200/95 bg-slate-100/95 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:focus:border-sky-400 dark:focus:bg-[#0D131F]"
                         />
                       </div>
 
@@ -1233,9 +1226,12 @@ export function MemberRegistrationPage({
                 </div>
 
                 {/* SECTION 2: CONTACT INFORMATION */}
-                <div className="mt-9 border-t border-slate-100 pt-7 dark:border-white/[0.08]">
-                  <h2 className="text-[15px] font-semibold tracking-[0.02em] text-slate-900 dark:text-white">
-                    CONTACT INFORMATION
+                <div className="mt-9 border-t border-slate-200/80 pt-7 dark:border-white/10">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
+                    02 · Contact Information
+                  </p>
+                  <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                    Delivery Address &amp; Reachability
                   </h2>
 
                   <div className="mt-5 space-y-5">
@@ -1431,9 +1427,12 @@ export function MemberRegistrationPage({
                 </div>
 
                 {/* SECTION 3: ADDITIONAL INFORMATION */}
-                <div className="mt-9 border-t border-slate-100 pt-7 dark:border-white/[0.08]">
-                  <h2 className="text-[15px] font-semibold tracking-[0.02em] text-slate-900 dark:text-white">
-                    ADDITIONAL INFORMATION
+                <div className="mt-9 border-t border-slate-200/80 pt-7 dark:border-white/10">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B4DA2] dark:text-sky-400">
+                    03 · Additional Information
+                  </p>
+                  <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                    Residency, Occupation &amp; Verification
                   </h2>
 
                   <div className="mt-5 space-y-5">
@@ -1568,25 +1567,27 @@ export function MemberRegistrationPage({
                     </div>
 
                     {/* Submit */}
-                    <div className="flex flex-col items-stretch justify-end pt-3 sm:flex-row">
+                    <div className="flex flex-col items-stretch justify-end border-t border-slate-200/80 pt-5 dark:border-white/10 sm:flex-row">
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#0B4DA2] px-7 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                        className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-7 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                       >
-                        <Send className="h-3.5 w-3.5" />
+                        <Send className="h-4 w-4" />
                         <span>{submitting ? 'Submitting...' : 'Submit'}</span>
                       </button>
                     </div>
                   </div>
                 </div>
-              </form>
+              </motion.form>
             )}
+            </AnimatePresence>
           </div>
 
           {/* RIGHT SIDE: Dedicated Higgsfield AI-Inspired 3D Product Showcase Container */}
           <div className="w-full max-w-[730px] mx-auto lg:mx-0 lg:max-w-none lg:sticky lg:top-[84px] lg:min-w-0 lg:flex-1">
-            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-sky-200/85 bg-gradient-to-b from-white/90 via-[#F5FAFF]/85 to-white/90 px-4 py-6 backdrop-blur-md dark:border-sky-400/20 dark:from-[#0B1424]/95 dark:via-[#08101D]/90 dark:to-[#070B14]/95 sm:px-6 lg:h-[calc(100dvh-116px)] lg:min-h-[520px] lg:max-h-[680px]">
+            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-gradient-to-b from-white/95 via-[#F5FAFF]/90 to-white/95 px-4 py-6 shadow-[0_24px_60px_-24px_rgba(15,35,85,0.14)] backdrop-blur-xl dark:border-white/12 dark:from-[#0B1424]/95 dark:via-[#08101D]/92 dark:to-[#070B14]/95 sm:px-6 lg:h-[calc(100dvh-116px)] lg:min-h-[520px] lg:max-h-[680px]">
+              <span aria-hidden="true" className="studio-rim-top" />
               {/* Subtle Studio Top-Edge Radial Illumination */}
               <div
                 aria-hidden="true"
