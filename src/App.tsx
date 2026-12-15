@@ -19,6 +19,7 @@ import { CashFormPage } from './components/CashFormPage';
 import { CreditApplicationPage } from './components/CreditApplicationPage';
 import { FeaturedEventsSection } from './components/FeaturedEventsSection';
 import { LifetimeFeaturesSection } from './components/LifetimeFeaturesSection';
+import { MemberRegistrationPage } from './components/MemberRegistrationPage';
 import { Navbar } from './components/Navbar';
 import type { Odoo20ModalMode } from './components/Odoo20HeaderModal';
 import { OverviewHeroSection } from './components/OverviewHeroSection';
@@ -68,7 +69,9 @@ export default function App() {
   const [accountInputName, setAccountInputName] = useState('');
   const [accountInputEmail, setAccountInputEmail] = useState('');
   const [accountError, setAccountError] = useState('');
-  const [activePage, setActivePage] = useState<'home' | 'shop' | 'credit' | 'cash'>('home');
+  const [activePage, setActivePage] = useState<
+    'home' | 'shop' | 'credit' | 'cash' | 'registration'
+  >('home');
   const [shopCategory, setShopCategory] = useState<ShopCategory>('All Products');
   const [creditPreselectProductId, setCreditPreselectProductId] = useState<string | null>(null);
   const [headerModalMode, setHeaderModalMode] = useState<Odoo20ModalMode>(null);
@@ -231,6 +234,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const navigateToRegistration = () => {
+    setActivePage('registration');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navigateToHomeSection = (sectionId: string) => {
     if (activePage !== 'home') {
       setActivePage('home');
@@ -274,6 +282,7 @@ export default function App() {
         onNavigateShop={navigateToShop}
         onNavigateCredit={() => navigateToCredit()}
         onNavigateCash={navigateToCash}
+        onNavigateRegistration={navigateToRegistration}
       />
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
@@ -287,6 +296,10 @@ export default function App() {
           <CashFormPage
             onBackHome={() => navigateToHomeSection('top')}
             onBrowseShop={navigateToShop}
+          />
+        ) : activePage === 'registration' ? (
+          <MemberRegistrationPage
+            onBackHome={() => navigateToHomeSection('top')}
           />
         ) : activePage === 'shop' ? (
           <ShopPage

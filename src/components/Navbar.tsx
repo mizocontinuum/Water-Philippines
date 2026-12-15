@@ -36,11 +36,12 @@ interface NavbarProps {
   onToggleTheme: () => void;
   modalMode?: Odoo20ModalMode;
   onModalModeChange?: (mode: Odoo20ModalMode) => void;
-  activePage?: 'home' | 'shop' | 'credit' | 'cash';
+  activePage?: 'home' | 'shop' | 'credit' | 'cash' | 'registration';
   onNavigateHomeSection?: (sectionId: string) => void;
   onNavigateShop?: (category?: ShopCategory) => void;
   onNavigateCredit?: () => void;
   onNavigateCash?: () => void;
+  onNavigateRegistration?: () => void;
 }
 
 type DropdownKey = 'products' | 'application' | 'company' | null;
@@ -61,6 +62,7 @@ export function Navbar({
   onNavigateShop,
   onNavigateCredit,
   onNavigateCash,
+  onNavigateRegistration,
 }: NavbarProps) {
   const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -90,22 +92,22 @@ export function Navbar({
     }
   };
 
-  const openProductsOnHover = () => {
+  const openDropdownOnHover = (key: Exclude<DropdownKey, null>) => {
     clearHoverTimer();
     setMobileMenuOpen(false);
-    setOpenDropdown('products');
+    setOpenDropdown(key);
   };
 
-  const scheduleProductsClose = () => {
+  const scheduleDropdownClose = (key: Exclude<DropdownKey, null>) => {
     clearHoverTimer();
     hoverCloseTimerRef.current = window.setTimeout(() => {
-      setOpenDropdown((prev) => (prev === 'products' ? null : prev));
+      setOpenDropdown((prev) => (prev === key ? null : prev));
     }, 150);
   };
 
-  const closeProductsImmediately = () => {
+  const closeDropdownImmediately = () => {
     clearHoverTimer();
-    setOpenDropdown((prev) => (prev === 'products' ? null : prev));
+    setOpenDropdown(null);
   };
 
   useEffect(() => {
@@ -175,6 +177,15 @@ export function Navbar({
     }
   };
 
+  const openRegistration = () => {
+    clearHoverTimer();
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+    if (onNavigateRegistration) {
+      onNavigateRegistration();
+    }
+  };
+
   return (
     <>
       <header
@@ -213,7 +224,7 @@ export function Navbar({
           >
             <a
               href="#top"
-              onMouseEnter={closeProductsImmediately}
+              onMouseEnter={closeDropdownImmediately}
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('top');
@@ -226,8 +237,8 @@ export function Navbar({
             {/* Waters Products Hover & Click Mega-Menu Trigger */}
             <div
               className="relative -my-3 py-3"
-              onMouseEnter={openProductsOnHover}
-              onMouseLeave={scheduleProductsClose}
+              onMouseEnter={() => openDropdownOnHover('products')}
+              onMouseLeave={() => scheduleDropdownClose('products')}
             >
               <button
                 type="button"
@@ -258,7 +269,7 @@ export function Navbar({
 
             <a
               href="#shop"
-              onMouseEnter={closeProductsImmediately}
+              onMouseEnter={closeDropdownImmediately}
               onClick={(e) => {
                 e.preventDefault();
                 openShop('All Products');
@@ -275,17 +286,22 @@ export function Navbar({
                 : 'Shop'}
             </a>
 
-            {/* Online Application Forms Dropdown */}
-            <div className="relative" onMouseEnter={closeProductsImmediately}>
+            {/* Online Application Forms Dropdown (Hover & Click) */}
+            <div
+              className="relative -my-3 py-3"
+              onMouseEnter={() => openDropdownOnHover('application')}
+              onMouseLeave={() => scheduleDropdownClose('application')}
+            >
               <button
                 type="button"
                 aria-expanded={openDropdown === 'application'}
                 aria-haspopup="true"
-                onClick={() =>
+                onClick={() => {
+                  clearHoverTimer();
                   setOpenDropdown((prev) =>
                     prev === 'application' ? null : 'application'
-                  )
-                }
+                  );
+                }}
                 className={`relative inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-[#0B4DA2] after:transition-transform after:duration-200 dark:after:bg-sky-400 ${
                   openDropdown === 'application' ||
                   activePage === 'credit' ||
@@ -305,50 +321,57 @@ export function Navbar({
               </button>
 
               {openDropdown === 'application' && (
-                <div className="absolute left-0 top-full z-50 mt-3.5 w-60 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_56px_-18px_rgba(15,35,85,0.18)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#0D121B]/95 dark:shadow-[0_28px_64px_-16px_rgba(0,0,0,0.85)]">
-                  <button
-                    type="button"
-                    onClick={openCredit}
-                    aria-current={activePage === 'credit' ? 'page' : undefined}
-                    className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
-                      activePage === 'credit'
-                        ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
-                        : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
-                    }`}
-                  >
-                    Credit Application
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openCashForm}
-                    aria-current={activePage === 'cash' ? 'page' : undefined}
-                    className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
-                      activePage === 'cash'
-                        ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
-                        : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
-                    }`}
-                  >
-                    Cash Form Online
-                  </button>
+                <div className="absolute left-0 top-full z-50 pt-0.5">
+                  <div className="w-60 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_56px_-18px_rgba(15,35,85,0.18)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#0D121B]/95 dark:shadow-[0_28px_64px_-16px_rgba(0,0,0,0.85)]">
+                    <button
+                      type="button"
+                      onClick={openCredit}
+                      aria-current={activePage === 'credit' ? 'page' : undefined}
+                      className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
+                        activePage === 'credit'
+                          ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
+                          : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                      }`}
+                    >
+                      Credit Application
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openCashForm}
+                      aria-current={activePage === 'cash' ? 'page' : undefined}
+                      className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
+                        activePage === 'cash'
+                          ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
+                          : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                      }`}
+                    >
+                      Cash Form Online
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Company Dropdown */}
-            <div className="relative" onMouseEnter={closeProductsImmediately}>
+            {/* Company Dropdown (Hover & Click) */}
+            <div
+              className="relative -my-3 py-3"
+              onMouseEnter={() => openDropdownOnHover('company')}
+              onMouseLeave={() => scheduleDropdownClose('company')}
+            >
               <button
                 type="button"
                 aria-expanded={openDropdown === 'company'}
                 aria-haspopup="true"
-                onClick={() =>
+                onClick={() => {
+                  clearHoverTimer();
                   setOpenDropdown((prev) =>
                     prev === 'company' ? null : 'company'
-                  )
-                }
-                className={`relative inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer ${
-                  openDropdown === 'company'
-                    ? 'text-[#0B4DA2] dark:text-white'
-                    : 'text-slate-600 hover:text-[#0B4DA2] dark:text-slate-300 dark:hover:text-white'
+                  );
+                }}
+                className={`relative inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-[#0B4DA2] after:transition-transform after:duration-200 dark:after:bg-sky-400 ${
+                  openDropdown === 'company' || activePage === 'registration'
+                    ? 'text-[#0B4DA2] after:scale-x-100 dark:text-white'
+                    : 'text-slate-600 hover:text-[#0B4DA2] after:scale-x-0 hover:after:scale-x-100 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 <span>Company</span>
@@ -362,41 +385,55 @@ export function Navbar({
               </button>
 
               {openDropdown === 'company' && (
-                <div className="absolute left-0 top-full z-50 mt-3.5 w-64 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_56px_-18px_rgba(15,35,85,0.18)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#0D121B]/95 dark:shadow-[0_28px_64px_-16px_rgba(0,0,0,0.85)]">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('comparison-showcase')}
-                    className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white cursor-pointer"
-                  >
-                    Comparison Tests
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenDropdown(null);
-                      setModalMode('odoo20');
-                    }}
-                    className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-[#0B4DA2] transition-colors duration-150 hover:bg-sky-50/75 dark:text-sky-400 dark:hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    Odoo 20 Module &amp; Sync
-                  </button>
-                  {syncedMenus.slice(0, 3).map((m) => (
-                    <a
-                      key={m.id}
-                      href={m.url || '#top'}
-                      onClick={() => setOpenDropdown(null)}
-                      className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                <div className="absolute left-0 top-full z-50 pt-0.5">
+                  <div className="w-64 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-[0_28px_56px_-18px_rgba(15,35,85,0.18)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#0D121B]/95 dark:shadow-[0_28px_64px_-16px_rgba(0,0,0,0.85)]">
+                    <button
+                      type="button"
+                      onClick={openRegistration}
+                      aria-current={activePage === 'registration' ? 'page' : undefined}
+                      className={`block w-full rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-150 cursor-pointer ${
+                        activePage === 'registration'
+                          ? 'bg-sky-50/90 font-semibold text-[#0B4DA2] dark:bg-sky-400/12 dark:text-sky-300'
+                          : 'font-medium text-slate-700 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                      }`}
                     >
-                      {m.name}
-                    </a>
-                  ))}
+                      Member Registration
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('comparison-showcase')}
+                      className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white cursor-pointer"
+                    >
+                      Comparison Tests
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenDropdown(null);
+                        setModalMode('odoo20');
+                      }}
+                      className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-[#0B4DA2] transition-colors duration-150 hover:bg-sky-50/75 dark:text-sky-400 dark:hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      Odoo 20 Module &amp; Sync
+                    </button>
+                    {syncedMenus.slice(0, 3).map((m) => (
+                      <a
+                        key={m.id}
+                        href={m.url || '#top'}
+                        onClick={() => setOpenDropdown(null)}
+                        className="block w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-sky-50/75 hover:text-[#0B4DA2] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                      >
+                        {m.name}
+                      </a>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
 
             <a
               href="#inquiries"
-              onMouseEnter={closeProductsImmediately}
+              onMouseEnter={closeDropdownImmediately}
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('inquiries');
@@ -495,11 +532,11 @@ export function Navbar({
         <AnimatePresence>
           {openDropdown === 'products' && (
             <WatersMegaMenu
-              onClose={closeProductsImmediately}
+              onClose={closeDropdownImmediately}
               onScrollToSection={scrollToSection}
               onSelectCategory={openShop}
-              onMouseEnter={openProductsOnHover}
-              onMouseLeave={scheduleProductsClose}
+              onMouseEnter={() => openDropdownOnHover('products')}
+              onMouseLeave={() => scheduleDropdownClose('products')}
               prefersReducedMotion={prefersReducedMotion}
             />
           )}
@@ -572,6 +609,17 @@ export function Navbar({
                 }`}
               >
                 Cash Form Online
+              </button>
+              <button
+                type="button"
+                onClick={openRegistration}
+                className={`min-h-[44px] rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer ${
+                  activePage === 'registration'
+                    ? 'font-semibold text-[#0B4DA2] dark:text-sky-300'
+                    : 'font-medium text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                Member Registration
               </button>
               <button
                 type="button"
