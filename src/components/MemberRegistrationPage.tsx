@@ -97,7 +97,7 @@ function FileInputRow({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="shrink-0 border-r border-slate-300/95 bg-slate-50 px-3.5 py-2 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.1] cursor-pointer"
+          className="min-h-[42px] shrink-0 border-r border-slate-300/95 bg-slate-50 px-3.5 py-2 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.1] cursor-pointer"
         >
           Choose File
         </button>
@@ -113,7 +113,7 @@ function FileInputRow({
                 onChange(null);
               }}
               aria-label={`Remove ${label}`}
-              className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+              className="grid min-h-[28px] min-w-[28px] shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -127,7 +127,17 @@ function FileInputRow({
 const Showcase3DCarousel = memo(function Showcase3DCarousel() {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const stageViewportRef = useRef<HTMLDivElement | null>(null);
+  const dragStartX = useRef<number | null>(null);
+  const didStageDragRef = useRef<boolean>(false);
+  const wheelAccumRef = useRef<number>(0);
+  const lastWheelStepAtRef = useRef<number>(0);
+  const wheelResetTimerRef = useRef<number | null>(null);
+
   const [active, setActive] = useState(1);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isStageDragging, setIsStageDragging] = useState(false);
+  const [stageDragX, setStageDragX] = useState(0);
   const [isDark, setIsDark] = useState(() =>
     typeof document !== 'undefined'
       ? document.documentElement.classList.contains('dark')
@@ -138,6 +148,12 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
   const AUTO_ORBIT_MS = 4200;
   const total = WATERS_PRODUCTS.length;
   const activeSlide = WATERS_PRODUCTS[active];
+
+  const stepModel = (delta: number) => {
+    setActive((prev) => (prev + delta + total) % total);
+  };
+  const goPrev = () => stepModel(-1);
+  const goNext = () => stepModel(1);
 
   useEffect(() => {
     const rootEl = document.documentElement;
@@ -161,12 +177,98 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
   }, []);
 
   useEffect(() => {
-    if (prefersReducedMotion || total <= 1) return;
+    if (prefersReducedMotion || isPaused || isStageDragging || total <= 1) return;
     const timer = window.setInterval(() => {
       setActive((prev) => (prev + 1) % total);
     }, AUTO_ORBIT_MS);
     return () => window.clearInterval(timer);
-  }, [prefersReducedMotion, total]);
+  }, [prefersReducedMotion, isPaused, isStageDragging, total, active]);
+
+  // Laptop two-finger horizontal trackpad swipe on 3D stage
+  useEffect(() => {
+    const el = stageViewportRef.current;
+    if (!el || total <= 1) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const horizontalDelta =
+        Math.abs(e.deltaX) >= Math.abs(e.deltaY) * 0.7 && Math.abs(e.deltaX) >= 2
+          ? e.deltaX
+          : e.shiftKey
+            ? e.deltaY
+            : 0;
+
+      if (Math.abs(horizontalDelta) < 2) return;
+      e.preventDefault();
+
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+      wheelResetTimerRef.current = window.setTimeout(() => {
+        wheelAccumRef.current = 0;
+      }, 160);
+
+      const now = performance.now();
+      if (now - lastWheelStepAtRef.current < 260) return;
+
+      wheelAccumRef.current += horizontalDelta;
+      if (Math.abs(wheelAccumRef.current) >= 20) {
+        const dir = wheelAccumRef.current > 0 ? 1 : -1;
+        wheelAccumRef.current = 0;
+        lastWheelStepAtRef.current = now;
+        setActive((prev) => (prev + dir + total) % total);
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+    };
+  }, [total]);
+
+  // Smooth real-time drag tracking & snap on the 3D stage
+  useEffect(() => {
+    if (!isStageDragging) return;
+    const handleMove = (e: PointerEvent) => {
+      if (dragStartX.current === null) return;
+      const rawDelta = e.clientX - dragStartX.current;
+      if (Math.abs(rawDelta) > 14) didStageDragRef.current = true;
+      if (!prefersReducedMotion) {
+        setStageDragX(Math.max(-105, Math.min(105, rawDelta * 0.48)));
+      }
+    };
+    const handleUp = (e: PointerEvent) => {
+      if (dragStartX.current !== null) {
+        const delta = e.clientX - dragStartX.current;
+        dragStartX.current = null;
+        if (delta > 24) goPrev();
+        else if (delta < -24) goNext();
+      }
+      setStageDragX(0);
+      setIsStageDragging(false);
+      window.requestAnimationFrame(() => {
+        didStageDragRef.current = false;
+      });
+    };
+    const handleCancel = () => {
+      dragStartX.current = null;
+      setStageDragX(0);
+      setIsStageDragging(false);
+      window.requestAnimationFrame(() => {
+        didStageDragRef.current = false;
+      });
+    };
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+    };
+  }, [isStageDragging, active, prefersReducedMotion]);
 
   const isCompactStage = stageWidth < 430;
   const stageSpread = isCompactStage
@@ -203,7 +305,45 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
 
       {/* Minimalist Architectural Studio Stage Viewport */}
       <div
-        className="relative flex h-[clamp(290px,42dvh,395px)] w-full items-center justify-center"
+        ref={stageViewportRef}
+        tabIndex={0}
+        role="region"
+        aria-roledescription="3D product carousel"
+        aria-label="Interactive 3D Waters Bio-Mineral Pot Showcase"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goPrev();
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goNext();
+          }
+        }}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setIsPaused(false);
+          }
+        }}
+        onPointerDown={(e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          dragStartX.current = e.clientX;
+          didStageDragRef.current = false;
+          setIsStageDragging(true);
+        }}
+        onPointerMove={(e) => {
+          if (
+            dragStartX.current !== null &&
+            Math.abs(e.clientX - dragStartX.current) > 8
+          ) {
+            didStageDragRef.current = true;
+          }
+        }}
+        className={`relative flex h-[clamp(290px,42dvh,395px)] w-full touch-pan-y select-none items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#0B4DA2]/40 dark:focus-visible:ring-sky-400/50 ${
+          isStageDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
         style={{
           perspective: '1600px',
           maskImage:
@@ -306,35 +446,53 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
             return (
               <motion.div
                 key={slide.id}
+                aria-hidden={!isActive && !isNeighbor}
                 initial={false}
                 animate={{
-                  x: xOffset,
+                  x: xOffset + stageDragX,
                   y: targetY,
                   z: targetZ,
                   scale: targetScale,
-                  rotateY: prefersReducedMotion
-                    ? 0
-                    : isActive
+                  rotateY:
+                    (prefersReducedMotion
                       ? 0
-                      : diff * -16,
+                      : isActive
+                        ? 0
+                        : diff * -16) +
+                    (prefersReducedMotion ? 0 : stageDragX * 0.11),
                 }}
                 transition={
                   prefersReducedMotion
                     ? { duration: 0.15 }
-                    : {
-                        type: 'spring',
-                        stiffness: 185,
-                        damping: 25,
-                        mass: 0.9,
-                      }
+                    : isStageDragging
+                      ? {
+                          type: 'spring',
+                          stiffness: 420,
+                          damping: 36,
+                          mass: 0.45,
+                        }
+                      : {
+                          type: 'spring',
+                          stiffness: 215,
+                          damping: 24,
+                          mass: 0.85,
+                        }
                 }
                 style={{
                   zIndex: isActive ? 30 : isNeighbor ? 20 : isOuter ? 12 : 4,
                   transformStyle: 'preserve-3d',
+                  pointerEvents: isActive || isNeighbor ? 'auto' : 'none',
                 }}
-                onClick={isNeighbor ? () => setActive(idx) : undefined}
+                onClick={() => {
+                  if (didStageDragRef.current) return;
+                  if (isNeighbor) setActive(idx);
+                }}
                 className={`absolute flex flex-col items-center justify-end ${
-                  isNeighbor ? 'cursor-pointer' : ''
+                  isActive
+                    ? 'cursor-grab active:cursor-grabbing'
+                    : isNeighbor
+                      ? 'cursor-pointer'
+                      : ''
                 }`}
               >
                 <motion.div
@@ -760,15 +918,16 @@ export function MemberRegistrationPage({
   return (
     <section
       id="member-registration-page"
-      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#DDF0FF] via-[#EEF8FF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#07101E] dark:via-[#0A1526] dark:to-[#070B13] dark:text-slate-100 sm:pt-8"
+      className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EEF5FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] dark:text-slate-100 sm:pt-8"
     >
-      {/* Ambient Background Lighting Orbs */}
+      {/* Ambient Background Grid & Lighting Orbs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-x-clip"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="absolute -right-24 top-10 h-[520px] w-[520px] rounded-full bg-sky-300/30 blur-[120px] dark:bg-sky-500/15" />
-        <div className="absolute left-1/3 top-40 h-[380px] w-[480px] rounded-full bg-cyan-200/35 blur-[110px] dark:bg-cyan-500/10" />
+        <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-65" />
+        <div className="absolute -right-24 top-10 h-[520px] w-[520px] rounded-full bg-sky-300/28 blur-[120px] dark:bg-sky-500/15" />
+        <div className="absolute left-1/3 top-40 h-[380px] w-[480px] rounded-full bg-cyan-200/32 blur-[110px] dark:bg-cyan-500/10" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
@@ -776,7 +935,7 @@ export function MemberRegistrationPage({
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
@@ -784,9 +943,9 @@ export function MemberRegistrationPage({
         </div>
 
         {/* Two-Column Split: Left Registration Form + Right Higgsfield-Inspired 3D Product Showcase */}
-        <div className="flex flex-col gap-8 md:flex-row md:items-start">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
           {/* LEFT SIDE: Detailed Registration Form */}
-          <div className="relative z-20 w-full max-w-[730px] md:w-[54%] md:shrink-0 lg:w-[52%]">
+          <div className="relative z-20 w-full max-w-[730px] mx-auto lg:mx-0 lg:w-[53%] lg:shrink-0 xl:w-[52%]">
             {submittedReceipt ? (
               <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-white/12 dark:bg-[#0B101A] sm:p-8">
                 <div className="flex items-center gap-3.5">
@@ -1409,11 +1568,11 @@ export function MemberRegistrationPage({
                     </div>
 
                     {/* Submit */}
-                    <div className="flex justify-end pt-3">
+                    <div className="flex flex-col items-stretch justify-end pt-3 sm:flex-row">
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md bg-[#6B4465] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#583553] disabled:opacity-60 dark:bg-[#0B4DA2] dark:hover:bg-[#083B7E] cursor-pointer"
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#0B4DA2] px-7 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                       >
                         <Send className="h-3.5 w-3.5" />
                         <span>{submitting ? 'Submitting...' : 'Submit'}</span>
@@ -1426,8 +1585,8 @@ export function MemberRegistrationPage({
           </div>
 
           {/* RIGHT SIDE: Dedicated Higgsfield AI-Inspired 3D Product Showcase Container */}
-          <div className="w-full md:sticky md:top-[84px] md:min-w-0 md:flex-1">
-            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-sky-200/85 bg-gradient-to-b from-white/90 via-[#F5FAFF]/85 to-white/90 px-4 py-6 backdrop-blur-md dark:border-sky-400/20 dark:from-[#0B1424]/95 dark:via-[#08101D]/90 dark:to-[#070B14]/95 sm:px-6 md:h-[calc(100dvh-116px)] md:min-h-[520px] md:max-h-[680px]">
+          <div className="w-full max-w-[730px] mx-auto lg:mx-0 lg:max-w-none lg:sticky lg:top-[84px] lg:min-w-0 lg:flex-1">
+            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-sky-200/85 bg-gradient-to-b from-white/90 via-[#F5FAFF]/85 to-white/90 px-4 py-6 backdrop-blur-md dark:border-sky-400/20 dark:from-[#0B1424]/95 dark:via-[#08101D]/90 dark:to-[#070B14]/95 sm:px-6 lg:h-[calc(100dvh-116px)] lg:min-h-[520px] lg:max-h-[680px]">
               {/* Subtle Studio Top-Edge Radial Illumination */}
               <div
                 aria-hidden="true"

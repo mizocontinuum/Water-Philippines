@@ -371,13 +371,22 @@ export function CompletePackageSection({
       setIsDragging(false);
     };
 
+    const handleWindowPointerCancel = () => {
+      pointerStartX.current = null;
+      setDragOffset(0);
+      setIsDragging(false);
+      window.requestAnimationFrame(() => {
+        didDragRef.current = false;
+      });
+    };
+
     window.addEventListener('pointermove', handleWindowPointerMove);
     window.addEventListener('pointerup', handleWindowPointerUp);
-    window.addEventListener('pointercancel', handleWindowPointerUp);
+    window.addEventListener('pointercancel', handleWindowPointerCancel);
     return () => {
       window.removeEventListener('pointermove', handleWindowPointerMove);
       window.removeEventListener('pointerup', handleWindowPointerUp);
-      window.removeEventListener('pointercancel', handleWindowPointerUp);
+      window.removeEventListener('pointercancel', handleWindowPointerCancel);
     };
   }, [isDragging, clampedIndex, stepToIndex, prefersReducedMotion]);
 
@@ -576,7 +585,7 @@ export function CompletePackageSection({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setFilterMode(tab.id)}
-                  className={`relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer sm:flex-initial ${
+                  className={`relative flex min-h-[40px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer sm:flex-initial sm:px-3.5 ${
                     isSelected
                       ? 'text-white dark:text-slate-950'
                       : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
@@ -684,7 +693,7 @@ export function CompletePackageSection({
                 disabled={totalItems <= 1}
                 onClick={() => stepToIndex(clampedIndex - 1)}
                 aria-label="Rotate to previous package item"
-                className="grid h-9 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 disabled:pointer-events-none disabled:opacity-35 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
+                className="grid h-10 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 disabled:pointer-events-none disabled:opacity-35 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -694,7 +703,7 @@ export function CompletePackageSection({
                 disabled={totalItems <= 1}
                 onClick={() => stepToIndex(clampedIndex + 1)}
                 aria-label="Rotate to next package item"
-                className="grid h-9 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 disabled:pointer-events-none disabled:opacity-35 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
+                className="grid h-10 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 disabled:pointer-events-none disabled:opacity-35 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -817,7 +826,7 @@ export function CompletePackageSection({
                     transformStyle: 'preserve-3d',
                     pointerEvents: pose.visible ? 'auto' : 'none',
                   }}
-                  className={`group absolute inset-0 m-auto flex h-[356px] w-[calc(100vw-3rem)] max-w-[410px] flex-col justify-between overflow-hidden rounded-[26px] border p-4 transition-colors duration-300 sm:h-[372px] sm:w-[440px] sm:max-w-none sm:p-5 lg:h-[382px] lg:w-[465px] ${
+                  className={`group absolute inset-0 m-auto flex h-[356px] w-[calc(100vw-2.5rem)] max-w-[390px] flex-col justify-between overflow-hidden rounded-[26px] border p-4 transition-colors duration-300 sm:h-[372px] sm:w-[440px] sm:max-w-none sm:p-5 lg:h-[382px] lg:w-[465px] ${
                     isCenter
                       ? 'border-[#0B4DA2]/40 bg-white shadow-[0_32px_70px_-24px_rgba(11,77,162,0.34),0_12px_28px_-14px_rgba(15,23,42,0.12)] dark:border-sky-400/40 dark:bg-[#0D131F] dark:shadow-[0_34px_80px_-22px_rgba(0,0,0,0.95),0_0_48px_-18px_rgba(56,189,248,0.22)]'
                       : 'cursor-pointer border-slate-200/85 bg-white/95 shadow-[0_22px_48px_-26px_rgba(15,23,42,0.22)] hover:border-[#0B4DA2]/35 dark:border-white/10 dark:bg-[#0B101A]/95 dark:shadow-[0_24px_54px_-24px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/35'
@@ -955,7 +964,7 @@ export function CompletePackageSection({
         <div className="mt-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           {totalItems > 1 ? (
             <div
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center gap-0.5 sm:gap-1"
               role="tablist"
               aria-label="Select package item in 3D carousel"
             >
@@ -969,8 +978,10 @@ export function CompletePackageSection({
                     aria-selected={isCurrent}
                     aria-label={`Focus ${item.title}`}
                     onClick={() => stepToIndex(idx)}
-                    className={`dot ${isCurrent ? 'active' : ''}`}
-                  />
+                    className="flex min-h-[36px] min-w-[20px] items-center justify-center px-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4DA2] dark:focus-visible:outline-sky-400"
+                  >
+                    <span className={`dot block ${isCurrent ? 'active' : ''}`} />
+                  </button>
                 );
               })}
             </div>

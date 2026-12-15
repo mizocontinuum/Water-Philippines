@@ -753,11 +753,11 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
                 </div>
 
                 {/* Submit Bar */}
-                <div className="flex justify-end pt-2">
+                <div className="flex flex-col items-stretch justify-end pt-2 sm:flex-row">
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>{submitting ? 'Submitting...' : 'Submit'}</span>

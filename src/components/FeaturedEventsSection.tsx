@@ -235,13 +235,21 @@ export function FeaturedEventsSection({
         didStageDragRef.current = false;
       });
     };
+    const handleCancel = () => {
+      dragStartX.current = null;
+      setStageDragX(0);
+      setIsStageDragging(false);
+      window.requestAnimationFrame(() => {
+        didStageDragRef.current = false;
+      });
+    };
     window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', handleUp);
-    window.addEventListener('pointercancel', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
     return () => {
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
-      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
     };
   }, [isStageDragging, active, prefersReducedMotion]);
 
@@ -527,6 +535,7 @@ export function FeaturedEventsSection({
                 aria-label="Interactive 3D Waters Bio-Mineral Pot Showcase"
                 style={{ perspective: '1400px' }}
                 onPointerDown={(e) => {
+                  if (e.pointerType === 'mouse' && e.button !== 0) return;
                   dragStartX.current = e.clientX;
                   didStageDragRef.current = false;
                   setIsStageDragging(true);
@@ -899,7 +908,7 @@ export function FeaturedEventsSection({
                 <ChevronLeft className="h-4.5 w-4.5" />
               </button>
 
-              <div className="flex items-center gap-2 px-2 md:hidden" id="dots">
+              <div className="flex flex-wrap items-center justify-center gap-0.5 px-1 md:hidden" id="dots">
                 {WATERS_PRODUCTS.map((slide, idx) => (
                   <button
                     key={slide.id}
@@ -907,8 +916,10 @@ export function FeaturedEventsSection({
                     onClick={() => selectModel(idx)}
                     aria-label={`View ${slide.title}`}
                     title={slide.title}
-                    className={`dot ${idx === active ? 'active' : ''}`}
-                  />
+                    className="flex min-h-[36px] min-w-[20px] items-center justify-center px-0.5 cursor-pointer"
+                  >
+                    <span className={`dot block ${idx === active ? 'active' : ''}`} />
+                  </button>
                 ))}
               </div>
 
@@ -967,7 +978,7 @@ export function FeaturedEventsSection({
                 type="button"
                 onClick={() => openInspector()}
                 aria-label={`Inspect ${activeSlide.title} in 3D`}
-                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white cursor-pointer sm:px-4 lg:hidden"
+                className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white cursor-pointer sm:px-4 lg:hidden"
               >
                 <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
                 <span>3D Zoom</span>
@@ -979,7 +990,7 @@ export function FeaturedEventsSection({
                   e.preventDefault();
                   smoothScrollToSection('complete-package');
                 }}
-                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white"
+                className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white sm:px-4"
               >
                 <span>Complete Package</span>
               </a>
@@ -990,7 +1001,7 @@ export function FeaturedEventsSection({
                   e.preventDefault();
                   smoothScrollToSection('inquiries');
                 }}
-                className="inline-flex h-10 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-4.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 sm:px-5"
+                className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-4 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 sm:px-5"
               >
                 <span>Home Privilege</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1107,6 +1118,9 @@ export function FeaturedEventsSection({
           role="dialog"
           aria-modal="true"
           aria-label={`3D Studio Inspector for ${activeSlide.title}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInspectOpen(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-md dark:bg-black/80 sm:p-4"
         >
           <div className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#0C1018] sm:rounded-3xl md:flex-row md:overflow-hidden">
@@ -1178,7 +1192,7 @@ export function FeaturedEventsSection({
                       onClick={() => setSelectedHotspotId(hs.id)}
                       aria-label={hs.label}
                       style={{ top: hs.top, left: hs.left }}
-                      className="absolute flex min-h-[36px] min-w-[36px] -translate-x-1/2 -translate-y-1/2 items-center justify-center p-1 cursor-pointer"
+                      className="absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 items-center justify-center p-1 cursor-pointer"
                     >
                       <span
                         className={`block h-4 w-4 rounded-full border-2 border-white shadow-md transition-transform ${
@@ -1192,7 +1206,7 @@ export function FeaturedEventsSection({
                 })}
               </div>
 
-              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-white/15 dark:bg-[#06080D]/85 sm:bottom-4">
+              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-white/15 dark:bg-[#06080D]/85 sm:bottom-4">
                 <button
                   type="button"
                   onClick={() =>
@@ -1201,14 +1215,14 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom out"
-                  className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  className="grid min-h-[38px] min-w-[38px] place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={resetInspectorView}
-                  className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  className="min-h-[38px] rounded-lg px-3 text-xs font-semibold text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                 >
                   Reset
                 </button>
@@ -1220,7 +1234,7 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom in"
-                  className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  className="grid min-h-[38px] min-w-[38px] place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomIn className="h-4 w-4" />
                 </button>
@@ -1243,7 +1257,7 @@ export function FeaturedEventsSection({
                     type="button"
                     onClick={() => setInspectOpen(false)}
                     aria-label="Close 3D inspector"
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:border-white/14 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                    className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:border-white/14 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>

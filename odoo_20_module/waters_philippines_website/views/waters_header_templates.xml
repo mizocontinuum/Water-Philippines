@@ -5,18 +5,22 @@
     inherit_id="website.layout"
     name="Waters Philippines Header"
   >
+    <xpath expr="//head" position="inside">
+      <link rel="icon" type="image/svg+xml" href="/waters_philippines_website/static/src/img/waters_favicon.svg"/>
+      <link rel="apple-touch-icon" href="/waters_philippines_website/static/src/img/waters_logo.png"/>
+    </xpath>
     <xpath expr="//header[@id='top']" position="replace">
       <header
         id="top"
         data-name="Header"
-        class="o_header_standard waters-header sticky-top border-bottom bg-white"
+        class="o_header_standard waters-header sticky-top"
       >
-        <nav class="navbar navbar-expand-lg navbar-light py-2">
-          <div class="container">
+        <nav class="navbar navbar-expand-lg navbar-light py-2 py-lg-2" aria-label="Primary navigation">
+          <div class="container waters-container">
             <a
               href="/"
               aria-label="Waters Philippines Home"
-              class="navbar-brand d-flex align-items-center gap-2 text-decoration-none"
+              class="navbar-brand waters-brand-pill d-inline-flex align-items-center text-decoration-none flex-shrink-0"
             >
               <img
                 src="/waters_philippines_website/static/src/img/waters_logo.png"
@@ -25,27 +29,48 @@
               />
             </a>
 
-            <button
-              class="navbar-toggler"
-              type="button"
-              data-bs-toggle="collapse"
-              data-bs-target="#watersNavbar"
-              aria-controls="watersNavbar"
-              aria-expanded="false"
-              aria-label="Toggle navigation"
-            >
-              <span class="navbar-toggler-icon"/>
-            </button>
+            <div class="d-flex align-items-center gap-2 d-lg-none">
+              <a
+                href="/shop"
+                class="btn waters-icon-btn"
+                aria-label="Search products"
+              >
+                <i class="fa fa-search"/>
+              </a>
+              <a
+                href="/shop/cart"
+                class="btn waters-icon-btn position-relative"
+                aria-label="Shopping cart"
+              >
+                <i class="fa fa-shopping-cart"/>
+                <sup
+                  t-if="website_sale_order and website_sale_order.cart_quantity"
+                  t-out="website_sale_order.cart_quantity"
+                  class="badge rounded-pill waters-cart-badge position-absolute top-0 start-100 translate-middle"
+                />
+              </a>
+              <button
+                class="navbar-toggler waters-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#watersNavbar"
+                aria-controls="watersNavbar"
+                aria-expanded="false"
+                aria-label="Toggle navigation"
+              >
+                <span class="navbar-toggler-icon"/>
+              </button>
+            </div>
 
             <div class="collapse navbar-collapse" id="watersNavbar">
-              <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+              <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3 pt-3 pt-lg-0">
                 <li class="nav-item">
-                  <a class="nav-link fw-medium" href="/">Home</a>
+                  <a class="nav-link waters-nav-link" href="/">Home</a>
                 </li>
 
                 <li class="nav-item dropdown">
                   <a
-                    class="nav-link dropdown-toggle fw-medium"
+                    class="nav-link dropdown-toggle waters-nav-link"
                     href="#"
                     role="button"
                     data-bs-toggle="dropdown"
@@ -53,41 +78,41 @@
                   >
                     Waters Products
                   </a>
-                  <ul class="dropdown-menu rounded-4 border shadow-lg p-2">
+                  <ul class="dropdown-menu waters-dropdown-menu p-2">
                     <li>
-                      <a class="dropdown-item rounded-3 py-2" href="/#hero-3d-showcase-section">
-                        <strong class="d-block">BMP Noah Series</strong>
-                        <small class="text-muted">1000 Noah+, 1100, 2000 &amp; 1100S / 1100A H/C</small>
+                      <a class="dropdown-item waters-dropdown-item rounded-3 py-2" href="/#hero-3d-showcase-section">
+                        <strong class="d-block">3D Noah Showcase</strong>
+                        <small class="text-muted">BMP 400, 1000 Noah+, 1100, 2000 &amp; H/C Systems</small>
                       </a>
                     </li>
                     <li>
-                      <a class="dropdown-item rounded-3 py-2" href="/shop">
+                      <a class="dropdown-item waters-dropdown-item rounded-3 py-2" href="/shop">
                         <strong class="d-block">Shop Full Lineup</strong>
-                        <small class="text-muted">Countertop pots, dispensers &amp; spare filters</small>
+                        <small class="text-muted">Countertop pots, dispensers, detox &amp; spare filters</small>
                       </a>
                     </li>
                     <li>
-                      <a class="dropdown-item rounded-3 py-2" href="/#waters-apply-installment">
+                      <a class="dropdown-item waters-dropdown-item rounded-3 py-2" href="/#waters-apply-installment">
                         <strong class="d-block">Installment Plans</strong>
-                        <small class="text-muted">As low as ₱1,250/mo · ₱1,888 downpayment</small>
+                        <small class="text-muted">As low as ₱1,120/mo · Flexible monthly terms</small>
                       </a>
                     </li>
                   </ul>
                 </li>
 
                 <li class="nav-item">
-                  <a class="nav-link fw-medium" href="/shop">Shop</a>
+                  <a class="nav-link waters-nav-link" href="/shop">Shop</a>
                 </li>
 
                 <li class="nav-item">
-                  <a class="nav-link fw-medium" href="/#waters-apply-installment">
+                  <a class="nav-link waters-nav-link" href="/#waters-apply-installment">
                     Credit Application
                   </a>
                 </li>
 
                 <li class="nav-item dropdown">
                   <a
-                    class="nav-link dropdown-toggle fw-medium"
+                    class="nav-link dropdown-toggle waters-nav-link"
                     href="#"
                     role="button"
                     data-bs-toggle="dropdown"
@@ -95,29 +120,34 @@
                   >
                     Company
                   </a>
-                  <ul class="dropdown-menu rounded-4 border shadow-lg p-2">
+                  <ul class="dropdown-menu waters-dropdown-menu p-2">
                     <li>
-                      <a class="dropdown-item rounded-3 py-2" href="/#features">
-                        Filtration &amp; Technology
+                      <a class="dropdown-item waters-dropdown-item rounded-3 py-2" href="/#features">
+                        Filtration Architecture
                       </a>
                     </li>
                     <li>
-                      <a class="dropdown-item rounded-3 py-2" href="/#showcase">
+                      <a class="dropdown-item waters-dropdown-item rounded-3 py-2" href="/#showcase">
                         Model Comparison
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item waters-dropdown-item rounded-3 py-2" href="/#inquiries">
+                        Home Detox Privilege
                       </a>
                     </li>
                   </ul>
                 </li>
 
                 <li class="nav-item">
-                  <a class="nav-link fw-medium" href="/contactus">Contact us</a>
+                  <a class="nav-link waters-nav-link" href="/contactus">Contact us</a>
                 </li>
               </ul>
 
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex flex-wrap flex-lg-nowrap align-items-center gap-2 mt-3 mt-lg-0 pt-3 pt-lg-0 border-top border-lg-0">
                 <a
                   href="/shop"
-                  class="btn btn-outline-light text-dark border rounded-3"
+                  class="btn waters-icon-btn d-none d-lg-inline-flex"
                   aria-label="Search products"
                 >
                   <i class="fa fa-search"/>
@@ -125,34 +155,37 @@
 
                 <a
                   href="/shop/cart"
-                  class="btn btn-outline-light text-dark border rounded-3 position-relative"
+                  class="btn waters-icon-btn position-relative d-none d-lg-inline-flex"
                   aria-label="Shopping cart"
                 >
                   <i class="fa fa-shopping-cart"/>
                   <sup
                     t-if="website_sale_order and website_sale_order.cart_quantity"
                     t-out="website_sale_order.cart_quantity"
-                    class="badge rounded-pill bg-primary position-absolute top-0 start-100 translate-middle"
+                    class="badge rounded-pill waters-cart-badge position-absolute top-0 start-100 translate-middle"
                   />
                 </a>
+
+                <span class="waters-nav-divider d-none d-lg-inline-block" aria-hidden="true"/>
 
                 <a
                   t-if="user_id._is_public()"
                   href="/web/login"
-                  class="btn btn-outline-secondary rounded-3 fw-semibold"
+                  class="btn waters-ghost-btn text-nowrap flex-fill flex-lg-grow-0"
                 >
                   Sign in
                 </a>
                 <a
                   t-else=""
                   href="/my/home"
-                  class="btn btn-outline-secondary rounded-3 fw-semibold"
+                  class="btn waters-ghost-btn text-nowrap flex-fill flex-lg-grow-0 text-truncate"
+                  style="max-width: 150px;"
                   t-out="user_id.name"
                 />
 
                 <a
                   href="/contactus"
-                  class="btn btn-primary rounded-3 fw-semibold px-3 waters-cta-btn"
+                  class="btn btn-primary waters-cta-btn text-nowrap flex-fill flex-lg-grow-0 px-3"
                 >
                   Contact Us
                 </a>

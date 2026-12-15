@@ -8,80 +8,139 @@
     <xpath expr="//div[@id='wrap']" position="replace">
       <div id="wrap" class="oe_structure oe_empty waters-page-root">
         <!-- Section 1: Overview Hero -->
-        <section id="top" class="waters-hero-section border-bottom py-5">
-          <div class="container py-lg-4">
-            <div class="row align-items-center g-5">
+        <section id="top" class="waters-hero-section position-relative overflow-hidden border-bottom py-4 py-sm-5">
+          <div class="waters-grid-tex" aria-hidden="true"/>
+          <div class="waters-aura waters-aura-left" aria-hidden="true"/>
+          <div class="waters-aura waters-aura-right" aria-hidden="true"/>
+
+          <div class="container waters-container position-relative py-2 py-lg-4" style="z-index: 2;">
+            <div class="row align-items-center g-4 g-lg-5">
               <div class="col-lg-5">
                 <p class="waters-eyebrow mb-2">Bio-Mineral Pot · BMP Noah Series</p>
-                <h1 class="display-5 fw-bold text-dark lh-sm">
-                  More Than Water.
+                <h1 class="waters-hero-title mb-3">
+                  Pure Mineral Water.
                   <span class="waters-brand-blue d-block">
-                    See What Comes With Your Waters.
+                    Engineered Beyond the Glass.
                   </span>
                 </h1>
-                <p class="mt-3 text-secondary lh-lg">
-                  Bio Mineral Pot Noah+ is more than the water in your glass. It brings
-                  together multiple filtration stages, mineral and alkaline features,
-                  essential components, non-electric operation, and long-term parts and
-                  service support in one complete home water system.
+                <p class="waters-lead-copy mb-4">
+                  The Bio-Mineral Pot Noah+ unites multi-stage gravity purification,
+                  natural mineral conditioning, non-electric operation, and lifetime
+                  parts support inside one countertop system built for Filipino homes.
                 </p>
 
-                <ul class="list-unstyled row row-cols-1 row-cols-sm-2 g-2 mt-4 fw-semibold text-dark small">
-                  <li class="col"><i class="fa fa-check text-primary me-2"/>No Electricity Required</li>
-                  <li class="col"><i class="fa fa-check text-primary me-2"/>Complete Filtration System</li>
-                  <li class="col"><i class="fa fa-check text-primary me-2"/>Essential Components Included</li>
-                  <li class="col"><i class="fa fa-check text-primary me-2"/>Parts &amp; Filters Available</li>
+                <ul class="list-unstyled row row-cols-1 row-cols-sm-2 g-2 g-sm-3 mb-4">
+                  <li class="col d-flex align-items-center gap-2 waters-benefit-item">
+                    <span class="waters-check-box" aria-hidden="true"><i class="fa fa-check"/></span>
+                    <span>Zero Electricity Required</span>
+                  </li>
+                  <li class="col d-flex align-items-center gap-2 waters-benefit-item">
+                    <span class="waters-check-box" aria-hidden="true"><i class="fa fa-check"/></span>
+                    <span>Multi-Stage Purification</span>
+                  </li>
+                  <li class="col d-flex align-items-center gap-2 waters-benefit-item">
+                    <span class="waters-check-box" aria-hidden="true"><i class="fa fa-check"/></span>
+                    <span>Complete System Included</span>
+                  </li>
+                  <li class="col d-flex align-items-center gap-2 waters-benefit-item">
+                    <span class="waters-check-box" aria-hidden="true"><i class="fa fa-check"/></span>
+                    <span>Parts &amp; Service Support</span>
+                  </li>
                 </ul>
 
-                <div class="border-top mt-4 pt-4">
+                <div class="border-top pt-4">
                   <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-                    <div>
-                      <span class="small text-muted me-2">As low as</span>
-                      <span class="fs-2 fw-bold waters-brand-blue">₱1,250/mo</span>
+                    <div class="d-flex align-items-baseline gap-2">
+                      <span class="small text-secondary">As low as</span>
+                      <span class="waters-price-display waters-brand-blue waters-tabular">₱1,250/mo</span>
                     </div>
-                    <span class="small text-secondary fw-semibold">
-                      ₱1,888 downpayment · Service support
-                    </span>
+                    <div class="small text-secondary fw-medium">
+                      <strong class="text-dark waters-tabular">₱1,888 downpayment</strong>
+                      <span class="mx-1 text-muted">·</span>
+                      <span>Service support</span>
+                    </div>
                   </div>
 
-                  <div class="d-flex flex-wrap gap-3 mt-4">
+                  <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3 mt-4">
                     <a
                       href="#waters-apply-installment"
-                      class="btn btn-primary waters-cta-btn px-4 py-2 fw-semibold rounded-3"
+                      class="btn btn-primary waters-cta-btn waters-btn-lg text-nowrap"
                     >
-                      Apply for Installment
+                      <i class="fa fa-credit-card me-2" aria-hidden="true"/>
+                      <span>Apply for Installment</span>
                     </a>
                     <a
                       href="#hero-3d-showcase-section"
-                      class="btn btn-outline-secondary px-4 py-2 fw-semibold rounded-3"
+                      class="btn waters-outline-btn waters-btn-lg text-nowrap"
                     >
-                      See Noah Models &amp; Prices
+                      <span>See Noah Models &amp; Prices</span>
+                      <i class="fa fa-arrow-right ms-2" aria-hidden="true"/>
                     </a>
                   </div>
                 </div>
               </div>
 
               <div class="col-lg-7">
-                <div class="waters-hero-card rounded-4 border bg-white shadow-lg overflow-hidden">
-                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom px-4 py-3 bg-light">
+                <div class="waters-studio-card overflow-hidden">
+                  <div class="waters-studio-card-head d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 px-sm-4 py-3">
                     <div>
                       <small class="fw-semibold waters-brand-blue d-block">
-                        What's Inside Your Waters?
+                        Inside Your Waters Unit
                       </small>
-                      <h2 class="h5 fw-bold mb-0">More Than What You See in the Glass.</h2>
+                      <h2 class="h5 fw-bold mb-0 text-dark">More Than What You See in the Glass.</h2>
                     </div>
                     <div class="text-sm-end">
-                      <strong class="d-block small">BMP 1000 Noah+</strong>
-                      <small class="fw-semibold waters-brand-blue">25,800.00 Php</small>
+                      <strong class="d-block small text-dark">BMP 1000 Noah+</strong>
+                      <small class="fw-semibold waters-brand-blue waters-tabular">25,800.00 Php</small>
                     </div>
                   </div>
-                  <div class="p-4 text-center waters-studio-chamber">
-                    <img
-                      src="/waters_philippines_website/static/src/img/waters_bmp_1000_cutout.png"
-                      alt="Waters Bio-Mineral Pot BMP 1000 Noah+"
-                      class="img-fluid waters-product-cutout"
-                      style="max-height: 290px;"
-                    />
+
+                  <div class="row g-0 align-items-stretch">
+                    <div class="col-md-6 waters-studio-chamber position-relative d-flex flex-column align-items-center justify-content-center p-4">
+                      <div class="waters-chamber-glow" aria-hidden="true"/>
+                      <img
+                        src="/waters_philippines_website/static/src/img/waters_bmp_1000_cutout.png"
+                        alt="Waters Bio-Mineral Pot BMP 1000 Noah+"
+                        class="img-fluid waters-product-cutout position-relative"
+                        style="max-height: 250px; z-index: 2;"
+                      />
+                      <div class="waters-pedestal-disc waters-pedestal-sm mt-2" aria-hidden="true"/>
+                    </div>
+
+                    <div class="col-md-6 waters-stage-list d-flex flex-column justify-content-stretch">
+                      <div class="waters-stage-item p-3 p-sm-4">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <span class="waters-stage-num waters-tabular">01</span>
+                          <strong class="small text-dark">Micro-Ceramic Filtration</strong>
+                        </div>
+                        <p class="small text-secondary mb-1">
+                          Fine-pore ceramic dome and activated carbon stages purify tap water cleanly with zero power.
+                        </p>
+                        <small class="fw-semibold waters-brand-blue">Non-electric gravity</small>
+                      </div>
+
+                      <div class="waters-stage-item p-3 p-sm-4">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <span class="waters-stage-num waters-tabular">02</span>
+                          <strong class="small text-dark">Bio-Mineral Enrichment</strong>
+                        </div>
+                        <p class="small text-secondary mb-1">
+                          Natural bio-mineral stones replenish essential trace minerals for crisp freshness in the glass tank.
+                        </p>
+                        <small class="fw-semibold waters-brand-blue">20+ trace minerals</small>
+                      </div>
+
+                      <div class="waters-stage-item p-3 p-sm-4">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <span class="waters-stage-num waters-tabular">03</span>
+                          <strong class="small text-dark">Balanced Alkaline pH</strong>
+                        </div>
+                        <p class="small text-secondary mb-1">
+                          Alkaline conditioning maintains an approximate pH 7.5–8.5 balance through the stainless faucet.
+                        </p>
+                        <small class="fw-semibold waters-brand-blue">~pH 7.5–8.5 balanced</small>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -89,94 +148,142 @@
           </div>
         </section>
 
-        <!-- Interactive Owl Component: 3D Noah Showcase, Shop & Credit Application -->
+        <!-- Interactive Owl Component: 8-Model 3D Noah Showcase, 3D Zoom Inspector & Credit Application -->
         <owl-component name="waters_website.WatersShowcase"/>
 
-        <!-- Filtration Architecture -->
-        <section id="features" class="py-5 border-top bg-white">
-          <div class="container py-4">
-            <div class="text-center mx-auto mb-5" style="max-width: 640px;">
-              <p class="waters-eyebrow mb-2">Filtration Architecture</p>
-              <h2 class="fw-bold">More than what you see in the glass</h2>
-              <p class="text-secondary">
-                Every Waters Noah model combines multiple filtration stages, mineral
-                enrichment, and alkaline balance in one reliable home water system.
-              </p>
+        <!-- Section 3: Filtration Architecture -->
+        <section id="features" class="waters-architecture-section position-relative overflow-hidden py-5 border-top">
+          <div class="waters-grid-tex" aria-hidden="true"/>
+          <div class="container waters-container position-relative py-2 py-lg-4" style="z-index: 2;">
+            <div class="row align-items-end g-3 border-bottom pb-4 mb-4 mb-lg-5">
+              <div class="col-lg-8">
+                <p class="waters-eyebrow mb-2">Standard Equipment · Free Lifetime Features</p>
+                <h2 class="waters-section-title mb-2">Built Into Every System. Never Sold as Add-Ons.</h2>
+                <p class="text-secondary mb-0">
+                  Every Waters Noah model unites multi-stage filtration, mineral conditioning,
+                  and non-plastic purity inside one dependable home water system.
+                </p>
+              </div>
+              <div class="col-lg-4 text-lg-end">
+                <span class="h3 fw-bold waters-brand-blue waters-tabular d-block mb-0">₱0 Extra Cost</span>
+                <small class="text-secondary">Built into every Noah Series unit</small>
+              </div>
             </div>
+
             <div class="row g-4">
-              <div class="col-md-4">
-                <div class="h-100 rounded-4 border p-4 bg-white shadow-sm">
-                  <span class="small text-muted fw-semibold">01</span>
-                  <h3 class="h5 fw-bold mt-2">01. Multi-Stage Filtration</h3>
-                  <p class="text-secondary small mb-0">
-                    Fine-pore ceramic dome and multi-layer filter media work together in
-                    one dependable non-electric gravity system.
+              <div class="col-12 col-md-4">
+                <article class="waters-feature-card h-100 p-4">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <span class="small fw-semibold waters-brand-blue waters-tabular">01 · Core Stage</span>
+                    <span class="small text-muted">Upper Dome</span>
+                  </div>
+                  <h3 class="h5 fw-bold text-dark">Multi-Stage Filtration</h3>
+                  <p class="text-secondary small mb-0 lh-lg">
+                    Fine-pore micro-ceramic dome and multi-layer activated carbon media purify
+                    tap water cleanly in a zero-electricity gravity system.
                   </p>
-                </div>
+                </article>
               </div>
-              <div class="col-md-4">
-                <div class="h-100 rounded-4 border p-4 bg-white shadow-sm">
-                  <span class="small text-muted fw-semibold">02</span>
-                  <h3 class="h5 fw-bold mt-2">02. Natural Mineral Enrichment</h3>
-                  <p class="text-secondary small mb-0">
-                    Natural mineral stones and freshness layers replenish clean water and
-                    support an approximate alkaline pH of 7.5–8.5.
+
+              <div class="col-12 col-md-4">
+                <article class="waters-feature-card h-100 p-4">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <span class="small fw-semibold waters-brand-blue waters-tabular">02 · Mineral Core</span>
+                    <span class="small text-muted">Alkalite · Bio-Stone</span>
+                  </div>
+                  <h3 class="h5 fw-bold text-dark">Natural Mineral Enrichment</h3>
+                  <p class="text-secondary small mb-0 lh-lg">
+                    Natural mineral stones replenish clean water with 20+ trace minerals and
+                    support a crisp alkaline balance of ~pH 7.5–8.5.
                   </p>
-                </div>
+                </article>
               </div>
-              <div class="col-md-4">
-                <div class="h-100 rounded-4 border p-4 bg-white shadow-sm">
-                  <span class="small text-muted fw-semibold">03</span>
-                  <h3 class="h5 fw-bold mt-2">03. Long-Term Parts Support</h3>
-                  <p class="text-secondary small mb-0">
-                    Replacement filters, ceramic domes, chrome taps, and service
-                    assistance remain readily available nationwide.
+
+              <div class="col-12 col-md-4">
+                <article class="waters-feature-card h-100 p-4">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <span class="small fw-semibold waters-brand-blue waters-tabular">03 · Aftercare</span>
+                    <span class="small text-muted">Nationwide</span>
+                  </div>
+                  <h3 class="h5 fw-bold text-dark">Long-Term Parts Support</h3>
+                  <p class="text-secondary small mb-0 lh-lg">
+                    Replacement filters, ceramic domes, steel faucets, glass pots, and field
+                    service assistance remain available across the Philippines.
                   </p>
-                </div>
+                </article>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Model Comparison -->
-        <section id="showcase" class="py-5 border-top bg-light">
-          <div class="container py-4">
-            <div class="row align-items-center g-5">
+        <!-- Section 4: Model Comparison & Complete Package -->
+        <section id="showcase" class="waters-comparison-section position-relative overflow-hidden py-5 border-top">
+          <div class="container waters-container position-relative py-2 py-lg-4">
+            <div class="row align-items-center g-4 g-lg-5">
               <div class="col-lg-6">
-                <p class="waters-eyebrow mb-2">Model Comparison</p>
-                <h2 class="fw-bold">Five systems. One trusted mineral standard.</h2>
-                <p class="text-secondary mt-3">
-                  Choose the flagship BMP 1000 Noah+, countertop BMP 1100 Noah,
-                  high-capacity BMP 2000 Noah+, BMP 1100S H/C, or flagship standing
-                  BMP 1100A H/C Noah Series.
+                <p class="waters-eyebrow mb-2">Model Lineup &amp; Comparison</p>
+                <h2 class="waters-section-title mb-3">Eight systems. One trusted wellness standard.</h2>
+                <p class="text-secondary lh-lg">
+                  From the compact BMP 400 and flagship BMP 1000 Noah+ to countertop BMP 1100,
+                  family BMP 2000, hot &amp; cold dispensers, NICC A+ ionic detox, and Noah SteamVac.
                 </p>
                 <ul class="list-unstyled mt-4 small text-secondary">
-                  <li class="mb-2">
-                    <strong class="text-dark">Zero electricity needed</strong> — gravity-fed filtration keeps working during power interruptions.
+                  <li class="mb-2 d-flex align-items-start gap-2">
+                    <i class="fa fa-check text-primary mt-1" aria-hidden="true"/>
+                    <span><strong class="text-dark">Zero electricity needed</strong> — gravity-fed BMP purifiers keep working even during power interruptions.</span>
                   </li>
-                  <li class="mb-2">
-                    <strong class="text-dark">Flexible monthly installments</strong> — start for as low as ₱1,250/mo.
+                  <li class="mb-2 d-flex align-items-start gap-2">
+                    <i class="fa fa-check text-primary mt-1" aria-hidden="true"/>
+                    <span><strong class="text-dark">Flexible monthly installments</strong> — start for as low as <span class="waters-tabular">₱1,120/mo</span>.</span>
                   </li>
-                  <li>
-                    <strong class="text-dark">Built for Filipino homes</strong> — sized cleanly for condos, family kitchens, and offices.
+                  <li class="d-flex align-items-start gap-2">
+                    <i class="fa fa-check text-primary mt-1" aria-hidden="true"/>
+                    <span><strong class="text-dark">Built for Filipino homes</strong> — sized cleanly for condos, family kitchens, clinics, and offices.</span>
                   </li>
                 </ul>
               </div>
-              <div class="col-lg-6 text-center">
-                <div class="rounded-4 border bg-white p-4 shadow-sm">
-                  <img
-                    src="/waters_philippines_website/static/src/img/waters_bmp_2000_cutout.png"
-                    alt="Waters Bio-Mineral Pot Lineup"
-                    class="img-fluid waters-product-cutout"
-                    style="max-height: 280px;"
-                  />
-                  <div class="mt-3">
-                    <a href="#waters-apply-installment" class="btn btn-primary waters-cta-btn px-4 fw-semibold rounded-3">
+
+              <div class="col-lg-6">
+                <div class="waters-studio-card p-4 text-center">
+                  <div class="waters-studio-chamber rounded-4 p-4 mb-3 position-relative overflow-hidden">
+                    <div class="waters-chamber-glow" aria-hidden="true"/>
+                    <img
+                      src="/waters_philippines_website/static/src/img/waters_bmp_2000_cutout.png"
+                      alt="Waters Bio-Mineral Pot Lineup"
+                      class="img-fluid waters-product-cutout position-relative"
+                      style="max-height: 260px; z-index: 2;"
+                    />
+                  </div>
+                  <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+                    <a href="#waters-apply-installment" class="btn btn-primary waters-cta-btn waters-btn-lg text-nowrap">
                       Apply for Installment
+                    </a>
+                    <a href="/shop" class="btn waters-outline-btn waters-btn-lg text-nowrap">
+                      Browse Full Catalog
                     </a>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 5: Complimentary Home Privilege -->
+        <section id="inquiries" class="waters-privilege-section position-relative overflow-hidden py-5 border-top text-center">
+          <div class="waters-grid-tex" aria-hidden="true"/>
+          <div class="container waters-container position-relative py-3 py-lg-4" style="z-index: 2; max-width: 760px;">
+            <p class="waters-eyebrow mb-2">Complimentary Privilege · Free With Your Package</p>
+            <h2 class="waters-section-title mb-3">Taste the difference at home first.</h2>
+            <p class="text-secondary lh-lg mb-4">
+              Experience Waters at home or host a complimentary Home Detox Party with your family—included as a free privilege with your Waters system.
+            </p>
+            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 gap-sm-3">
+              <a href="/contactus" class="btn btn-primary waters-cta-btn waters-btn-lg text-nowrap">
+                Request Home Demonstration
+              </a>
+              <a href="#waters-apply-installment" class="btn waters-outline-btn waters-btn-lg text-nowrap">
+                Schedule Installment Call
+              </a>
             </div>
           </div>
         </section>

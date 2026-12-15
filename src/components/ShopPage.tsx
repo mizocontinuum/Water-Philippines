@@ -402,8 +402,8 @@ export function ShopPage({
             </div>
 
             {/* Search, Sort & Filter Trigger */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
-              <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-initial">
+            <div className="flex flex-wrap items-center gap-2.5 md:flex-nowrap">
+              <div className="relative w-full sm:min-w-[220px] sm:flex-1 md:w-64 md:flex-initial">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="search"
@@ -411,7 +411,7 @@ export function ShopPage({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search models, filters..."
                   aria-label="Search store products"
-                  className="h-10 w-full rounded-xl border border-slate-200/90 bg-white/95 pl-9 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:outline-none dark:border-white/12 dark:bg-[#0D131F]/90 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400"
+                  className="h-11 sm:h-10 w-full rounded-xl border border-slate-200/90 bg-white/95 pl-9 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:outline-none dark:border-white/12 dark:bg-[#0D131F]/90 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400"
                 />
               </div>
 
@@ -419,7 +419,7 @@ export function ShopPage({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort products"
-                className="h-10 rounded-xl border border-slate-200/90 bg-white/95 px-3 text-xs font-semibold text-slate-700 focus:border-[#0B4DA2] focus:outline-none dark:border-white/12 dark:bg-[#0D131F]/90 dark:text-slate-200 dark:focus:border-sky-400 cursor-pointer"
+                className="h-11 sm:h-10 flex-1 sm:flex-initial rounded-xl border border-slate-200/90 bg-white/95 px-3 text-xs font-semibold text-slate-700 focus:border-[#0B4DA2] focus:outline-none dark:border-white/12 dark:bg-[#0D131F]/90 dark:text-slate-200 dark:focus:border-sky-400 cursor-pointer"
               >
                 <option value="featured">Sort: Featured</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -429,7 +429,7 @@ export function ShopPage({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 text-xs font-semibold text-slate-700 dark:border-white/12 dark:bg-[#0D131F]/90 dark:text-slate-200 lg:hidden cursor-pointer"
+                className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 text-xs font-semibold text-slate-700 dark:border-white/12 dark:bg-[#0D131F]/90 dark:text-slate-200 lg:hidden cursor-pointer"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span>Filters</span>
@@ -574,7 +574,7 @@ export function ShopPage({
                             <button
                               type="button"
                               onClick={() => onAddToCart(item)}
-                              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0B4DA2] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex h-11 sm:h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0B4DA2] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <ShoppingBag className="h-3.5 w-3.5" />
                               <span>Add to Cart</span>
@@ -582,7 +582,7 @@ export function ShopPage({
                             <button
                               type="button"
                               onClick={() => setQuickViewItem(item)}
-                              className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex h-11 sm:h-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                             >
                               Details
                             </button>
@@ -605,6 +605,9 @@ export function ShopPage({
             role="dialog"
             aria-modal="true"
             aria-label="Filter products"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileFiltersOpen(false);
+            }}
             className="fixed inset-0 z-50 flex justify-start bg-slate-950/60 backdrop-blur-sm dark:bg-black/80 lg:hidden"
           >
             <motion.div
@@ -622,7 +625,7 @@ export function ShopPage({
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
                   aria-label="Close filters"
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10 cursor-pointer"
+                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-4.5 w-4.5" />
                 </button>
@@ -660,25 +663,25 @@ export function ShopPage({
                   : { opacity: 0, scale: 0.98, y: 6 }
               }
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="relative grid max-h-[90dvh] w-full max-w-3xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-white/12 dark:bg-[#0B101A] md:grid-cols-2"
+              className="relative grid max-h-[90dvh] w-full max-w-3xl grid-cols-1 overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-white/12 dark:bg-[#0B101A] md:grid-cols-2 md:overflow-hidden"
             >
               <button
                 type="button"
                 onClick={() => setQuickViewItem(null)}
                 aria-label="Close product details"
-                className="absolute right-4 top-4 z-10 rounded-xl border border-slate-200/90 bg-white/90 p-2 text-slate-600 transition hover:text-slate-950 dark:border-white/15 dark:bg-[#0D131F]/90 dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                className="absolute right-3 top-3 z-10 grid min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-slate-200/90 bg-white/90 text-slate-600 transition hover:text-slate-950 dark:border-white/15 dark:bg-[#0D131F]/90 dark:text-slate-300 dark:hover:text-white cursor-pointer sm:right-4 sm:top-4"
               >
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="flex aspect-[4/3] items-center justify-center bg-[#EEF5FF] dark:bg-[#0F1727] md:aspect-auto md:h-full">
+              <div className="flex shrink-0 aspect-[4/3] items-center justify-center bg-[#EEF5FF] dark:bg-[#0F1727] md:aspect-auto md:h-full">
                 {quickViewItem.imageFit === 'contain' ? (
-                  <div className="flex h-full w-full items-center justify-center p-8">
+                  <div className="flex h-full w-full items-center justify-center p-6 sm:p-8">
                     <img
                       src={quickViewItem.image}
                       alt={quickViewItem.title}
                       referrerPolicy="no-referrer"
-                      className="cf-product-img max-h-72 w-auto object-contain"
+                      className="cf-product-img max-h-56 sm:max-h-72 w-auto object-contain"
                     />
                   </div>
                 ) : (
@@ -691,7 +694,7 @@ export function ShopPage({
                 )}
               </div>
 
-              <div className="flex flex-col justify-between overflow-y-auto p-6 sm:p-7">
+              <div className="flex flex-col justify-between p-5 sm:p-7 md:overflow-y-auto">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                     <span className="text-[#0B4DA2] dark:text-sky-300">

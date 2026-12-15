@@ -18,19 +18,19 @@ class WatersWebsiteController(http.Controller):
         notes="",
     ):
         contact_name = (contact_name or "").strip()
-        email = (email or "").strip()
+        email = (email or "").strip().lower()
         phone = (phone or "").strip()
 
-        if not contact_name or not EMAIL_RE.match(email) or not phone:
+        if not contact_name or not EMAIL_RE.match(email) or len(phone) < 7:
             return {
                 "ok": False,
                 "error": "Valid full name, email address, and mobile number are required.",
             }
 
         description_lines = [
-            f"Product Model: {product_model}" if product_model else "",
-            f"Installment Plan: {monthly_installment}" if monthly_installment else "",
-            f"Notes: {notes.strip()}" if notes else "",
+            f"Product Model: {(product_model or '').strip()}" if product_model else "",
+            f"Installment Plan: {(monthly_installment or '').strip()}" if monthly_installment else "",
+            f"Notes: {(notes or '').strip()}" if notes else "",
         ]
 
         lead_vals = {

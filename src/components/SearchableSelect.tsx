@@ -316,7 +316,7 @@ export function SearchableSelect({
               />
             </div>
 
-            <div ref={listRef} className="max-h-60 overflow-y-auto py-0.5">
+            <div ref={listRef} className="max-h-[42dvh] sm:max-h-60 overflow-y-auto py-0.5">
               {needsMoreChars ? (
                 <div className="px-3 py-2 text-sm text-slate-800 dark:text-slate-300">
                   {minSearchMessage}
@@ -347,7 +347,7 @@ export function SearchableSelect({
                           data-option-index={flatIndex}
                           onMouseEnter={() => setHighlightIndex(flatIndex)}
                           onClick={() => handleSelect(opt.value)}
-                          className={`block w-full px-3 py-2 text-left text-sm transition-colors cursor-pointer ${
+                          className={`block w-full px-3 py-2.5 sm:py-2 text-left text-sm transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#3B82F6] font-medium text-white dark:bg-[#0B4DA2] dark:text-white'
                               : isSelected
@@ -378,7 +378,7 @@ export function SearchableSelect({
                   setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
                 }
               }}
-              className="max-h-80 overflow-y-auto py-1.5"
+              className="max-h-[48dvh] sm:max-h-80 overflow-y-auto py-1.5"
             >
               {groupedSections.map((section) => (
                 <div key={section.group ?? '__default'}>
@@ -403,7 +403,7 @@ export function SearchableSelect({
                           setHighlightIndex(flatIndex);
                         }}
                         onClick={() => handleSelect(opt.value)}
-                        className={`mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-sm transition-colors cursor-pointer ${
+                        className={`mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-[5px] px-2 py-2 sm:py-1.5 text-left text-sm transition-colors cursor-pointer ${
                           isHighlighted
                             ? 'bg-white/22 text-white'
                             : 'text-white/95 hover:bg-white/16'

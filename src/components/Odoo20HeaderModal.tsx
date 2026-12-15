@@ -209,7 +209,10 @@ export function Odoo20HeaderModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="odoo20-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm dark:bg-black/80"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm dark:bg-black/80 sm:p-4"
     >
       <div className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#0C1018] dark:text-slate-100 sm:p-6 lg:p-8">
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-white/10 pb-4">
@@ -221,7 +224,7 @@ export function Odoo20HeaderModal({
             </p>
             <h3
               id="odoo20-modal-title"
-              className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-950 dark:text-white"
+              className="mt-1 font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white"
             >
               {mode === 'credit'
                 ? 'Apply for Installment'
@@ -232,7 +235,7 @@ export function Odoo20HeaderModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+            className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -423,7 +426,7 @@ export function Odoo20HeaderModal({
                 type="button"
                 onClick={handleSyncCatalog}
                 disabled={syncLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B4DA2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#093E85] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#0B4DA2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#093E85] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncLoading ? 'animate-spin' : ''}`} />
                 {syncLoading ? 'Syncing...' : 'Sync Odoo 20 Catalog'}
@@ -439,15 +442,15 @@ export function Odoo20HeaderModal({
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-white/[0.04]">
+                <div className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 dark:bg-white/[0.04]">
                   {moduleFiles.map((file) => (
                     <button
                       key={file.id}
                       type="button"
                       onClick={() => setActiveFileId(file.id)}
-                      className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`whitespace-nowrap shrink-0 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         activeFile?.id === file.id
-                          ? 'bg-white text-slate-950 shadow-sm'
+                          ? 'bg-white text-slate-950 shadow-sm dark:bg-sky-400 dark:text-slate-950'
                           : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
@@ -460,7 +463,7 @@ export function Odoo20HeaderModal({
                   type="button"
                   onClick={handleCopyCode}
                   disabled={!activeFile}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                 >
                   {copiedCode ? (
                     <>

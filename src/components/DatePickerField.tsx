@@ -305,7 +305,7 @@ export function DatePickerField({
         <div
           role="dialog"
           aria-label={`${ariaLabel ?? 'Date'} calendar`}
-          className="absolute left-0 top-full z-40 mt-2.5 w-[308px] max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200/95 bg-white p-3.5 shadow-[0_18px_40px_-10px_rgba(15,23,42,0.22)] dark:border-white/15 dark:bg-[#0D131F] dark:shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)]"
+          className="absolute left-0 top-full z-40 mt-2.5 w-[min(308px,calc(100vw-2rem))] rounded-xl border border-slate-200/95 bg-white p-3.5 shadow-[0_18px_40px_-10px_rgba(15,23,42,0.22)] dark:border-white/15 dark:bg-[#0D131F] dark:shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)]"
         >
           {/* Top center pointer triangle */}
           <span
@@ -388,7 +388,7 @@ export function DatePickerField({
                           <button
                             type="button"
                             onClick={() => handlePickDay(day)}
-                            className={`relative mx-auto flex h-8 w-8 items-center justify-center rounded-md text-[13px] transition-colors cursor-pointer ${
+                            className={`relative mx-auto flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md text-[13px] transition-colors cursor-pointer ${
                               selected
                                 ? 'bg-[#0B4DA2] font-semibold text-white dark:bg-sky-400 dark:text-slate-950'
                                 : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'

@@ -169,7 +169,7 @@ export function TimePickerField({
         <div
           role="dialog"
           aria-label={`${ariaLabel} selector`}
-          className="absolute left-0 top-full z-40 mt-1 grid w-[176px] grid-cols-3 divide-x divide-slate-100 overflow-hidden rounded-md border border-slate-300 bg-white p-1 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.22)] dark:divide-white/10 dark:border-white/15 dark:bg-[#0D131F] dark:shadow-[0_18px_40px_-8px_rgba(0,0,0,0.88)]"
+          className="absolute left-0 top-full z-40 mt-1 grid w-[min(216px,calc(100vw-2rem))] grid-cols-3 divide-x divide-slate-100 overflow-hidden rounded-md border border-slate-300 bg-white p-1 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.22)] dark:divide-white/10 dark:border-white/15 dark:bg-[#0D131F] dark:shadow-[0_18px_40px_-8px_rgba(0,0,0,0.88)]"
         >
           {/* Hours column */}
           <div
@@ -184,7 +184,7 @@ export function TimePickerField({
                   type="button"
                   data-hour={h}
                   onClick={() => commitParts(h, activeMinute, activePeriod)}
-                  className={`flex h-[34px] w-full items-center justify-center rounded-[3px] text-[13px] tabular-nums transition-colors cursor-pointer ${
+                  className={`flex h-[40px] sm:h-[34px] w-full items-center justify-center rounded-[3px] text-[13px] tabular-nums transition-colors cursor-pointer ${
                     selected
                       ? 'bg-[#007BFF] font-semibold text-white dark:bg-[#0B4DA2]'
                       : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
@@ -209,7 +209,7 @@ export function TimePickerField({
                   type="button"
                   data-minute={m}
                   onClick={() => commitParts(activeHour, m, activePeriod)}
-                  className={`flex h-[34px] w-full items-center justify-center rounded-[3px] text-[13px] tabular-nums transition-colors cursor-pointer ${
+                  className={`flex h-[40px] sm:h-[34px] w-full items-center justify-center rounded-[3px] text-[13px] tabular-nums transition-colors cursor-pointer ${
                     selected
                       ? 'bg-[#007BFF] font-semibold text-white dark:bg-[#0B4DA2]'
                       : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
@@ -230,7 +230,7 @@ export function TimePickerField({
                   key={p}
                   type="button"
                   onClick={() => commitParts(activeHour, activeMinute, p)}
-                  className={`flex h-[34px] w-full items-center justify-center rounded-[3px] text-[13px] font-medium transition-colors cursor-pointer ${
+                  className={`flex h-[40px] sm:h-[34px] w-full items-center justify-center rounded-[3px] text-[13px] font-medium transition-colors cursor-pointer ${
                     selected
                       ? 'bg-[#007BFF] font-semibold text-white dark:bg-[#0B4DA2]'
                       : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'

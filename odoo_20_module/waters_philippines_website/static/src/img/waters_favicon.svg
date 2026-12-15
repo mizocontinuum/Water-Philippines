@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="watersBg" x1="12" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="55%" stop-color="#0B4DA2" />
+      <stop offset="100%" stop-color="#282B8C" />
+    </linearGradient>
+    <linearGradient id="dropShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M32 4.5C35.2 4.5 37.9 6.2 39.7 9.4L58.4 44.8C61.4 50.5 57.3 57.5 50.8 57.5H13.2C6.7 57.5 2.6 50.5 5.6 44.8L24.3 9.4C26.1 6.2 28.8 4.5 32 4.5Z"
+    fill="url(#watersBg)"
+  />
+  <!-- Top Center Drop -->
+  <path
+    d="M32 14.5C32 14.5 38.6 22.8 38.6 27.6C38.6 31.3 35.65 34.2 32 34.2C28.35 34.2 25.4 31.3 25.4 27.6C25.4 22.8 32 14.5 32 14.5Z"
+    fill="url(#dropShine)"
+  />
+  <!-- Bottom Left Drop -->
+  <path
+    d="M22.2 29.2C22.2 29.2 28.4 36.9 28.4 41.4C28.4 44.85 25.62 47.6 22.2 47.6C18.78 47.6 16 44.85 16 41.4C16 36.9 22.2 29.2 22.2 29.2Z"
+    fill="url(#dropShine)"
+  />
+  <!-- Bottom Right Drop -->
+  <path
+    d="M41.8 29.2C41.8 29.2 48 36.9 48 41.4C48 44.85 45.22 47.6 41.8 47.6C38.38 47.6 35.6 44.85 35.6 41.4C35.6 36.9 41.8 29.2 41.8 29.2Z"
+    fill="url(#dropShine)"
+  />
+</svg>

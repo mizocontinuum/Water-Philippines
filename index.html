@@ -9,6 +9,9 @@
     <meta property="og:description" content="Waters Philippines delivers alkaline, mineral-rich, and hydrogen-infused drinking water systems for homes and offices through the Bio-Mineral Pot and Dispenser line." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/assets/aistudio/image_b79e76a7.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/image_b79e76a7.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,13 +22,13 @@
       (function () {
         try {
           var saved = localStorage.getItem('waters-theme');
-          if (saved === 'light') {
-            document.documentElement.classList.remove('dark');
-          } else {
+          if (saved === 'dark') {
             document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
           }
         } catch (e) {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('dark');
         }
       })();
     </script>

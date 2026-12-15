@@ -1,22 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates xml:space="preserve">
   <t t-name="waters_website.WatersShowcase">
-    <section id="hero-3d-showcase-section" class="waters-showcase-section py-5">
-      <div class="container">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom pb-3 mb-4">
-          <div class="small text-secondary">
-            <strong class="waters-brand-blue" t-out="state.activeIndex + 1"/>
-            <span> / </span>
-            <span t-out="products.length"/>
-            <span class="mx-2">·</span>
+    <section
+      id="hero-3d-showcase-section"
+      class="waters-showcase-section py-4 py-sm-5 position-relative overflow-hidden"
+      t-on-pointermove="onSectionPointerMove"
+      t-on-pointerleave="onSectionPointerLeave"
+    >
+      <div class="waters-grid-tex" aria-hidden="true"/>
+
+      <div id="hero-3d-showcase" class="container waters-container position-relative" style="z-index: 2;">
+        <!-- Studio Header Strip -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 border-bottom pb-3 mb-4">
+          <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary">
+            <strong class="waters-brand-blue waters-tabular" t-out="String(state.activeIndex + 1).padStart(2, '0') + ' / ' + String(products.length).padStart(2, '0')"/>
+            <span class="text-muted">·</span>
             <strong class="text-dark">Waters Philippines</strong>
-            <span class="mx-2">·</span>
-            <span t-out="activeProduct.sub"/>
+            <span class="d-none d-sm-inline text-muted">·</span>
+            <span class="d-none d-sm-inline text-success fw-semibold" t-out="activeProduct.deliveryNote"/>
           </div>
-          <div class="d-flex gap-2">
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
             <button
               type="button"
-              class="btn btn-sm btn-outline-secondary rounded-3"
+              class="btn waters-outline-btn btn-sm text-nowrap"
               t-on-click="toggleAutoOrbit"
             >
               <t t-if="state.autoOrbit">Pause Orbit</t>
@@ -24,7 +31,15 @@
             </button>
             <button
               type="button"
-              class="btn btn-sm btn-primary waters-cta-btn rounded-3"
+              class="btn waters-outline-btn btn-sm text-nowrap"
+              t-on-click="openInspector"
+            >
+              <i class="fa fa-expand me-1" aria-hidden="true"/>
+              <span>3D Zoom</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary waters-cta-btn btn-sm text-nowrap"
               t-on-click="openCreditModal"
             >
               Apply for Installment
@@ -32,31 +47,35 @@
           </div>
         </div>
 
-        <div class="row align-items-center g-5">
-          <div class="col-lg-5">
-            <p class="small fw-semibold waters-brand-blue mb-1">
-              <span t-out="activeProduct.sub"/> · <span class="text-muted" t-out="activeProduct.spec"/>
+        <!-- Split 3D Stage & Left-Rail Product Details -->
+        <div class="row align-items-center g-4 g-lg-5">
+          <div class="col-lg-5 order-2 order-lg-1">
+            <p class="small fw-semibold waters-brand-blue mb-2">
+              <span t-out="activeProduct.sub"/>
+              <span class="mx-1 text-muted">·</span>
+              <span class="text-secondary fw-medium" t-out="activeProduct.spec"/>
             </p>
-            <h2 class="display-6 fw-bold text-uppercase text-dark" t-out="activeProduct.title"/>
-            <p class="text-secondary lh-lg mt-3" t-out="activeProduct.description"/>
+            <h2 class="waters-showcase-title text-uppercase text-dark mb-3" t-out="activeProduct.title"/>
+            <p class="text-secondary lh-lg mb-0" t-out="activeProduct.description"/>
 
             <div class="border-top pt-4 mt-4">
-              <p class="h2 fw-bold text-dark mb-1" t-out="activeProduct.priceLabel"/>
-              <p class="small text-secondary mb-3">
+              <p class="waters-price-display text-dark waters-tabular mb-1" t-out="activeProduct.priceLabel"/>
+              <p class="small text-secondary mb-3 waters-tabular">
                 Installment from <strong class="waters-brand-blue" t-out="activeProduct.monthly"/>
                 · <span t-out="activeProduct.downpayment"/>
               </p>
 
-              <div class="d-flex flex-wrap gap-2">
+              <div class="d-flex flex-column flex-sm-row flex-wrap gap-2">
                 <a
                   href="/shop"
-                  class="btn btn-primary waters-cta-btn px-4 py-2 fw-semibold rounded-3"
+                  class="btn btn-primary waters-cta-btn waters-btn-lg text-nowrap"
                 >
-                  Shop <span t-out="activeProduct.shortRail"/>
+                  <i class="fa fa-shopping-bag me-2" aria-hidden="true"/>
+                  <span>Shop <t t-out="activeProduct.shortRail"/></span>
                 </a>
                 <button
                   type="button"
-                  class="btn btn-outline-secondary px-4 py-2 fw-semibold rounded-3"
+                  class="btn waters-outline-btn waters-btn-lg text-nowrap"
                   t-on-click="openCreditModal"
                 >
                   Installment Inquiry
@@ -65,40 +84,230 @@
             </div>
           </div>
 
-          <div class="col-lg-7">
-            <div class="waters-stage-box rounded-4 p-4 text-center position-relative">
-              <div class="waters-backdrop-word" t-out="activeProduct.backdropWord"/>
-              <img
-                t-att-src="activeProduct.image"
-                t-att-alt="activeProduct.title"
-                class="img-fluid waters-product-cutout position-relative"
-                style="max-height: 360px;"
-              />
+          <div class="col-lg-7 order-1 order-lg-2">
+            <!-- Interactive 3D Coverflow Swipe Stage -->
+            <div
+              t-ref="stage3d"
+              tabindex="0"
+              role="region"
+              aria-roledescription="3D product carousel"
+              aria-label="Interactive 3D Waters Bio-Mineral Pot Showcase"
+              t-att-class="'waters-3d-stage rounded-4 position-relative d-flex align-items-center justify-content-center ' + (state.isDragging ? 'is-dragging' : '')"
+              t-on-pointerdown="onStagePointerDown"
+              t-on-keydown="onStageKeyDown"
+              t-on-mouseenter="() => this.setPaused(true)"
+              t-on-mouseleave="() => this.setPaused(false)"
+            >
+              <div class="waters-stage-aura" t-att-style="getAuraStyle()"/>
+              <div class="waters-backdrop-word" t-att-style="getBackdropStyle()" t-out="activeProduct.backdropWord"/>
+
+              <div class="waters-coverflow-track">
+                <t t-foreach="products" t-as="item" t-key="item.id">
+                  <t t-set="meta" t-value="getSlideMeta(item_index)"/>
+                  <div
+                    t-att-aria-hidden="!meta.isActive and !meta.isNeighbor"
+                    t-att-class="'waters-coverflow-unit ' + (meta.isActive ? 'is-active' : (meta.isNeighbor ? 'is-neighbor' : ''))"
+                    t-att-style="meta.style"
+                    t-on-mouseenter="() => this.setHoveredIndex(item_index)"
+                    t-on-mouseleave="() => this.setHoveredIndex(null)"
+                    t-on-click="() => this.onUnitClick(item_index)"
+                  >
+                    <div class="waters-unit-img-wrap">
+                      <img
+                        t-att-src="item.image"
+                        t-att-alt="item.title"
+                        draggable="false"
+                        class="img-fluid waters-product-cutout"
+                      />
+                    </div>
+                    <div class="waters-pedestal-disc"/>
+                    <div class="waters-pedestal-shadow"/>
+                    <span
+                      t-if="meta.isNeighbor"
+                      class="waters-neighbor-label"
+                      t-out="item.shortRail"
+                    />
+                  </div>
+                </t>
+              </div>
             </div>
 
-            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-4">
+            <!-- Prev / Swipe Dots + Model Dock / Next -->
+            <div class="d-flex align-items-center justify-content-center gap-2 mt-3 mt-sm-4">
               <button
                 type="button"
-                class="btn btn-sm btn-outline-secondary rounded-3"
+                class="btn waters-icon-btn flex-shrink-0"
+                aria-label="Previous model"
                 t-on-click="prevProduct"
               >
-                ‹ Prev
+                <i class="fa fa-chevron-left" aria-hidden="true"/>
               </button>
-              <t t-foreach="products" t-as="item" t-key="item.id">
-                <button
-                  type="button"
-                  t-att-class="'btn btn-sm rounded-3 ' + (item_index === state.activeIndex ? 'btn-primary waters-cta-btn' : 'btn-outline-secondary')"
-                  t-on-click="() => this.selectProduct(item_index)"
-                  t-out="item.shortRail"
-                />
-              </t>
+
+              <div class="d-flex d-md-none flex-wrap align-items-center justify-content-center gap-1 px-1">
+                <t t-foreach="products" t-as="dotItem" t-key="dotItem.id">
+                  <button
+                    type="button"
+                    t-att-aria-label="'View ' + dotItem.title"
+                    class="waters-dot-btn"
+                    t-on-click="() => this.selectProduct(dotItem_index)"
+                  >
+                    <span t-att-class="'waters-dot ' + (dotItem_index === state.activeIndex ? 'active' : '')"/>
+                  </button>
+                </t>
+              </div>
+
+              <div class="waters-model-dock d-none d-md-flex align-items-center gap-1 p-1">
+                <t t-foreach="products" t-as="item" t-key="item.id">
+                  <button
+                    type="button"
+                    t-att-class="'btn waters-dock-tab text-nowrap ' + (item_index === state.activeIndex ? 'active' : '')"
+                    t-on-click="() => this.selectProduct(item_index)"
+                    t-out="item.shortRail"
+                  />
+                </t>
+              </div>
+
               <button
                 type="button"
-                class="btn btn-sm btn-outline-secondary rounded-3"
+                class="btn waters-icon-btn flex-shrink-0"
+                aria-label="Next model"
                 t-on-click="nextProduct"
               >
-                Next ›
+                <i class="fa fa-chevron-right" aria-hidden="true"/>
               </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Studio Zoom & Hotspot Inspector Modal -->
+      <div
+        t-if="state.inspectOpen"
+        class="modal d-block waters-modal-backdrop"
+        tabindex="-1"
+        role="dialog"
+        aria-modal="true"
+        t-att-aria-label="'3D Inspector for ' + activeProduct.title"
+        t-on-click="(ev) => ev.target === ev.currentTarget and this.closeInspector()"
+      >
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl p-2 p-sm-3">
+          <div class="modal-content waters-modal-shell overflow-hidden">
+            <div class="modal-body p-0">
+              <div class="row g-0">
+                <div
+                  class="col-12 col-lg-7 waters-inspector-canvas position-relative d-flex align-items-center justify-content-center p-4"
+                  t-on-pointerdown="onInspectPointerDown"
+                  t-on-pointermove="onInspectPointerMove"
+                  t-on-pointerup="onInspectPointerUp"
+                  t-on-pointerleave="onInspectPointerUp"
+                >
+                  <div class="waters-inspector-badge">
+                    <i class="fa fa-refresh me-1" aria-hidden="true"/>
+                    <span>Drag to tilt 3D · Zoom <t t-out="state.inspectZoom.toFixed(1)"/>x</span>
+                  </div>
+
+                  <div class="waters-inspector-stage" t-att-style="getInspectorTransformStyle()">
+                    <img
+                      t-att-src="activeProduct.image"
+                      t-att-alt="activeProduct.title"
+                      draggable="false"
+                      class="img-fluid waters-product-cutout"
+                      style="max-height: 290px;"
+                    />
+                    <t t-foreach="activeProduct.hotspots" t-as="hs" t-key="hs.id">
+                      <button
+                        type="button"
+                        t-att-aria-label="hs.label"
+                        t-att-style="'top:' + hs.top + '; left:' + hs.left + ';'"
+                        class="waters-hotspot-btn"
+                        t-on-click="() => this.selectHotspot(hs.id)"
+                      >
+                        <span t-att-class="'waters-hotspot-pin ' + (activeHotspot.id === hs.id ? 'active' : '')"/>
+                      </button>
+                    </t>
+                  </div>
+
+                  <div class="waters-zoom-bar">
+                    <button
+                      type="button"
+                      class="btn btn-sm waters-zoom-btn"
+                      aria-label="Zoom out"
+                      t-on-click="() => this.adjustZoom(-0.25)"
+                    >
+                      <i class="fa fa-search-minus" aria-hidden="true"/>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm waters-zoom-btn fw-semibold px-2"
+                      t-on-click="resetInspector"
+                    >
+                      Reset
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm waters-zoom-btn"
+                      aria-label="Zoom in"
+                      t-on-click="() => this.adjustZoom(0.25)"
+                    >
+                      <i class="fa fa-search-plus" aria-hidden="true"/>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="col-12 col-lg-5 bg-white p-4 d-flex flex-column justify-content-between border-top border-lg-0">
+                  <div>
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                      <div>
+                        <small class="fw-bold waters-brand-blue d-block" t-out="activeProduct.sub"/>
+                        <h3 class="h4 fw-bold text-dark mb-0" t-out="activeProduct.title"/>
+                      </div>
+                      <button
+                        type="button"
+                        class="btn waters-icon-btn"
+                        aria-label="Close inspector"
+                        t-on-click="closeInspector"
+                      >
+                        <i class="fa fa-times" aria-hidden="true"/>
+                      </button>
+                    </div>
+
+                    <div class="d-flex align-items-baseline gap-2 mb-4">
+                      <span class="h4 fw-bold text-dark waters-tabular mb-0" t-out="activeProduct.priceLabel"/>
+                      <span class="small fw-semibold waters-brand-blue waters-tabular" t-out="'or ' + activeProduct.monthly"/>
+                    </div>
+
+                    <p class="small text-muted fw-semibold mb-2">Component Breakdown</p>
+                    <div class="d-grid gap-2">
+                      <t t-foreach="activeProduct.hotspots" t-as="hs" t-key="hs.id">
+                        <button
+                          type="button"
+                          t-att-class="'waters-hotspot-card text-start p-3 ' + (activeHotspot.id === hs.id ? 'active' : '')"
+                          t-on-click="() => this.selectHotspot(hs.id)"
+                        >
+                          <strong class="d-block small text-dark" t-out="hs.label"/>
+                          <small class="text-secondary" t-out="hs.detail"/>
+                        </button>
+                      </t>
+                    </div>
+                  </div>
+
+                  <div class="d-grid gap-2 mt-4 pt-3 border-top">
+                    <a
+                      href="/shop"
+                      class="btn btn-primary waters-cta-btn waters-btn-lg text-nowrap"
+                    >
+                      Order <t t-out="activeProduct.shortRail"/>
+                    </a>
+                    <button
+                      type="button"
+                      class="btn waters-outline-btn waters-btn-lg text-nowrap"
+                      t-on-click="() => { this.closeInspector(); this.openCreditModal(); }"
+                    >
+                      Apply for Installment
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -107,26 +316,30 @@
       <!-- Credit Application Modal -->
       <div
         t-if="state.creditOpen"
-        class="modal d-block"
+        class="modal d-block waters-modal-backdrop"
         tabindex="-1"
         role="dialog"
-        style="background: rgba(15, 23, 42, 0.55);"
+        aria-modal="true"
+        aria-label="Apply for Installment"
+        t-on-click="(ev) => ev.target === ev.currentTarget and this.closeCreditModal()"
       >
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-          <div class="modal-content rounded-4 border-0 shadow-lg p-3">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg p-2 p-sm-3">
+          <div class="modal-content waters-modal-shell p-2 p-sm-4">
             <div class="modal-header border-bottom">
               <div>
                 <small class="fw-semibold waters-brand-blue d-block">
                   Waters Philippines · Installment Program
                 </small>
-                <h5 class="modal-title fw-bold">Apply for Installment</h5>
+                <h5 class="modal-title fw-bold text-dark">Apply for Installment</h5>
               </div>
               <button
                 type="button"
-                class="btn-close"
+                class="btn waters-icon-btn"
                 aria-label="Close"
                 t-on-click="closeCreditModal"
-              />
+              >
+                <i class="fa fa-times" aria-hidden="true"/>
+              </button>
             </div>
 
             <div class="modal-body">
@@ -141,7 +354,7 @@
               <form t-else="" t-on-submit.prevent="submitCreditApplication" class="row g-3">
                 <div class="col-12">
                   <label class="form-label small fw-semibold">Model Plan</label>
-                  <select class="form-select" t-model="state.form.productModel">
+                  <select class="form-select waters-form-control" t-model="state.form.productModel">
                     <t t-foreach="products" t-as="p" t-key="p.id">
                       <option t-att-value="p.title" t-out="p.title + ' (' + p.priceLabel + ' · ' + p.monthly + ')'"/>
                     </t>
@@ -149,25 +362,25 @@
                 </div>
                 <div class="col-md-6">
                   <label class="form-label small fw-semibold">Full Name</label>
-                  <input type="text" class="form-control" t-model="state.form.contactName" required="required"/>
+                  <input type="text" class="form-control waters-form-control" t-model="state.form.contactName" required="required"/>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label small fw-semibold">Mobile Number</label>
-                  <input type="tel" class="form-control" t-model="state.form.phone" required="required"/>
+                  <input type="tel" class="form-control waters-form-control waters-tabular" t-model="state.form.phone" required="required"/>
                 </div>
                 <div class="col-12">
                   <label class="form-label small fw-semibold">Email Address</label>
-                  <input type="email" class="form-control" t-model="state.form.email" required="required"/>
+                  <input type="email" class="form-control waters-form-control" t-model="state.form.email" required="required"/>
                 </div>
                 <div class="col-12">
                   <label class="form-label small fw-semibold">Delivery City &amp; Notes (Optional)</label>
-                  <textarea class="form-control" rows="2" t-model="state.form.notes"/>
+                  <textarea class="form-control waters-form-control" rows="2" t-model="state.form.notes"/>
                 </div>
                 <div t-if="state.error" class="col-12 text-danger small fw-semibold" t-out="state.error"/>
-                <div class="col-12 text-end">
+                <div class="col-12 d-grid d-sm-flex justify-content-sm-end pt-2">
                   <button
                     type="submit"
-                    class="btn btn-primary waters-cta-btn px-4 fw-semibold"
+                    class="btn btn-primary waters-cta-btn waters-btn-lg text-nowrap"
                     t-att-disabled="state.submitting"
                   >
                     <t t-if="state.submitting">Submitting...</t>

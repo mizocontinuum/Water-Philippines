@@ -24,7 +24,7 @@ const SYSTEM_STAGES: SystemStage[] = [
       'Fine-pore ceramic dome and activated carbon stages purify tap water cleanly with zero power.',
     metric: 'Non-electric gravity',
     pinTop: '19%',
-    pinLeft: '79%',
+    pinLeft: '76%',
     glowTop: '22%',
   },
   {
@@ -35,7 +35,7 @@ const SYSTEM_STAGES: SystemStage[] = [
       'Natural bio-mineral stones replenish essential trace minerals for crisp freshness in the glass tank.',
     metric: '20+ trace minerals',
     pinTop: '50%',
-    pinLeft: '17%',
+    pinLeft: '20%',
     glowTop: '51%',
   },
   {
@@ -46,7 +46,7 @@ const SYSTEM_STAGES: SystemStage[] = [
       'Alkaline conditioning maintains an approximate pH 7.5–8.5 balance through the stainless faucet.',
     metric: '~pH 7.5–8.5 balanced',
     pinTop: '68%',
-    pinLeft: '75%',
+    pinLeft: '74%',
     glowTop: '69%',
   },
 ];
@@ -439,7 +439,7 @@ export function OverviewHeroSection({
                             left: stage.pinLeft,
                             transform: 'translate(-50%, -50%) translateZ(48px)',
                           }}
-                          className="group absolute flex min-h-[36px] min-w-[36px] items-center justify-center p-1.5 cursor-pointer focus:outline-none"
+                          className="group absolute flex min-h-[44px] min-w-[44px] items-center justify-center p-1.5 cursor-pointer focus:outline-none"
                         >
                           {isActive && (
                             <span className="hotspot-ping absolute inset-1 rounded-full bg-[#0B4DA2]/35 dark:bg-sky-400/45" />
