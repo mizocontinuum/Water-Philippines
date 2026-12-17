@@ -389,17 +389,29 @@ export default function App() {
     navigateToPage('credit', { productId });
   };
 
-  const navigateToCash = () => {\n    navigateToPage('cash');\n  };
+  const navigateToCash = () => {
+    navigateToPage('cash');
+  };
 
-  const navigateToRegistration = () => {\n    navigateToPage('registration');\n  };
+  const navigateToRegistration = () => {
+    navigateToPage('registration');
+  };
 
-  const navigateToStories = () => {\n    navigateToPage('stories');\n  };
+  const navigateToStories = () => {
+    navigateToPage('stories');
+  };
 
-  const navigateToEarning = () => {\n    navigateToPage('earning');\n  };
+  const navigateToEarning = () => {
+    navigateToPage('earning');
+  };
 
-  const navigateToWhyJoin = () => {\n    navigateToPage('why-join');\n  };
+  const navigateToWhyJoin = () => {
+    navigateToPage('why-join');
+  };
 
-  const navigateToContact = () => {\n    navigateToPage('contact');\n  };
+  const navigateToContact = () => {
+    navigateToPage('contact');
+  };
 
   const navigateToHomeSection = (sectionId: string) => {
     if (activePage !== 'home') {
