@@ -11,7 +11,7 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-padding-top: 84px;
     background-color: #f7faff;
     color: #0f172a;
@@ -81,6 +81,75 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Smooth inertial scroll (Lenis) integration */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* Zero-blur GPU-composited studio light shafts */
+.studio-beam-sky {
+  background: radial-gradient(
+    ellipse 62% 76% at 50% 28%,
+    rgba(125, 211, 252, 0.22) 0%,
+    rgba(186, 230, 253, 0.1) 42%,
+    transparent 74%
+  );
+}
+
+html.dark .studio-beam-sky {
+  background: radial-gradient(
+    ellipse 62% 76% at 50% 28%,
+    rgba(56, 189, 248, 0.15) 0%,
+    rgba(14, 165, 233, 0.05) 45%,
+    transparent 74%
+  );
+}
+
+.studio-beam-soft {
+  background: radial-gradient(
+    ellipse 62% 76% at 50% 24%,
+    rgba(186, 230, 253, 0.22) 0%,
+    rgba(224, 242, 254, 0.08) 46%,
+    transparent 74%
+  );
+}
+
+html.dark .studio-beam-soft {
+  background: radial-gradient(
+    ellipse 62% 76% at 50% 24%,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(56, 189, 248, 0.035) 46%,
+    transparent 74%
+  );
+}
+
+.studio-beam-cyan {
+  background: radial-gradient(
+    ellipse 62% 76% at 50% 28%,
+    rgba(165, 243, 252, 0.22) 0%,
+    rgba(186, 230, 253, 0.08) 44%,
+    transparent 74%
+  );
+}
+
+html.dark .studio-beam-cyan {
+  background: radial-gradient(
+    ellipse 62% 76% at 50% 28%,
+    rgba(34, 211, 238, 0.13) 0%,
+    rgba(56, 189, 248, 0.04) 45%,
+    transparent 74%
+  );
 }
 
 /* Higgsfield-Inspired Studio Hairline & Surface Accents */
@@ -159,25 +228,24 @@ html.dark .cf-root {
   left: 50%;
   top: 24%;
   transform: translateX(-50%);
-  width: 620px;
-  height: 340px;
+  width: 680px;
+  height: 360px;
   border-radius: 9999px;
   background: radial-gradient(
     ellipse at center,
-    rgba(56, 189, 248, 0.22),
-    rgba(15, 93, 187, 0.11) 55%,
-    transparent 78%
+    rgba(56, 189, 248, 0.16) 0%,
+    rgba(15, 93, 187, 0.08) 44%,
+    transparent 74%
   );
-  filter: blur(115px);
   pointer-events: none;
 }
 
 html.dark .aurora-mid {
   background: radial-gradient(
     ellipse at center,
-    rgba(56, 189, 248, 0.18),
-    rgba(14, 165, 233, 0.09) 55%,
-    transparent 78%
+    rgba(56, 189, 248, 0.14) 0%,
+    rgba(14, 165, 233, 0.06) 44%,
+    transparent 74%
   );
 }
 
@@ -234,7 +302,7 @@ html.dark .cf-product-img {
   height: 8px;
   border-radius: 9999px;
   background: rgba(15, 93, 187, 0.22);
-  transition: all 0.35s ease;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
 }
 
@@ -259,6 +327,47 @@ html.dark .dot:hover {
 html.dark .dot.active {
   background: linear-gradient(90deg, #38bdf8, #ffffff);
   box-shadow: 0 4px 16px rgba(56, 189, 248, 0.42);
+}
+
+/* Higgsfield-Inspired Optical Glint Sweep for Studio Buttons */
+.studio-btn-glint {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-btn-glint::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 28%,
+      rgba(255, 255, 255, 0.34) 50%,
+      transparent 72%
+    );
+    transform: translateX(-125%);
+    opacity: 0;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+    z-index: 1;
+  }
+
+  .studio-btn-glint:hover::after,
+  .studio-btn-glint:focus-visible::after {
+    transform: translateX(125%);
+    opacity: 1;
+  }
+
+  html.dark .studio-btn-glint::after {
+    background: linear-gradient(
+      115deg,
+      transparent 28%,
+      rgba(56, 189, 248, 0.28) 50%,
+      transparent 72%
+    );
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

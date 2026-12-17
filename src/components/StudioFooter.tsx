@@ -1,5 +1,8 @@
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowUp, Mail, MapPin, Phone } from 'lucide-react';
 import type { ShopCategory } from '../data/products';
+import { inViewRevealProps, studioTapProps } from '../utils/motion';
+import { smoothScrollToTop } from '../utils/scroll';
 
 interface StudioFooterProps {
   onNavigateHomeSection: (sectionId: string) => void;
@@ -24,6 +27,7 @@ export function StudioFooter({
   onNavigateWhyJoin,
   onNavigateContact,
 }: StudioFooterProps) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <footer className="relative w-full overflow-hidden border-t border-slate-200/80 bg-[#F7FAFF] text-slate-700 dark:border-white/[0.08] dark:bg-[#04060B] dark:text-slate-300">
       <span aria-hidden="true" className="studio-rim-top" />
@@ -32,18 +36,22 @@ export function StudioFooter({
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         <div className="grid-tex absolute inset-0 opacity-30 dark:opacity-45" />
-        <div className="absolute -bottom-24 left-1/2 h-48 w-[520px] -translate-x-1/2 rounded-full bg-sky-300/15 blur-3xl dark:bg-sky-500/10" />
+        <div className="studio-beam-sky absolute -bottom-24 left-1/2 h-56 w-[560px] -translate-x-1/2 rounded-full opacity-80" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+      <motion.div
+        {...inViewRevealProps(prefersReducedMotion)}
+        className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12"
+      >
         <div className="grid grid-cols-1 gap-8 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10">
           {/* Brand & HQ Column */}
           <div className="lg:col-span-5">
             <div className="flex items-center gap-3">
-              <button
+              <motion.button
                 type="button"
                 onClick={() => onNavigateHomeSection('top')}
                 aria-label="Waters Philippines Home"
+                {...studioTapProps(prefersReducedMotion)}
                 className="rounded-xl bg-white px-2.5 py-1.5 ring-1 ring-slate-200/80 transition-opacity hover:opacity-85 dark:ring-0 cursor-pointer"
               >
                 <img
@@ -52,7 +60,7 @@ export function StudioFooter({
                   referrerPolicy="no-referrer"
                   className="h-7 w-auto object-contain"
                 />
-              </button>
+              </motion.button>
               <span className="tabular-nums text-xs font-semibold text-[#0B4DA2] dark:text-sky-400">
                 1995–2026 &middot; 31 Years Strong
               </span>
@@ -236,16 +244,17 @@ export function StudioFooter({
             © 2026 Waters Philippines Inc. &middot; Bio-Mineral Pot Noah Series
             &amp; Wellness Systems.
           </p>
-          <button
+          <motion.button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => smoothScrollToTop(false)}
+            {...studioTapProps(prefersReducedMotion)}
             className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer"
           >
             <ArrowUp className="h-3.5 w-3.5" />
             <span>Back to top</span>
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
     </footer>
   );
 }

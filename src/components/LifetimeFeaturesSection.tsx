@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { CheckCircle2, Droplets, ShieldCheck } from 'lucide-react';
-import { inViewRevealProps } from '../utils/motion';
+import { STUDIO_EASE, inViewRevealProps } from '../utils/motion';
 
 interface FeatureSpec {
   label: string;
@@ -505,28 +505,31 @@ export function LifetimeFeaturesSection({
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-75" />
-        <div className="absolute left-1/4 -top-24 h-[460px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/20 via-transparent to-transparent blur-3xl dark:from-sky-400/10" />
+        <div className="studio-beam-soft absolute left-1/4 -top-24 h-[480px] w-88 -rotate-18" />
         <div
-          className="absolute -right-28 top-6 h-[400px] w-[400px] rounded-full blur-[130px]"
+          className="absolute -right-28 top-6 h-[440px] w-[440px] rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 72%)'
-              : 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%)',
+              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 70%)',
           }}
         />
         <div
-          className="absolute -left-24 bottom-0 h-[360px] w-[440px] rounded-full blur-[130px]"
+          className="absolute -left-24 bottom-0 h-[400px] w-[480px] rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.1) 0%, transparent 74%)'
-              : 'radial-gradient(circle, rgba(11, 77, 162, 0.09) 0%, transparent 74%)',
+              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.09) 0%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(11, 77, 162, 0.08) 0%, transparent 72%)',
           }}
         />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Editorial Section Header */}
-        <div className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10">
+        <motion.div
+          {...inViewRevealProps(prefersReducedMotion)}
+          className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10"
+        >
           <div className="lg:col-span-8">
             <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
               Standard Equipment · Free Lifetime Features
@@ -555,14 +558,19 @@ export function LifetimeFeaturesSection({
               Built into every Noah Series system
             </span>
           </div>
-        </div>
+        </motion.div>
 
         {/* Dual Hardware Feature Grid */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:mt-10 lg:grid-cols-2 lg:gap-7">
           {LIFETIME_FEATURES.map((item, idx) => (
             <motion.article
               key={item.id}
-              {...inViewRevealProps(prefersReducedMotion, idx * 0.08)}
+              {...inViewRevealProps(prefersReducedMotion, idx * 0.04)}
+              whileHover={
+                prefersReducedMotion
+                  ? undefined
+                  : { y: -3, transition: { duration: 0.16, ease: STUDIO_EASE } }
+              }
               className="relative flex w-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white shadow-[0_22px_54px_-30px_rgba(11,77,162,0.18)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_68px_-30px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/35"
             >
               <span aria-hidden="true" className="studio-rim-top" />
@@ -586,9 +594,21 @@ export function LifetimeFeaturesSection({
                   </span>
                 </div>
 
-                <div className="mt-3 flex items-center justify-center py-1.5">
+                <motion.div
+                  animate={
+                    prefersReducedMotion
+                      ? undefined
+                      : { y: [0, -4, 0] }
+                  }
+                  transition={{
+                    repeat: Infinity,
+                    duration: 5.4 + idx * 0.6,
+                    ease: 'easeInOut',
+                  }}
+                  className="mt-3 flex items-center justify-center py-1.5"
+                >
                   <FeatureSchematic id={item.id} isDark={isDark} />
-                </div>
+                </motion.div>
               </div>
 
               {/* Structured Editorial Details & Specification Breakdown */}

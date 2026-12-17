@@ -6,7 +6,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -25,10 +25,16 @@ import {
 } from './SearchableSelect';
 import { getCircularDiff } from '../utils/carousel';
 import { submitOdooLead } from '../utils/leads';
+import { smoothScrollToTop } from '../utils/scroll';
 import {
   CAROUSEL_DRAG_SPRING,
   CAROUSEL_SETTLE_SPRING,
+  STUDIO_EASE,
   fadeSwapMotionProps,
+  pageEnterMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
+  studioTapProps,
 } from '../utils/motion';
 
 interface MemberRegistrationPageProps {
@@ -74,6 +80,7 @@ function FileInputRow({
   accept,
   onChange,
 }: FileInputRowProps) {
+  const prefersReducedMotion = useReducedMotion();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   return (
@@ -93,30 +100,38 @@ function FileInputRow({
           onChange={(e) => onChange(e.target.files?.[0] ?? null)}
           className="sr-only"
         />
-        <button
+        <motion.button
           type="button"
+          {...studioTapProps(prefersReducedMotion)}
           onClick={() => inputRef.current?.click()}
           className="min-h-[42px] shrink-0 border-r border-slate-200/95 bg-slate-100 px-3.5 py-2 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-200/75 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.1] cursor-pointer"
         >
           Choose File
-        </button>
+        </motion.button>
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2">
           <span className="truncate text-[13px] text-slate-600 dark:text-slate-300">
             {file ? file.name : 'No file chosen'}
           </span>
-          {file && (
-            <button
-              type="button"
-              onClick={() => {
-                if (inputRef.current) inputRef.current.value = '';
-                onChange(null);
-              }}
-              aria-label={`Remove ${label}`}
-              className="grid min-h-[28px] min-w-[28px] shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+          <AnimatePresence initial={false}>
+            {file && (
+              <motion.button
+                key="remove-file"
+                type="button"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                {...studioIconTapProps(prefersReducedMotion)}
+                onClick={() => {
+                  if (inputRef.current) inputRef.current.value = '';
+                  onChange(null);
+                }}
+                aria-label={`Remove ${label}`}
+                className="grid min-h-[28px] min-w-[28px] shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>
@@ -294,7 +309,7 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
       {/* Ambient Atmospheric Studio Halo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-[340px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[76px]"
+        className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-[380px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full"
         style={{
           background: isDark
             ? 'radial-gradient(ellipse at center, rgba(56, 189, 248, 0.2) 0%, rgba(11, 77, 162, 0.1) 48%, transparent 74%)'
@@ -532,6 +547,7 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
                       src={slide.image}
                       alt={slide.title}
                       draggable={false}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="max-h-full max-w-full w-auto select-none object-contain"
                       style={{
@@ -574,40 +590,38 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
 
       {/* Higgsfield-Inspired Editorial Hero Product Detail Stage */}
       <div className="relative z-20 mt-1 w-full max-w-[420px] px-4 text-center">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeSlide.id}
-            {...fadeSwapMotionProps(prefersReducedMotion)}
-          >
-            <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#0B4DA2] dark:text-sky-400">
-              <span className="font-mono tabular-nums tracking-wider">
-                {String(active + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-              </span>
-              <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
-                ·
-              </span>
-              <span>{activeSlide.sub}</span>
-            </div>
+        <motion.div
+          key={activeSlide.id}
+          {...fadeSwapMotionProps(prefersReducedMotion)}
+        >
+          <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#0B4DA2] dark:text-sky-400">
+            <span className="font-mono tabular-nums tracking-wider">
+              {String(active + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+            </span>
+            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
+              ·
+            </span>
+            <span>{activeSlide.sub}</span>
+          </div>
 
-            <h3 className="mt-1.5 font-display text-xl font-bold tracking-tight text-slate-950 dark:text-white lg:text-2xl">
-              {activeSlide.title}
-            </h3>
+          <h3 className="mt-1.5 font-display text-xl font-bold tracking-tight text-slate-950 dark:text-white lg:text-2xl">
+            {activeSlide.title}
+          </h3>
 
-            <p className="mt-1 text-[13.5px] font-medium text-slate-600 dark:text-slate-300">
-              {activeSlide.spec}
-            </p>
+          <p className="mt-1 text-[13.5px] font-medium text-slate-600 dark:text-slate-300">
+            {activeSlide.spec}
+          </p>
 
-            <div className="mx-auto mt-3 flex max-w-[360px] flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border-t border-slate-300/70 pt-2.5 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
-              <span className="font-semibold text-slate-800 tabular-nums dark:text-slate-200">
-                {activeSlide.priceLabel}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{activeSlide.monthly}</span>
-              <span aria-hidden="true">·</span>
-              <span>{activeSlide.deliveryNote}</span>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+          <div className="mx-auto mt-3 flex max-w-[360px] flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border-t border-slate-300/70 pt-2.5 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
+            <span className="font-semibold text-slate-800 tabular-nums dark:text-slate-200">
+              {activeSlide.priceLabel}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{activeSlide.monthly}</span>
+            <span aria-hidden="true">·</span>
+            <span>{activeSlide.deliveryNote}</span>
+          </div>
+        </motion.div>
 
         {/* Minimalist Orbit Progress Selector */}
         <div
@@ -616,23 +630,24 @@ const Showcase3DCarousel = memo(function Showcase3DCarousel() {
           className="mt-3 flex items-center justify-center gap-0.5"
         >
           {WATERS_PRODUCTS.map((slide, idx) => (
-            <button
+            <motion.button
               key={slide.id}
               type="button"
               role="tab"
               aria-selected={idx === active}
               aria-label={`View ${slide.title}`}
+              {...studioTapProps(prefersReducedMotion)}
               onClick={() => setActive(idx)}
               className="group flex min-h-[40px] cursor-pointer items-center px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4DA2] dark:focus-visible:outline-sky-400"
             >
               <span
-                className={`block h-[3px] rounded-full transition-all duration-300 ${
+                className={`block h-[3px] rounded-full transition-[width,background-color] duration-300 ${
                   idx === active
                     ? 'w-7 bg-[#0B4DA2] dark:bg-sky-400'
                     : 'w-2 bg-slate-300/85 group-hover:bg-slate-400 dark:bg-white/20 dark:group-hover:bg-white/40'
                 }`}
               />
-            </button>
+            </motion.button>
           ))}
         </div>
       </div>
@@ -644,6 +659,13 @@ export function MemberRegistrationPage({
   onBackHome,
 }: MemberRegistrationPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const beamDriftY = useTransform(scrollYProgress, [0, 1], [0, 72]);
+
   // Basic Information
   const [selfPicture, setSelfPicture] = useState<File | null>(null);
   const [idPicture, setIdPicture] = useState<File | null>(null);
@@ -878,7 +900,7 @@ export function MemberRegistrationPage({
         email: email.trim(),
         attachments,
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      smoothScrollToTop(false);
     } catch {
       setSubmitError('Network error submitting registration. Please try again.');
     } finally {
@@ -896,32 +918,35 @@ export function MemberRegistrationPage({
 
   return (
     <section
+      ref={sectionRef}
       id="member-registration-page"
       className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
       {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
-      <div
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        style={prefersReducedMotion ? undefined : { y: beamDriftY }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden will-change-transform"
       >
         <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
-        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
-        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
-        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="studio-beam-sky absolute -left-24 -top-28 h-[560px] w-96 -rotate-18" />
+        <div className="studio-beam-soft absolute left-1/3 -top-32 h-[580px] w-88 -rotate-18" />
+        <div className="studio-beam-cyan absolute -right-12 -top-24 h-[560px] w-96 -rotate-18" />
         <div className="aurora-mid opacity-85" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         {/* Top Studio Context Bar */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-          <button
+          <motion.button
             type="button"
+            {...studioTapProps(prefersReducedMotion)}
             onClick={onBackHome}
             className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
-          </button>
+          </motion.button>
 
           <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
             Waters Philippines Inc. &middot; Member &amp; Partner Onboarding
@@ -932,12 +957,11 @@ export function MemberRegistrationPage({
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
           {/* LEFT SIDE: Detailed Registration Form */}
           <div className="relative z-20 w-full max-w-[730px] mx-auto lg:mx-0 lg:w-[53%] lg:shrink-0 xl:w-[52%]">
-            <AnimatePresence mode="wait">
-              {submittedReceipt ? (
+            {submittedReceipt ? (
                 <motion.div
                   key="registration-receipt"
                   {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
+                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] dark:border-white/12 dark:bg-[#0B101A]/98 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
                 >
                 <span aria-hidden="true" className="studio-rim-top" />
                 <div className="flex items-center gap-3.5">
@@ -996,20 +1020,22 @@ export function MemberRegistrationPage({
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <button
+                  <motion.button
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={resetForm}
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                   >
                     New Registration
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    {...studioButtonMotionProps(prefersReducedMotion)}
                     onClick={onBackHome}
-                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    className="studio-btn-glint inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Return to Home
-                  </button>
+                  </motion.button>
                 </div>
                 <span aria-hidden="true" className="studio-rim-bottom" />
               </motion.div>
@@ -1019,17 +1045,37 @@ export function MemberRegistrationPage({
                 {...fadeSwapMotionProps(prefersReducedMotion)}
                 onSubmit={handleSubmit}
                 noValidate
-                className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
+                className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] dark:border-white/12 dark:bg-[#0B101A]/98 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
               >
                 <span aria-hidden="true" className="studio-rim-top" />
-                {submitError && (
-                  <div
-                    role="alert"
-                    className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-                  >
-                    {submitError}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {submitError && (
+                    <motion.div
+                      key="reg-submit-error"
+                      role="alert"
+                      initial={
+                        prefersReducedMotion
+                          ? { opacity: 1 }
+                          : { opacity: 0, y: -6, height: 0 }
+                      }
+                      animate={{ opacity: 1, y: 0, height: 'auto' }}
+                      exit={
+                        prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: -4, height: 0 }
+                      }
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.2,
+                        ease: STUDIO_EASE,
+                      }}
+                      className="overflow-hidden"
+                    >
+                      <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                        {submitError}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 {/* SECTION 1: BASIC INFORMATION */}
                 <div>
@@ -1180,8 +1226,9 @@ export function MemberRegistrationPage({
                         <span className={labelBase}>Gender</span>
                         <div className="mt-3 flex items-center gap-5">
                           {(['Male', 'Female'] as const).map((option) => (
-                            <label
+                            <motion.label
                               key={option}
+                              {...studioTapProps(prefersReducedMotion)}
                               className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-800 dark:text-slate-200"
                             >
                               <input
@@ -1193,7 +1240,7 @@ export function MemberRegistrationPage({
                                 className="h-4 w-4 accent-[#0B4DA2] dark:accent-sky-400 cursor-pointer"
                               />
                               <span>{option}</span>
-                            </label>
+                            </motion.label>
                           ))}
                         </div>
                       </div>
@@ -1338,18 +1385,40 @@ export function MemberRegistrationPage({
                           hasError={Boolean(fieldErrors.city)}
                           ariaLabel="City"
                         />
-                        {city === 'OTHER CITY' && (
-                          <input
-                            type="text"
-                            value={customCity}
-                            onChange={(e) => {
-                              setCustomCity(e.target.value);
-                              clearFieldError('city');
-                            }}
-                            placeholder="Enter city / municipality"
-                            className={inputBase}
-                          />
-                        )}
+                        <AnimatePresence initial={false}>
+                          {city === 'OTHER CITY' && (
+                            <motion.div
+                              key="reg-other-city"
+                              initial={
+                                prefersReducedMotion
+                                  ? { opacity: 1 }
+                                  : { opacity: 0, y: -4, height: 0 }
+                              }
+                              animate={{ opacity: 1, y: 0, height: 'auto' }}
+                              exit={
+                                prefersReducedMotion
+                                  ? { opacity: 0 }
+                                  : { opacity: 0, y: -4, height: 0 }
+                              }
+                              transition={{
+                                duration: prefersReducedMotion ? 0 : 0.2,
+                                ease: STUDIO_EASE,
+                              }}
+                              className="overflow-hidden"
+                            >
+                              <input
+                                type="text"
+                                value={customCity}
+                                onChange={(e) => {
+                                  setCustomCity(e.target.value);
+                                  clearFieldError('city');
+                                }}
+                                placeholder="Enter city / municipality"
+                                className={inputBase}
+                              />
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                         {fieldErrors.city && (
                           <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                             {fieldErrors.city}
@@ -1455,8 +1524,9 @@ export function MemberRegistrationPage({
                             'Renting',
                           ] as const
                         ).map((option) => (
-                          <label
+                          <motion.label
                             key={option}
+                            {...studioTapProps(prefersReducedMotion)}
                             className="inline-flex cursor-pointer items-start gap-2.5 text-sm text-slate-800 dark:text-slate-200"
                           >
                             <input
@@ -1468,7 +1538,7 @@ export function MemberRegistrationPage({
                               className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B4DA2] dark:accent-sky-400 cursor-pointer"
                             />
                             <span className="leading-snug">{option}</span>
-                          </label>
+                          </motion.label>
                         ))}
                       </div>
                     </div>
@@ -1576,26 +1646,29 @@ export function MemberRegistrationPage({
 
                     {/* Submit */}
                     <div className="flex flex-col items-stretch justify-end border-t border-slate-200/80 pt-5 dark:border-white/10 sm:flex-row">
-                      <button
+                      <motion.button
                         type="submit"
                         disabled={submitting}
-                        className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-7 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                        {...studioButtonMotionProps(prefersReducedMotion)}
+                        className="studio-btn-glint inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-7 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                       >
                         <Send className="h-4 w-4" />
                         <span>{submitting ? 'Submitting...' : 'Submit'}</span>
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 </div>
                 <span aria-hidden="true" className="studio-rim-bottom" />
               </motion.form>
             )}
-            </AnimatePresence>
           </div>
 
           {/* RIGHT SIDE: Dedicated Higgsfield AI-Inspired 3D Product Showcase Container */}
-          <div className="w-full max-w-[730px] mx-auto lg:mx-0 lg:max-w-none lg:sticky lg:top-[84px] lg:min-w-0 lg:flex-1">
-            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-gradient-to-b from-white/95 via-[#F5FAFF]/90 to-white/95 px-4 py-6 shadow-[0_24px_60px_-24px_rgba(15,35,85,0.14)] backdrop-blur-xl dark:border-white/12 dark:from-[#0B1424]/95 dark:via-[#08101D]/92 dark:to-[#070B14]/95 sm:px-6 lg:h-[calc(100dvh-116px)] lg:min-h-[520px] lg:max-h-[680px]">
+          <motion.div
+            {...pageEnterMotionProps(prefersReducedMotion)}
+            className="w-full max-w-[730px] mx-auto lg:mx-0 lg:max-w-none lg:sticky lg:top-[84px] lg:min-w-0 lg:flex-1"
+          >
+            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-gradient-to-b from-white/98 via-[#F5FAFF]/95 to-white/98 px-4 py-6 shadow-[0_24px_60px_-24px_rgba(15,35,85,0.14)] dark:border-white/12 dark:from-[#0B1424]/98 dark:via-[#08101D]/96 dark:to-[#070B14]/98 sm:px-6 lg:h-[calc(100dvh-116px)] lg:min-h-[520px] lg:max-h-[680px]">
               <span aria-hidden="true" className="studio-rim-top" />
               {/* Subtle Studio Top-Edge Radial Illumination */}
               <div
@@ -1605,7 +1678,7 @@ export function MemberRegistrationPage({
               <Showcase3DCarousel />
               <span aria-hidden="true" className="studio-rim-bottom" />
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

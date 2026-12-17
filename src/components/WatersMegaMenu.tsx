@@ -44,20 +44,28 @@ function StudioMegaMenuShell({
       aria-label={ariaLabel}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+      initial={
+        prefersReducedMotion
+          ? { opacity: 0 }
+          : { opacity: 0, y: -4 }
+      }
       animate={{ opacity: 1, y: 0 }}
-      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-      transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: STUDIO_EASE }}
-      className="absolute inset-x-0 top-full z-50 overflow-hidden border-b border-slate-200/85 bg-white/97 shadow-[0_32px_84px_-22px_rgba(11,35,85,0.2)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#070B13]/97 dark:shadow-[0_36px_96px_-18px_rgba(0,0,0,0.92)]"
+      exit={
+        prefersReducedMotion
+          ? { opacity: 0 }
+          : { opacity: 0, y: -3 }
+      }
+      transition={{ duration: prefersReducedMotion ? 0 : 0.14, ease: STUDIO_EASE }}
+      className="absolute inset-x-0 top-full z-50 overflow-hidden border-b border-slate-200/85 bg-white/97 shadow-[0_28px_72px_-20px_rgba(11,35,85,0.2)] backdrop-blur-lg will-change-[transform,opacity] dark:border-white/12 dark:bg-[#070B13]/97 dark:shadow-[0_32px_84px_-18px_rgba(0,0,0,0.92)]"
     >
       {/* Subtle Higgsfield-AI Studio Light Beams & Architectural Grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -left-24 -top-24 h-80 w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-sky-100/10 to-transparent blur-xl dark:from-sky-400/10 dark:via-sky-500/4" />
-        <div className="absolute left-1/3 -top-28 h-96 w-64 -rotate-18 bg-gradient-to-b from-slate-200/35 via-sky-100/10 to-transparent blur-2xl dark:from-white/[0.04] dark:via-sky-400/[0.03]" />
-        <div className="absolute right-12 -top-24 h-80 w-72 -rotate-18 bg-gradient-to-b from-sky-200/20 via-transparent to-transparent blur-xl dark:from-cyan-400/8" />
+        <div className="absolute -left-24 -top-24 h-80 w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-sky-100/10 to-transparent blur-lg dark:from-sky-400/10 dark:via-sky-500/4" />
+        <div className="absolute left-1/3 -top-28 h-96 w-64 -rotate-18 bg-gradient-to-b from-slate-200/35 via-sky-100/10 to-transparent blur-xl dark:from-white/[0.04] dark:via-sky-400/[0.03]" />
+        <div className="absolute right-12 -top-24 h-80 w-72 -rotate-18 bg-gradient-to-b from-sky-200/20 via-transparent to-transparent blur-lg dark:from-cyan-400/8" />
         <div className="grid-tex absolute inset-0 opacity-20 dark:opacity-30" />
       </div>
 
@@ -88,22 +96,15 @@ interface StudioMegaMenuCardProps {
 
 function StudioMegaMenuCard({
   item,
-  index,
-  prefersReducedMotion,
+  index: _index,
+  prefersReducedMotion: _prefersReducedMotion,
 }: StudioMegaMenuCardProps) {
   return (
-    <motion.button
+    <button
       type="button"
       onClick={item.onSelect}
       aria-current={item.active ? 'page' : undefined}
-      initial={prefersReducedMotion ? undefined : { opacity: 0, y: 5 }}
-      animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
-      transition={{
-        duration: prefersReducedMotion ? 0 : 0.2,
-        delay: prefersReducedMotion ? 0 : index * 0.015,
-        ease: STUDIO_EASE,
-      }}
-      className={`group relative flex items-start gap-4 rounded-2xl border p-3.5 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-[#0B4DA2] dark:focus-visible:outline-sky-400 cursor-pointer ${
+      className={`group relative flex items-start gap-4 rounded-2xl border p-3.5 text-left transition-[transform,background-color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-[#0B4DA2] dark:focus-visible:outline-sky-400 cursor-pointer ${
         item.active
           ? 'border-[#0B4DA2]/30 bg-sky-50/80 shadow-[0_14px_34px_-22px_rgba(11,77,162,0.24)] dark:border-sky-400/35 dark:bg-sky-400/10'
           : 'border-transparent hover:border-slate-200/90 hover:bg-slate-50/95 hover:shadow-[0_14px_34px_-22px_rgba(11,77,162,0.24)] dark:hover:border-white/12 dark:hover:bg-white/[0.05] dark:hover:shadow-[0_18px_40px_-20px_rgba(56,189,248,0.28)]'
@@ -111,7 +112,7 @@ function StudioMegaMenuCard({
     >
       {/* Line-Art Studio Icon Plate */}
       <div
-        className={`relative flex h-15 w-15 shrink-0 items-center justify-center rounded-2xl border transition-all duration-200 group-hover:scale-[1.03] ${
+        className={`relative flex h-15 w-15 shrink-0 items-center justify-center rounded-2xl border transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${
           item.active
             ? 'border-[#0B4DA2]/40 bg-sky-50/70 text-[#0B4DA2] shadow-[0_12px_26px_-14px_rgba(11,77,162,0.32)] dark:border-sky-400/45 dark:bg-sky-400/15 dark:text-sky-300'
             : 'border-slate-200/80 bg-white text-slate-900 shadow-[0_6px_18px_-12px_rgba(15,35,85,0.16)] group-hover:border-[#0B4DA2]/40 group-hover:bg-sky-50/60 group-hover:text-[#0B4DA2] group-hover:shadow-[0_12px_26px_-14px_rgba(11,77,162,0.32)] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-100 dark:shadow-none dark:group-hover:border-sky-400/45 dark:group-hover:bg-sky-400/12 dark:group-hover:text-sky-300'
@@ -124,7 +125,7 @@ function StudioMegaMenuCard({
       <div className="min-w-0 flex-1 pt-0.5">
         <div className="flex items-center justify-between gap-2">
           <h3
-            className={`text-[15.5px] font-bold tracking-[-0.015em] transition-colors duration-150 ${
+            className={`text-[15.5px] font-bold tracking-[-0.015em] transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               item.active
                 ? 'text-[#0B4DA2] dark:text-sky-300'
                 : 'text-slate-950 group-hover:text-[#0B4DA2] dark:text-white dark:group-hover:text-sky-300'
@@ -133,19 +134,19 @@ function StudioMegaMenuCard({
             {item.title}
           </h3>
           <ArrowUpRight
-            className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 text-[#0B4DA2] dark:text-sky-400 ${
+            className={`h-3.5 w-3.5 shrink-0 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] text-[#0B4DA2] dark:text-sky-400 ${
               item.active
                 ? 'translate-x-0 opacity-100'
-                : 'translate-x-[-4px] opacity-0 group-hover:translate-x-0 group-hover:opacity-100'
+                : '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100'
             }`}
             aria-hidden="true"
           />
         </div>
-        <p className="mt-1 text-[12.5px] leading-[1.52] text-slate-600 transition-colors duration-150 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-300">
+        <p className="mt-1 text-[12.5px] leading-[1.52] text-slate-600 transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-300">
           {item.description}
         </p>
       </div>
-    </motion.button>
+    </button>
   );
 }
 

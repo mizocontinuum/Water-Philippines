@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -30,6 +36,9 @@ import {
   fadeSwapMotionProps,
   inViewRevealProps,
   modalPanelMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
+  studioTapProps,
   tabIndicatorTransition,
 } from '../utils/motion';
 import { smoothScrollToSection } from '../utils/scroll';
@@ -380,6 +389,16 @@ export function WhyJoinWatersPage({
   onBrowseShop,
 }: WhyJoinWatersPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end end'],
+  });
+  const beamDriftY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [0, 56]
+  );
   const [heroIdx, setHeroIdx] = useState(0);
   const [reasonFilter, setReasonFilter] = useState<ReasonFilter>('all');
   const [selectedReasonId, setSelectedReasonId] = useState('reason-1');
@@ -392,6 +411,16 @@ export function WhyJoinWatersPage({
     null
   );
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const tiltRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tiltRafRef.current !== null) {
+        window.cancelAnimationFrame(tiltRafRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!lightboxPhoto) return;
@@ -449,32 +478,35 @@ export function WhyJoinWatersPage({
 
   return (
     <section
+      ref={sectionRef}
       id="why-join-watersph-page"
       className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
       {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
-      <div
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        style={prefersReducedMotion ? undefined : { y: beamDriftY }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden will-change-transform"
       >
         <div className="grid-tex absolute inset-0 opacity-60 dark:opacity-90" />
-        <div className="absolute -left-24 -top-28 h-[560px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
-        <div className="absolute left-1/3 -top-32 h-[580px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
-        <div className="absolute -right-12 -top-24 h-[560px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="studio-beam-sky absolute -left-24 -top-28 h-[580px] w-96 -rotate-18" />
+        <div className="studio-beam-soft absolute left-1/3 -top-32 h-[600px] w-88 -rotate-18" />
+        <div className="studio-beam-cyan absolute -right-12 -top-24 h-[580px] w-96 -rotate-18" />
         <div className="aurora-mid opacity-90" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Studio Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-          <button
+          <motion.button
             type="button"
+            {...studioTapProps(prefersReducedMotion)}
             onClick={onBackHome}
             className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
-          </button>
+          </motion.button>
 
           <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
             Waters Philippines Inc. &middot; 31 Years Strong (1995–2026) &middot;
@@ -512,22 +544,24 @@ export function WhyJoinWatersPage({
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={onNavigateRegistration}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_32px_-10px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_32px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
+                  className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_32px_-10px_rgba(11,77,162,0.55)] transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_32px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>Register for Free BOSS Seminar</span>
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={onNavigateEarning}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200/90 bg-white px-5 py-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-[#0B4DA2]/45 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
                 >
                   <TrendingUp className="h-4 w-4 text-[#0B4DA2] dark:text-sky-400" />
                   <span>Explore Earning Opportunity</span>
-                </button>
+                </motion.button>
               </div>
 
               <nav
@@ -538,14 +572,15 @@ export function WhyJoinWatersPage({
                   On this page
                 </span>
                 {QUICK_JUMP_LINKS.map((item) => (
-                  <button
+                  <motion.button
                     key={item.targetId}
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => smoothScrollToSection(item.targetId)}
                     className="whitespace-nowrap shrink-0 text-xs font-medium text-slate-600 underline-offset-4 transition-colors hover:text-[#0B4DA2] hover:underline dark:text-slate-300 dark:hover:text-sky-300 cursor-pointer"
                   >
                     {item.label}
-                  </button>
+                  </motion.button>
                 ))}
               </nav>
             </motion.div>
@@ -566,11 +601,20 @@ export function WhyJoinWatersPage({
                 const py = ((e.clientY - rect.top) / rect.height) * 100;
                 const nx = px / 100 - 0.5;
                 const ny = py / 100 - 0.5;
-                setStageTilt({ rx: -ny * 5, ry: nx * 7, gx: px, gy: py });
+                if (tiltRafRef.current !== null) {
+                  window.cancelAnimationFrame(tiltRafRef.current);
+                }
+                tiltRafRef.current = window.requestAnimationFrame(() => {
+                  setStageTilt({ rx: -ny * 5, ry: nx * 7, gx: px, gy: py });
+                });
               }}
-              onMouseLeave={() =>
-                setStageTilt({ rx: 0, ry: 0, gx: 50, gy: 45 })
-              }
+              onMouseLeave={() => {
+                if (tiltRafRef.current !== null) {
+                  window.cancelAnimationFrame(tiltRafRef.current);
+                  tiltRafRef.current = null;
+                }
+                setStageTilt({ rx: 0, ry: 0, gx: 50, gy: 45 });
+              }}
               className="relative overflow-hidden rounded-2xl border border-slate-800/85 bg-[#070B13] text-white shadow-[0_36px_92px_-24px_rgba(7,15,34,0.52)] dark:border-white/14 dark:shadow-[0_40px_100px_-20px_rgba(0,0,0,0.96)] sm:rounded-3xl lg:col-span-5"
             >
               <span aria-hidden="true" className="studio-rim-top" />
@@ -592,25 +636,27 @@ export function WhyJoinWatersPage({
                     Answer {heroReason.number} &middot; {heroReason.tag}
                   </span>
                   <div className="flex items-center gap-1">
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleHero(-1)}
                       aria-label="Previous reason to join WatersPH"
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
+                    </motion.button>
                     <span className="tabular-nums min-w-[2.75rem] text-center text-[11px] font-semibold text-slate-300">
                       {heroReason.number} / 0{WHY_REASONS.length}
                     </span>
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleHero(1)}
                       aria-label="Next reason to join WatersPH"
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
@@ -636,39 +682,32 @@ export function WhyJoinWatersPage({
                     aria-hidden="true"
                     className="pointer-events-none absolute -bottom-2 h-6 w-32 rounded-full bg-sky-400/25 blur-xl"
                   />
-                  <AnimatePresence mode="wait">
-                    <motion.img
-                      key={heroProduct.id}
-                      src={heroProduct.image}
-                      alt={heroProduct.title}
-                      referrerPolicy="no-referrer"
-                      initial={
-                        prefersReducedMotion ? false : { opacity: 0, scale: 0.94 }
-                      }
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={
-                        prefersReducedMotion ? undefined : { opacity: 0, scale: 0.96 }
-                      }
-                      transition={{ duration: 0.22, ease: STUDIO_EASE }}
-                      className="cf-product-img relative h-full w-auto object-contain"
-                    />
-                  </AnimatePresence>
+                  <motion.img
+                    key={heroProduct.id}
+                    src={heroProduct.image}
+                    alt={heroProduct.title}
+                    referrerPolicy="no-referrer"
+                    initial={
+                      prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.14, ease: STUDIO_EASE }}
+                    className="cf-product-img relative h-full w-auto object-contain"
+                  />
                 </motion.div>
 
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={heroReason.id}
-                    {...fadeSwapMotionProps(prefersReducedMotion)}
-                    className="relative min-h-[4.75rem] max-w-sm"
-                  >
-                    <p className="font-display text-sm font-bold text-white">
-                      {heroReason.shortLabel}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-300">
-                      {heroReason.answer}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={heroReason.id}
+                  {...fadeSwapMotionProps(prefersReducedMotion)}
+                  className="relative min-h-[4.75rem] max-w-sm"
+                >
+                  <p className="font-display text-sm font-bold text-white">
+                    {heroReason.shortLabel}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-300">
+                    {heroReason.answer}
+                  </p>
+                </motion.div>
               </div>
 
               <div
@@ -679,12 +718,13 @@ export function WhyJoinWatersPage({
                 {WHY_REASONS.map((r, idx) => {
                   const active = idx === heroIdx;
                   return (
-                    <button
+                    <motion.button
                       key={r.id}
                       type="button"
                       role="tab"
                       aria-selected={active}
                       aria-label={r.shortLabel}
+                      {...studioTapProps(prefersReducedMotion)}
                       onClick={() => setHeroIdx(idx)}
                       className={`relative flex min-h-[48px] flex-col items-center justify-center px-1 py-2 transition-colors cursor-pointer ${
                         active
@@ -709,7 +749,7 @@ export function WhyJoinWatersPage({
                       <span className="tabular-nums font-display text-xs font-bold">
                         {r.number}
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -718,7 +758,10 @@ export function WhyJoinWatersPage({
           </div>
 
           {/* Full-Width 4-Column Verified Proof Strip */}
-          <div className="relative mt-9 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_54px_-26px_rgba(15,35,85,0.15)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion, 0.04)}
+            className="relative mt-9 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_54px_-26px_rgba(15,35,85,0.15)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl"
+          >
             <span aria-hidden="true" className="studio-rim-top" />
             <div className="grid grid-cols-1 divide-y divide-slate-200/80 dark:divide-white/10 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
               {HERO_ANCHORS.map((item) => (
@@ -744,11 +787,15 @@ export function WhyJoinWatersPage({
               ))}
             </div>
             <span aria-hidden="true" className="studio-rim-bottom" />
-          </div>
+          </motion.div>
         </div>
 
         {/* 1. Unified Editorial Ledger + Cinema Proof Stage ("Six Verified Reasons") */}
-        <div id="why-core-answers" className="mb-16">
+        <motion.div
+          id="why-core-answers"
+          {...inViewRevealProps(prefersReducedMotion)}
+          className="mb-16"
+        >
           <div className="mb-7 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-xl">
               <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
@@ -771,11 +818,12 @@ export function WhyJoinWatersPage({
               {REASON_FILTERS.map((tab) => {
                 const active = reasonFilter === tab.id;
                 return (
-                  <button
+                  <motion.button
                     key={tab.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => setReasonFilter(tab.id)}
                     className={`relative min-h-[40px] shrink-0 overflow-hidden whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       active
@@ -795,7 +843,7 @@ export function WhyJoinWatersPage({
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -809,10 +857,11 @@ export function WhyJoinWatersPage({
                 {visibleReasons.map((reason) => {
                   const isSelected = activeReason.id === reason.id;
                   return (
-                    <button
+                    <motion.button
                       key={reason.id}
                       type="button"
                       aria-pressed={isSelected}
+                      {...studioTapProps(prefersReducedMotion)}
                       onMouseEnter={() => setSelectedReasonId(reason.id)}
                       onClick={() => setSelectedReasonId(reason.id)}
                       className={`group relative block w-full px-6 py-5 text-left transition-colors duration-150 sm:px-7 cursor-pointer ${
@@ -847,7 +896,7 @@ export function WhyJoinWatersPage({
                       <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[13px]">
                         {reason.answer}
                       </p>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -861,6 +910,8 @@ export function WhyJoinWatersPage({
                         <img
                           src={waterClarityImg}
                           alt="Purified mineralized alkaline water pouring cleanly into a glass tumbler"
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           onError={() => markImageFailed('waterClarity')}
                           className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
@@ -874,8 +925,9 @@ export function WhyJoinWatersPage({
                             Pillar {activeReason.number} &middot;{' '}
                             {activeReason.shortLabel}
                           </p>
-                          <button
+                          <motion.button
                             type="button"
+                            {...studioIconTapProps(prefersReducedMotion)}
                             onClick={() =>
                               setLightboxPhoto({
                                 src: waterClarityImg,
@@ -889,7 +941,7 @@ export function WhyJoinWatersPage({
                             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
                           >
                             <Maximize2 className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
                     ) : (
@@ -902,32 +954,30 @@ export function WhyJoinWatersPage({
                     )}
                   </div>
 
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeReason.id}
-                      {...fadeSwapMotionProps(prefersReducedMotion)}
-                      className="mt-6"
-                    >
-                      <p className="tabular-nums text-[11px] font-semibold text-sky-300">
-                        Verified Proof &middot; Answer {activeReason.number} of
-                        06
-                      </p>
-                      <h3 className="mt-1.5 font-display text-xl font-bold text-white [text-wrap:balance]">
-                        {activeReason.title}
-                      </h3>
-                      <ul className="mt-4 space-y-2.5 border-t border-white/12 pt-4">
-                        {activeReason.proofPoints.map((pt) => (
-                          <li
-                            key={pt}
-                            className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-300 sm:text-[13px]"
-                          >
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                            <span>{pt}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </motion.div>
-                  </AnimatePresence>
+                  <motion.div
+                    key={activeReason.id}
+                    {...fadeSwapMotionProps(prefersReducedMotion)}
+                    className="mt-6"
+                  >
+                    <p className="tabular-nums text-[11px] font-semibold text-sky-300">
+                      Verified Proof &middot; Answer {activeReason.number} of
+                      06
+                    </p>
+                    <h3 className="mt-1.5 font-display text-xl font-bold text-white [text-wrap:balance]">
+                      {activeReason.title}
+                    </h3>
+                    <ul className="mt-4 space-y-2.5 border-t border-white/12 pt-4">
+                      {activeReason.proofPoints.map((pt) => (
+                        <li
+                          key={pt}
+                          className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-300 sm:text-[13px]"
+                        >
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
                 </div>
 
                 {/* Live Product Anchor + Action Row */}
@@ -937,6 +987,8 @@ export function WhyJoinWatersPage({
                       <img
                         src={activeReasonProduct.image}
                         alt={activeReasonProduct.title}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="h-11 w-11 shrink-0 object-contain"
                       />
@@ -952,22 +1004,24 @@ export function WhyJoinWatersPage({
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <button
+                      <motion.button
                         type="button"
+                        {...studioTapProps(prefersReducedMotion)}
                         onClick={() => onBrowseShop(activeReason.shopCategory)}
                         className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-sky-300 transition-colors hover:text-white cursor-pointer"
                       >
                         <ShoppingBag className="h-3.5 w-3.5" />
                         <span>Shop Model</span>
-                      </button>
-                      <button
+                      </motion.button>
+                      <motion.button
                         type="button"
+                        {...studioButtonMotionProps(prefersReducedMotion)}
                         onClick={onNavigateEarning}
-                        className="inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-100 cursor-pointer"
+                        className="studio-btn-glint inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-100 cursor-pointer"
                       >
                         <span>Income Streams</span>
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 </div>
@@ -975,7 +1029,7 @@ export function WhyJoinWatersPage({
             </div>
             <span aria-hidden="true" className="studio-rim-bottom" />
           </div>
-        </div>
+        </motion.div>
 
         {/* 2. Interactive "Why Customers Say Yes" Household Water Budget Comparison */}
         <motion.article
@@ -1008,6 +1062,8 @@ export function WhyJoinWatersPage({
                     <img
                       src={homeKitchenImg}
                       alt="Filipino parents pouring fresh mineralized drinking water from a countertop purifier pot at home"
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => markImageFailed('homeKitchen')}
                       className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
@@ -1020,8 +1076,9 @@ export function WhyJoinWatersPage({
                       <p className="text-xs font-medium text-white">
                         10–20+ years of clean water on your kitchen counter
                       </p>
-                      <button
+                      <motion.button
                         type="button"
+                        {...studioIconTapProps(prefersReducedMotion)}
                         onClick={() =>
                           setLightboxPhoto({
                             src: homeKitchenImg,
@@ -1035,7 +1092,7 @@ export function WhyJoinWatersPage({
                         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
                       >
                         <Maximize2 className="h-3.5 w-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 ) : (
@@ -1070,9 +1127,10 @@ export function WhyJoinWatersPage({
                     </p>
                     <div className="mt-2 grid grid-cols-3 gap-1">
                       {([4, 6, 8] as const).map((j) => (
-                        <button
+                        <motion.button
                           key={j}
                           type="button"
+                          {...studioTapProps(prefersReducedMotion)}
                           onClick={() => setJugsPerWeek(j)}
                           className={`tabular-nums min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                             jugsPerWeek === j
@@ -1081,7 +1139,7 @@ export function WhyJoinWatersPage({
                           }`}
                         >
                           {j} Jugs/wk
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>
@@ -1092,9 +1150,10 @@ export function WhyJoinWatersPage({
                     </p>
                     <div className="mt-2 grid grid-cols-3 gap-1">
                       {([30, 40, 50] as const).map((p) => (
-                        <button
+                        <motion.button
                           key={p}
                           type="button"
+                          {...studioTapProps(prefersReducedMotion)}
                           onClick={() => setPricePerJug(p)}
                           className={`tabular-nums min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                             pricePerJug === p
@@ -1103,7 +1162,7 @@ export function WhyJoinWatersPage({
                           }`}
                         >
                           ₱{p} / jug
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>
@@ -1160,9 +1219,15 @@ export function WhyJoinWatersPage({
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-slate-400 transition-all duration-300 dark:bg-slate-500"
-                      style={{ width: `${jugBarPct}%` }}
+                    <motion.div
+                      initial={false}
+                      animate={{ scaleX: jugBarPct / 100 }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.34,
+                        ease: STUDIO_EASE,
+                      }}
+                      style={{ transformOrigin: 'left center' }}
+                      className="h-full w-full rounded-full bg-slate-400 dark:bg-slate-500"
                     />
                   </div>
 
@@ -1175,9 +1240,15 @@ export function WhyJoinWatersPage({
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-[#0B4DA2] transition-all duration-300 dark:bg-sky-400"
-                      style={{ width: `${purifierBarPct}%` }}
+                    <motion.div
+                      initial={false}
+                      animate={{ scaleX: purifierBarPct / 100 }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.34,
+                        ease: STUDIO_EASE,
+                      }}
+                      style={{ transformOrigin: 'left center' }}
+                      className="h-full w-full rounded-full bg-[#0B4DA2] dark:bg-sky-400"
                     />
                   </div>
                 </div>
@@ -1189,14 +1260,15 @@ export function WhyJoinWatersPage({
                     ? 'At this household’s refill pace, monthly Waters installments sit right beside—or below—what they already spend buying plastic jugs.'
                     : 'Even for lighter households, installment payments build equity in a 10–20+ year home purifier instead of renting plastic jugs indefinitely.'}
                 </p>
-                <button
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={() => onBrowseShop('Table Top')}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                  className="studio-btn-glint inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <span>Compare Models in Shop</span>
                   <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                </motion.button>
               </div>
             </div>
           </div>
@@ -1239,6 +1311,8 @@ export function WhyJoinWatersPage({
                       <img
                         src={hqCommunityImg}
                         alt="Waters Philippines New Manila headquarters collaboration lounge and product pedestals"
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => markImageFailed('hqCommunity')}
                         className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
@@ -1251,8 +1325,9 @@ export function WhyJoinWatersPage({
                         <p className="text-[11px] font-semibold text-sky-300">
                           New Manila HQ &amp; After-Sales Hub
                         </p>
-                        <button
+                        <motion.button
                           type="button"
+                          {...studioIconTapProps(prefersReducedMotion)}
                           onClick={() =>
                             setLightboxPhoto({
                               src: hqCommunityImg,
@@ -1265,7 +1340,7 @@ export function WhyJoinWatersPage({
                           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
                         >
                           <Maximize2 className="h-3.5 w-3.5" />
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   ) : (
@@ -1330,7 +1405,11 @@ export function WhyJoinWatersPage({
         </motion.article>
 
         {/* 4. Interactive "Who Thrives at WatersPH?" Path Matcher */}
-        <div id="why-who-joins" className="mb-16">
+        <motion.div
+          id="why-who-joins"
+          {...inViewRevealProps(prefersReducedMotion)}
+          className="mb-16"
+        >
           <div className="mb-7 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-xl">
               <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
@@ -1353,11 +1432,12 @@ export function WhyJoinWatersPage({
               {WHO_JOINS_PROFILES.map((profile) => {
                 const active = activeProfileId === profile.id;
                 return (
-                  <button
+                  <motion.button
                     key={profile.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => setActiveProfileId(profile.id)}
                     className={`relative min-h-[40px] shrink-0 overflow-hidden whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       active
@@ -1377,18 +1457,17 @@ export function WhyJoinWatersPage({
                       />
                     )}
                     <span className="relative z-10">{profile.tabLabel}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
           </div>
 
-          <AnimatePresence mode="wait">
-            <motion.article
-              key={activeProfile.id}
-              {...fadeSwapMotionProps(prefersReducedMotion)}
-              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-28px_rgba(15,35,85,0.14)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] sm:rounded-3xl"
-            >
+          <motion.article
+            key={activeProfile.id}
+            {...fadeSwapMotionProps(prefersReducedMotion)}
+            className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-28px_rgba(15,35,85,0.14)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] sm:rounded-3xl"
+          >
               <span aria-hidden="true" className="studio-rim-top" />
               <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
                 <div className="flex flex-col justify-between bg-gradient-to-br from-[#0A1324] via-[#0D182C] to-[#060A13] p-6 text-white sm:p-8 lg:col-span-6 lg:p-9">
@@ -1405,21 +1484,23 @@ export function WhyJoinWatersPage({
                   </div>
 
                   <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/12 pt-5">
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioButtonMotionProps(prefersReducedMotion)}
                       onClick={onNavigateRegistration}
-                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-100 cursor-pointer"
+                      className="studio-btn-glint inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-100 cursor-pointer"
                     >
                       <span>Start via Free BOSS</span>
                       <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
                       type="button"
+                      {...studioTapProps(prefersReducedMotion)}
                       onClick={onNavigateEarning}
                       className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-sky-300 transition-colors hover:text-white cursor-pointer"
                     >
                       <span>View Income Scenarios</span>
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
@@ -1452,11 +1533,14 @@ export function WhyJoinWatersPage({
               </div>
               <span aria-hidden="true" className="studio-rim-bottom" />
             </motion.article>
-          </AnimatePresence>
-        </div>
+        </motion.div>
 
         {/* 5. Two-Column Editorial Q&A Before Your First BOSS Seminar */}
-        <div id="why-faq" className="mb-16">
+        <motion.div
+          id="why-faq"
+          {...inViewRevealProps(prefersReducedMotion)}
+          className="mb-16"
+        >
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="lg:col-span-4">
               <div className="lg:sticky lg:top-24">
@@ -1479,14 +1563,15 @@ export function WhyJoinWatersPage({
                     Speak directly with our New Manila team for schedule options
                     and starter packages.
                   </p>
-                  <button
+                  <motion.button
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={onNavigateContact}
                     className="mt-4 inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#0B4DA2] transition-colors hover:underline dark:text-sky-400 cursor-pointer"
                   >
                     <CalendarCheck className="h-3.5 w-3.5" />
                     <span>Schedule 1-on-1 Orientation</span>
-                  </button>
+                  </motion.button>
                   <span aria-hidden="true" className="studio-rim-bottom" />
                 </div>
               </div>
@@ -1524,18 +1609,23 @@ export function WhyJoinWatersPage({
                             initial={
                               prefersReducedMotion
                                 ? false
-                                : { opacity: 0, y: -4 }
+                                : { height: 0, opacity: 0 }
                             }
-                            animate={{ opacity: 1, y: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
                             exit={
                               prefersReducedMotion
-                                ? undefined
-                                : { opacity: 0, y: -4 }
+                                ? { opacity: 0 }
+                                : { height: 0, opacity: 0 }
                             }
-                            transition={{ duration: 0.18, ease: STUDIO_EASE }}
-                            className="max-w-[68ch] px-6 pb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.22,
+                              ease: STUDIO_EASE,
+                            }}
+                            className="overflow-hidden"
                           >
-                            {item.answer}
+                            <div className="max-w-[68ch] px-6 pb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                              {item.answer}
+                            </div>
                           </motion.div>
                         )}
                       </AnimatePresence>
@@ -1546,7 +1636,7 @@ export function WhyJoinWatersPage({
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* 6. Obsidian Cinema Conversion Stage */}
         <motion.div
@@ -1573,23 +1663,25 @@ export function WhyJoinWatersPage({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <motion.button
                 type="button"
+                {...studioButtonMotionProps(prefersReducedMotion)}
                 onClick={onNavigateRegistration}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-sky-100 cursor-pointer"
+                className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] transition-colors duration-150 hover:bg-sky-100 cursor-pointer"
               >
                 <ShieldCheck className="h-4 w-4 text-[#0B4DA2]" />
                 <span>Register for BOSS Seminar</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                {...studioButtonMotionProps(prefersReducedMotion)}
                 onClick={onNavigateContact}
                 className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-white/18 bg-white/[0.06] px-5 py-2.5 text-xs font-semibold text-slate-100 transition-colors hover:border-sky-400/55 hover:bg-white/[0.1] cursor-pointer"
               >
                 <CalendarCheck className="h-4 w-4 text-sky-300" />
                 <span>Schedule 1-on-1 Orientation</span>
-              </button>
+              </motion.button>
             </div>
           </div>
 
@@ -1598,14 +1690,15 @@ export function WhyJoinWatersPage({
               Waters Philippines, Inc. &bull; No. 14 Ilang-Ilang Street,
               Barangay Mariana, New Manila, Quezon City &bull; 1995–2026
             </span>
-            <button
+            <motion.button
               type="button"
+              {...studioTapProps(prefersReducedMotion)}
               onClick={onNavigateEarning}
               className="inline-flex items-center gap-1 font-semibold text-sky-300 transition-colors hover:text-white cursor-pointer"
             >
               <Users className="h-3.5 w-3.5" />
               <span>View Earning Opportunity Guide</span>
-            </button>
+            </motion.button>
           </div>
           <span aria-hidden="true" className="studio-rim-bottom" />
         </motion.div>
@@ -1632,19 +1725,21 @@ export function WhyJoinWatersPage({
                 <p className="font-display text-sm font-bold text-white">
                   {lightboxPhoto.title}
                 </p>
-                <button
+                <motion.button
                   type="button"
+                  {...studioIconTapProps(prefersReducedMotion)}
                   onClick={() => setLightboxPhoto(null)}
                   aria-label="Close studio photo viewer"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
-                </button>
+                </motion.button>
               </div>
               <div className="max-h-[75vh] overflow-hidden bg-[#050811]">
                 <img
                   src={lightboxPhoto.src}
                   alt={lightboxPhoto.title}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="max-h-[75vh] w-full object-contain"
                 />

@@ -1,5 +1,9 @@
 import 'dotenv/config';
-import express, { type Request, type Response } from 'express';
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from 'express';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +12,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
+const ODOO_TIMEOUT_MS = 10_000;
 
 interface OdooEnvConfig {
   baseUrl: string;
@@ -16,11 +21,20 @@ interface OdooEnvConfig {
 }
 
 function getOdooConfig(): OdooEnvConfig | null {
-  const baseUrl = (process.env.ODOO_URL ?? '').trim().replace(/\/+$/, '');
+  const rawUrl = (process.env.ODOO_URL ?? '').trim().replace(/\/+$/, '');
   const apiKey = (process.env.ODOO_API_KEY ?? '').trim();
   const database = (process.env.ODOO_DB ?? '').trim();
-  if (!baseUrl || !apiKey) return null;
-  return { baseUrl, database, apiKey };
+  if (!rawUrl || !apiKey) return null;
+
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return { baseUrl: parsed.toString().replace(/\/+$/, ''), database, apiKey };
+  } catch {
+    return null;
+  }
 }
 
 async function callOdoo20Json2<T>(
@@ -43,6 +57,7 @@ async function callOdoo20Json2<T>(
       method: 'POST',
       headers,
       body: JSON.stringify(params),
+      signal: AbortSignal.timeout(ODOO_TIMEOUT_MS),
     });
 
     if (!upstream.ok) {
@@ -57,6 +72,16 @@ async function callOdoo20Json2<T>(
     const data = (await upstream.json()) as T;
     return { ok: true, data, endpoint };
   } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.name === 'TimeoutError' || err.name === 'AbortError')
+    ) {
+      return {
+        ok: false,
+        endpoint,
+        error: 'Request to Odoo 20 server timed out.',
+      };
+    }
     return {
       ok: false,
       endpoint,
@@ -69,20 +94,34 @@ async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
   app.use(express.json({ limit: '256kb' }));
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof SyntaxError && 'status' in err && err.status === 400) {
+      res.status(400).json({ ok: false, error: 'Invalid JSON request body.' });
+      return;
+    }
+    next(err);
+  });
 
   app.post('/api/odoo/leads', async (req: Request, res: Response) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const contactName =
-      typeof body.contactName === 'string' ? body.contactName.trim() : '';
-    const email = typeof body.email === 'string' ? body.email.trim() : '';
-    const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+      typeof body.contactName === 'string'
+        ? body.contactName.trim().slice(0, 160)
+        : '';
+    const email =
+      typeof body.email === 'string' ? body.email.trim().slice(0, 160) : '';
+    const phone =
+      typeof body.phone === 'string' ? body.phone.trim().slice(0, 60) : '';
     const productModel =
-      typeof body.productModel === 'string' ? body.productModel.trim() : '';
+      typeof body.productModel === 'string'
+        ? body.productModel.trim().slice(0, 200)
+        : '';
     const monthlyInstallment =
       typeof body.monthlyInstallment === 'string'
-        ? body.monthlyInstallment.trim()
+        ? body.monthlyInstallment.trim().slice(0, 200)
         : '';
-    const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
+    const notes =
+      typeof body.notes === 'string' ? body.notes.trim().slice(0, 8000) : '';
 
     if (!contactName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone) {
       res.status(400).json({
@@ -136,6 +175,10 @@ async function startServer() {
       mode: 'live',
       leadId: result.data?.[0] ?? 0,
     });
+  });
+
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found.' });
   });
 
   if (process.env.NODE_ENV !== 'production') {

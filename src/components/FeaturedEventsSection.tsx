@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   Maximize2,
@@ -23,6 +30,9 @@ import {
   fadeSwapMotionProps,
   inViewRevealProps,
   modalPanelMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
+  studioTapProps,
   tabIndicatorTransition,
 } from '../utils/motion';
 
@@ -44,13 +54,32 @@ export function FeaturedEventsSection({
   onBrowseShop,
 }: FeaturedEventsSectionProps) {
   const prefersReducedMotion = useReducedMotion();
+  const showcaseSectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: showcaseSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const beamDriftY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [-28, 36]
+  );
+
   const [internalActive, setInternalActive] = useState(0);
   const active = activeIndex ?? internalActive;
-  const setActive = (next: number | ((prev: number) => number)) => {
-    const resolved = typeof next === 'function' ? next(active) : next;
-    setInternalActive(resolved);
-    onActiveIndexChange?.(resolved);
-  };
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  const setActive = useCallback(
+    (next: number | ((prev: number) => number)) => {
+      const resolved =
+        typeof next === 'function' ? next(activeRef.current) : next;
+      activeRef.current = resolved;
+      setInternalActive(resolved);
+      onActiveIndexChange?.(resolved);
+    },
+    [onActiveIndexChange]
+  );
 
   const AUTO_ORBIT_MS = 4600;
   const [isPaused, setIsPaused] = useState(false);
@@ -90,15 +119,21 @@ export function FeaturedEventsSection({
     addedTimerRef.current = window.setTimeout(() => setAddedId(null), 1400);
   };
 
-  const selectModel = (idx: number) => {
-    setSelectedHotspotId(null);
-    setActive(idx);
-  };
+  const selectModel = useCallback(
+    (idx: number) => {
+      setSelectedHotspotId(null);
+      setActive(idx);
+    },
+    [setActive]
+  );
 
-  const stepModel = (delta: number) => {
-    setSelectedHotspotId(null);
-    setActive((prev) => (prev + delta + total) % total);
-  };
+  const stepModel = useCallback(
+    (delta: number) => {
+      setSelectedHotspotId(null);
+      setActive((prev) => (prev + delta + total) % total);
+    },
+    [setActive, total]
+  );
 
   const goPrev = () => stepModel(-1);
   const goNext = () => stepModel(1);
@@ -152,7 +187,7 @@ export function FeaturedEventsSection({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [total]);
+  }, [stepModel]);
 
   useEffect(() => {
     return () => {
@@ -171,7 +206,7 @@ export function FeaturedEventsSection({
       setActive((prev) => (prev + 1) % total);
     }, AUTO_ORBIT_MS);
     return () => window.clearInterval(timer);
-  }, [effectivePaused, prefersReducedMotion, total, active]);
+  }, [effectivePaused, prefersReducedMotion, total, active, setActive]);
 
   // Laptop two-finger horizontal trackpad swipe on 3D stage
   useEffect(() => {
@@ -216,7 +251,7 @@ export function FeaturedEventsSection({
         window.clearTimeout(wheelResetTimerRef.current);
       }
     };
-  }, [total]);
+  }, [total, setActive]);
 
   // Smooth real-time drag tracking & snap on the 3D stage
   useEffect(() => {
@@ -264,6 +299,7 @@ export function FeaturedEventsSection({
     <div className="cf-root antialiased">
       {/* Volumetric 3D Product Showroom */}
       <section
+        ref={showcaseSectionRef}
         id="hero-3d-showcase-section"
         aria-label="Waters Bio-Mineral Pot 3D Product Showcase"
         className="relative flex min-h-[600px] w-full scroll-mt-[64px] flex-col justify-between overflow-hidden bg-gradient-to-b from-[#EEF5FF] via-[#F7FAFF] to-[#FFFFFF] py-8 dark:from-[#06080D] dark:via-[#090D16] dark:to-[#06080D] sm:min-h-[650px] sm:scroll-mt-[72px] sm:py-10 lg:min-h-[calc(100svh-76px)] lg:scroll-mt-[76px] lg:py-12"
@@ -296,15 +332,20 @@ export function FeaturedEventsSection({
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
-          <div className="absolute -left-20 -top-24 h-[520px] w-72 -rotate-18 bg-gradient-to-b from-sky-300/20 via-transparent to-transparent blur-3xl dark:from-sky-400/14" />
-          <div className="absolute right-10 -top-24 h-[520px] w-72 -rotate-18 bg-gradient-to-b from-cyan-200/20 via-transparent to-transparent blur-3xl dark:from-cyan-400/12" />
-          <div className="aurora-mid" />
+          <motion.div
+            style={{ y: beamDriftY }}
+            className="absolute inset-0 will-change-transform"
+          >
+            <div className="studio-beam-sky absolute -left-20 -top-24 h-[540px] w-88 -rotate-18" />
+            <div className="studio-beam-cyan absolute right-10 -top-24 h-[540px] w-88 -rotate-18" />
+            <div className="aurora-mid" />
+          </motion.div>
           <div
-            className="absolute left-1/2 top-1/2 h-[540px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px] transition-all duration-700"
+            className="absolute left-1/2 top-1/2 h-[540px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-300"
             style={{
-              background: `radial-gradient(circle, ${activeSlide.auraSoft} 0%, ${activeSlide.auraEdge} 48%, transparent 74%)`,
-              transform: `translate(calc(-50% + ${tilt.px * 0.45}px), calc(-50% + ${tilt.py * 0.45}px))`,
-              opacity: isDark ? 1 : 0.72,
+              background: `radial-gradient(circle, ${activeSlide.auraSoft} 0%, ${activeSlide.auraEdge} 44%, transparent 72%)`,
+              transform: `translate3d(calc(-50% + ${tilt.px * 0.45}px), calc(-50% + ${tilt.py * 0.45}px), 0)`,
+              opacity: isDark ? 0.9 : 0.65,
             }}
           />
         </div>
@@ -316,7 +357,10 @@ export function FeaturedEventsSection({
           className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 sm:px-6 lg:px-8"
         >
           {/* Top Studio Header Bar */}
-          <div className="relative z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion)}
+            className="relative z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10"
+          >
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-semibold text-[#0B4DA2] dark:text-sky-400">
               <span className="tabular-nums">
                 {String(active + 1).padStart(2, '0')} /{' '}
@@ -373,7 +417,7 @@ export function FeaturedEventsSection({
                         return (
                           <div
                             key={slide.id}
-                            className={`relative h-[3px] overflow-hidden rounded-full bg-slate-200/90 transition-all duration-300 dark:bg-white/10 ${
+                            className={`relative h-[3px] overflow-hidden rounded-full bg-slate-200/90 transition-[width,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-white/10 ${
                               isCurrent ? 'w-7' : 'w-2.5'
                             }`}
                           >
@@ -413,46 +457,48 @@ export function FeaturedEventsSection({
                 </div>
 
                 <div className="inline-flex shrink-0 items-center divide-x divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs dark:divide-white/10 dark:border-white/12 dark:bg-white/[0.04]">
-                  <button
+                  <motion.button
                     type="button"
                     onClick={goPrev}
                     aria-label="Previous model"
+                    {...studioIconTapProps(prefersReducedMotion)}
                     className="grid h-9 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
                     onClick={goNext}
                     aria-label="Next model"
+                    {...studioIconTapProps(prefersReducedMotion)}
                     className="grid h-9 w-10 place-items-center text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B4DA2] active:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
                   >
                     <ChevronRight className="h-4 w-4" />
-                  </button>
+                  </motion.button>
                 </div>
               </div>
 
-              <button
+              <motion.button
                 type="button"
                 onClick={() => openInspector()}
-                className="hidden lg:inline-flex h-9 whitespace-nowrap shrink-0 items-center gap-1.5 rounded-xl bg-[#0B4DA2] px-3.5 text-xs font-semibold text-white shadow-2xs transition-all duration-150 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                {...studioButtonMotionProps(prefersReducedMotion)}
+                className="studio-btn-glint hidden lg:inline-flex h-9 whitespace-nowrap shrink-0 items-center gap-1.5 rounded-xl bg-[#0B4DA2] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors duration-150 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>3D Zoom</span>
-              </button>
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
 
           {/* Center Main 3D Split Stage */}
           <div className="relative z-20 grid w-full flex-1 grid-cols-1 items-center gap-6 py-4 sm:gap-8 lg:grid-cols-12 lg:gap-10 lg:py-6">
             {/* Left-Rail Focused Product Info */}
             <div className="relative z-30 order-2 flex flex-col justify-center lg:order-1 lg:col-span-5 lg:pr-4">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeSlide.id}
-                  {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="max-w-xl lg:max-w-[460px]"
-                >
+              <motion.div
+                key={activeSlide.id}
+                {...fadeSwapMotionProps(prefersReducedMotion)}
+                className="max-w-xl lg:max-w-[460px]"
+              >
                   <p className="text-[13px] font-semibold tracking-tight text-[#0B4DA2] dark:text-sky-400">
                     {activeSlide.sub}{' '}
                     <span className="mx-1.5 font-normal text-slate-400 dark:text-slate-600">
@@ -489,22 +535,39 @@ export function FeaturedEventsSection({
                     </div>
 
                     <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                      <button
+                      <motion.button
                         type="button"
                         onClick={() => handleAdd(activeSlide)}
-                        className="inline-flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-7 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#093E85] active:translate-y-0 dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                        {...studioButtonMotionProps(prefersReducedMotion)}
+                        className="studio-btn-glint inline-flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-7 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.45)] transition-colors duration-150 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                       >
-                        <ShoppingBag className="h-4 w-4" />
-                        <span>
-                          {addedId === activeSlide.id
-                            ? 'Added to Cart'
-                            : 'Add to Cart'}
-                        </span>
-                      </button>
+                        {addedId === activeSlide.id ? (
+                          <motion.span
+                            key="added"
+                            initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.12, ease: STUDIO_EASE }}
+                            className="inline-flex items-center gap-2"
+                          >
+                            <Check className="h-4 w-4 text-emerald-300 dark:text-emerald-600" />
+                            <span>Added to Cart</span>
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="add"
+                            initial={prefersReducedMotion ? false : { scale: 0.92, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.12, ease: STUDIO_EASE }}
+                            className="inline-flex items-center gap-2.5"
+                          >
+                            <ShoppingBag className="h-4 w-4" />
+                            <span>Add to Cart</span>
+                          </motion.span>
+                        )}
+                      </motion.button>
                     </div>
                   </div>
                 </motion.div>
-              </AnimatePresence>
             </div>
 
             {/* Center-Right Open 3D Spatial Product Stage */}
@@ -562,39 +625,32 @@ export function FeaturedEventsSection({
                   transform: `translate3d(${-tilt.px * 0.45}px, ${-tilt.py * 0.25}px, -120px)`,
                 }}
               >
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={activeSlide.id}
-                    initial={
-                      prefersReducedMotion
-                        ? { opacity: 1 }
-                        : { opacity: 0, y: 18, scale: 0.96 }
-                    }
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={
-                      prefersReducedMotion
-                        ? { opacity: 0 }
-                        : { opacity: 0, y: -14, scale: 1.03 }
-                    }
-                    transition={{
-                      duration: prefersReducedMotion ? 0 : 0.42,
-                      ease: STUDIO_EASE,
-                    }}
-                    className="block max-w-full whitespace-nowrap text-center text-[clamp(1.75rem,8vw,3.4rem)] font-extrabold uppercase leading-[0.88] tracking-[-0.025em] sm:text-[54px] lg:text-[clamp(2.75rem,4.4vw,4.5rem)]"
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      backgroundImage: isDark
-                        ? 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, #38BDF8 62%, rgba(6,8,13,0.06) 100%)'
-                        : 'linear-gradient(180deg, rgba(11,77,162,0.82) 0%, #0284C7 56%, rgba(234,243,255,0.08) 100%)',
-                      WebkitBackgroundClip: 'text',
-                      backgroundClip: 'text',
-                      color: 'transparent',
-                      opacity: isDark ? 0.88 : 0.78,
-                    }}
-                  >
-                    {activeSlide.backdropWord}
-                  </motion.span>
-                </AnimatePresence>
+                <motion.span
+                  key={activeSlide.id}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 0, y: 10, scale: 0.98 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.16,
+                    ease: STUDIO_EASE,
+                  }}
+                  className="block max-w-full whitespace-nowrap text-center text-[clamp(1.75rem,8vw,3.4rem)] font-extrabold uppercase leading-[0.88] tracking-[-0.025em] sm:text-[54px] lg:text-[clamp(2.75rem,4.4vw,4.5rem)]"
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    backgroundImage: isDark
+                      ? 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, #38BDF8 62%, rgba(6,8,13,0.06) 100%)'
+                      : 'linear-gradient(180deg, rgba(11,77,162,0.82) 0%, #0284C7 56%, rgba(234,243,255,0.08) 100%)',
+                    WebkitBackgroundClip: 'text',
+                    backgroundClip: 'text',
+                    color: 'transparent',
+                    opacity: isDark ? 0.88 : 0.78,
+                  }}
+                >
+                  {activeSlide.backdropWord}
+                </motion.span>
               </div>
 
               {/* Depth-of-Field Floating 3D Water Droplets */}
@@ -785,6 +841,7 @@ export function FeaturedEventsSection({
                             src={slide.image}
                             alt={slide.title}
                             draggable={false}
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="max-h-full max-w-full w-auto select-none object-contain"
                             style={{
@@ -902,49 +959,55 @@ export function FeaturedEventsSection({
           </div>
 
           {/* Bottom Model Dock & Quick Action Rail */}
-          <div className="relative z-30 flex flex-col items-center justify-between gap-3.5 border-t border-slate-200/85 pt-4 dark:border-white/10 xl:flex-row xl:gap-4">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion, 0.06)}
+            className="relative z-30 flex flex-col items-center justify-between gap-3.5 border-t border-slate-200/85 pt-4 dark:border-white/10 xl:flex-row xl:gap-4"
+          >
             {/* Prev / Animated Model Rail / Next */}
             <div className="flex max-w-full items-center justify-center gap-2 sm:gap-2.5">
-              <button
+              <motion.button
                 id="prev"
                 type="button"
                 onClick={goPrev}
                 aria-label="Previous product"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs backdrop-blur-md transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+                {...studioIconTapProps(prefersReducedMotion)}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs transition-colors duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
               >
                 <ChevronLeft className="h-4.5 w-4.5" />
-              </button>
+              </motion.button>
 
               <div className="flex flex-wrap items-center justify-center gap-0.5 px-1 md:hidden" id="dots">
                 {WATERS_PRODUCTS.map((slide, idx) => (
-                  <button
+                  <motion.button
                     key={slide.id}
                     type="button"
                     onClick={() => selectModel(idx)}
                     aria-label={`View ${slide.title}`}
                     title={slide.title}
+                    {...studioTapProps(prefersReducedMotion)}
                     className="flex min-h-[36px] min-w-[20px] items-center justify-center px-0.5 cursor-pointer"
                   >
                     <span className={`dot block ${idx === active ? 'active' : ''}`} />
-                  </button>
+                  </motion.button>
                 ))}
               </div>
 
               {/* Tablet & Desktop Direct Model Switcher Dock */}
               <div
-                className="no-scrollbar hidden max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/90 p-1 shadow-2xs backdrop-blur-md dark:border-white/12 dark:bg-white/[0.04] md:flex"
+                className="no-scrollbar hidden max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/95 p-1 shadow-2xs dark:border-white/12 dark:bg-white/[0.04] md:flex"
                 role="tablist"
                 aria-label="Waters model switcher"
               >
                 {WATERS_PRODUCTS.map((slide, idx) => {
                   const isCurrent = idx === active;
                   return (
-                    <button
+                    <motion.button
                       key={slide.id}
                       type="button"
                       role="tab"
                       aria-selected={isCurrent}
                       onClick={() => selectModel(idx)}
+                      {...studioTapProps(prefersReducedMotion)}
                       className={`relative whitespace-nowrap shrink-0 rounded-lg px-2 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer xl:px-2.5 ${
                         isCurrent
                           ? 'text-white dark:text-slate-950'
@@ -965,58 +1028,62 @@ export function FeaturedEventsSection({
                         />
                       )}
                       <span className="relative z-10">{slide.shortRail}</span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
 
-              <button
+              <motion.button
                 id="next"
                 type="button"
                 onClick={goNext}
                 aria-label="Next product"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs backdrop-blur-md transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+                {...studioIconTapProps(prefersReducedMotion)}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs transition-colors duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
               >
                 <ChevronRight className="h-4.5 w-4.5" />
-              </button>
+              </motion.button>
             </div>
 
             {/* Quick Actions & Mobile 3D Controls */}
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
-              <button
+              <motion.button
                 type="button"
                 onClick={() => openInspector()}
                 aria-label={`Inspect ${activeSlide.title} in 3D`}
-                className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white cursor-pointer sm:px-4 lg:hidden"
+                {...studioTapProps(prefersReducedMotion)}
+                className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white cursor-pointer sm:px-4 lg:hidden"
               >
                 <Maximize2 className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
                 <span>3D Zoom</span>
-              </button>
+              </motion.button>
 
-              <a
+              <motion.a
                 href="#complete-package"
                 onClick={(e) => {
                   e.preventDefault();
                   smoothScrollToSection('complete-package');
                 }}
-                className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white sm:px-4"
+                {...studioTapProps(prefersReducedMotion)}
+                className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/40 dark:hover:text-white sm:px-4"
               >
                 <span>Complete Package</span>
-              </a>
+              </motion.a>
 
-              <a
+              <motion.a
                 href="#inquiries"
                 onClick={(e) => {
                   e.preventDefault();
                   smoothScrollToSection('inquiries');
                 }}
-                className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-4 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 sm:px-5"
+                {...studioButtonMotionProps(prefersReducedMotion)}
+                className="studio-btn-glint inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 sm:px-5"
               >
                 <span>Home Privilege</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </a>
+              </motion.a>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -1029,13 +1096,13 @@ export function FeaturedEventsSection({
         <span aria-hidden="true" className="studio-rim-top" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="grid-tex absolute inset-0 opacity-45 dark:opacity-75" />
-          <div className="absolute left-1/4 -top-20 h-[360px] w-72 -rotate-18 bg-gradient-to-b from-sky-300/20 via-transparent to-transparent blur-3xl dark:from-sky-400/12" />
+          <div className="studio-beam-sky absolute left-1/4 -top-20 h-[380px] w-88 -rotate-18" />
           <div
-            className="absolute left-1/2 top-1/2 h-[380px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[130px]"
+            className="absolute left-1/2 top-1/2 h-[420px] w-[660px] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
               background: isDark
-                ? 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%)'
-                : 'radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, transparent 72%)',
+                ? 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 70%)'
+                : 'radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, transparent 70%)',
             }}
           />
         </div>
@@ -1061,24 +1128,26 @@ export function FeaturedEventsSection({
           {(onScheduleDemo || onBrowseShop) && (
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               {onScheduleDemo && (
-                <button
+                <motion.button
                   type="button"
                   onClick={onScheduleDemo}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.5)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
+                  className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.5)] transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <span>Request Home Demo</span>
                   <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                </motion.button>
               )}
               {onBrowseShop && (
-                <button
+                <motion.button
                   type="button"
                   onClick={onBrowseShop}
+                  {...studioTapProps(prefersReducedMotion)}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200/90 bg-white px-5 py-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-[#0B4DA2]/45 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
                 >
                   <ShoppingBag className="h-3.5 w-3.5 text-[#0B4DA2] dark:text-sky-400" />
                   <span>Explore All Packages</span>
-                </button>
+                </motion.button>
               )}
             </div>
           )}
@@ -1100,8 +1169,9 @@ export function FeaturedEventsSection({
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-md dark:bg-black/80 sm:p-4"
           >
             <motion.div
+              data-lenis-prevent
               {...modalPanelMotionProps(prefersReducedMotion)}
-              className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97 sm:rounded-3xl md:flex-row md:overflow-hidden"
+              className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/98 shadow-2xl backdrop-blur-md dark:border-white/14 dark:bg-[#0B101A]/98 sm:rounded-3xl md:flex-row md:overflow-hidden"
             >
               <span aria-hidden="true" className="studio-rim-top" />
             {/* Left Interactive 3D Canvas */}
@@ -1153,6 +1223,7 @@ export function FeaturedEventsSection({
                   src={activeSlide.image}
                   alt={activeSlide.title}
                   draggable={false}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="max-h-full max-w-full w-auto object-contain"
                   style={{
@@ -1187,7 +1258,7 @@ export function FeaturedEventsSection({
               </div>
 
               <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-white/15 dark:bg-[#06080D]/85 sm:bottom-4">
-                <button
+                <motion.button
                   type="button"
                   onClick={() =>
                     setInspectZoom((z) =>
@@ -1195,18 +1266,20 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom out"
-                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  {...studioIconTapProps(prefersReducedMotion)}
+                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomOut className="h-4 w-4" />
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
                   onClick={resetInspectorView}
-                  className="min-h-[40px] rounded-xl px-3.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 cursor-pointer"
+                  {...studioTapProps(prefersReducedMotion)}
+                  className="min-h-[40px] rounded-xl px-3.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 cursor-pointer"
                 >
                   Reset
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
                   onClick={() =>
                     setInspectZoom((z) =>
@@ -1214,15 +1287,19 @@ export function FeaturedEventsSection({
                     )
                   }
                   aria-label="Zoom in"
-                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  {...studioIconTapProps(prefersReducedMotion)}
+                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <ZoomIn className="h-4 w-4" />
-                </button>
+                </motion.button>
               </div>
             </div>
 
             {/* Right Product Details + Hotspots */}
-            <div className="flex w-full flex-col justify-between border-t border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#0B101A] sm:p-6 md:w-80 md:overflow-y-auto md:border-l md:border-t-0">
+            <div
+              data-lenis-prevent
+              className="flex w-full flex-col justify-between border-t border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#0B101A] sm:p-6 md:w-80 md:overflow-y-auto md:border-l md:border-t-0"
+            >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -1233,14 +1310,15 @@ export function FeaturedEventsSection({
                       {activeSlide.title}
                     </h3>
                   </div>
-                  <button
+                  <motion.button
                     type="button"
                     onClick={() => setInspectOpen(false)}
                     aria-label="Close 3D inspector"
-                    className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:border-white/14 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                    {...studioIconTapProps(prefersReducedMotion)}
+                    className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:border-white/14 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                   >
                     <X className="h-4 w-4" />
-                  </button>
+                  </motion.button>
                 </div>
 
                 <div className="mt-3 flex items-baseline gap-2">
@@ -1259,11 +1337,12 @@ export function FeaturedEventsSection({
                   {activeSlide.hotspots.map((hs) => {
                     const isSelected = activeHotspot.id === hs.id;
                     return (
-                      <button
+                      <motion.button
                         key={hs.id}
                         type="button"
                         onClick={() => setSelectedHotspotId(hs.id)}
-                        className={`w-full rounded-xl border p-3 text-left transition cursor-pointer ${
+                        {...studioTapProps(prefersReducedMotion)}
+                        className={`w-full rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                           isSelected
                             ? 'border-[#0B4DA2]/45 bg-sky-50/80 dark:border-sky-400/50 dark:bg-sky-400/10'
                             : 'border-slate-200/80 bg-slate-50/60 hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20'
@@ -1275,24 +1354,25 @@ export function FeaturedEventsSection({
                         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                           {hs.detail}
                         </p>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
               </div>
 
               <div className="mt-6 flex flex-col gap-2">
-                <button
+                <motion.button
                   type="button"
                   onClick={() => {
                     onAddToCart?.(activeSlide);
                     setInspectOpen(false);
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
+                  className="studio-btn-glint inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-5 py-3 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <ShoppingBag className="h-4 w-4" />
                   <span>Add to Cart · {activeSlide.priceLabel}</span>
-                </button>
+                </motion.button>
               </div>
             </div>
           </motion.div>

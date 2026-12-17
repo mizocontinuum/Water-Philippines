@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,6 +31,9 @@ import {
   fadeSwapMotionProps,
   inViewRevealProps,
   modalPanelMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
+  studioTapProps,
   tabIndicatorTransition,
 } from '../utils/motion';
 import { smoothScrollToSection } from '../utils/scroll';
@@ -287,6 +296,16 @@ export function SuccessStoriesPage({
   onBrowseShop,
 }: SuccessStoriesPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end end'],
+  });
+  const beamDriftY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [0, 56]
+  );
   const [selectedStep, setSelectedStep] = useState<CareerStepFilter>('all');
   const [activeMilestoneId, setActiveMilestoneId] = useState<string>('1995');
   const [activePillarIdx, setActivePillarIdx] = useState(0);
@@ -297,6 +316,16 @@ export function SuccessStoriesPage({
   const [portraitLoadFailed, setPortraitLoadFailed] = useState<
     Record<string, boolean>
   >({});
+
+  const tiltRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tiltRafRef.current !== null) {
+        window.cancelAnimationFrame(tiltRafRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!portraitLightboxOpen) return;
@@ -342,12 +371,14 @@ export function SuccessStoriesPage({
 
   return (
     <section
+      ref={sectionRef}
       id="success-stories-page"
       className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F6FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
       {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
-      <div
+      <motion.div
         aria-hidden="true"
+        style={{ y: beamDriftY }}
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         <div className="grid-tex absolute inset-0 opacity-50 dark:opacity-80" />
@@ -355,19 +386,20 @@ export function SuccessStoriesPage({
         <div className="absolute left-1/3 -top-32 h-[540px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.05] dark:via-sky-400/[0.03]" />
         <div className="absolute -right-12 -top-24 h-[520px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/12" />
         <div className="aurora-mid opacity-85" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Studio Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-          <button
+          <motion.button
             type="button"
+            {...studioTapProps(prefersReducedMotion)}
             onClick={onBackHome}
             className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
-          </button>
+          </motion.button>
 
           <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
             Waters Philippines Inc. &middot; Celebrating Financial Freedom
@@ -404,22 +436,24 @@ export function SuccessStoriesPage({
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={onNavigateRegistration}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_32px_-10px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_32px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
+                  className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_32px_-10px_rgba(11,77,162,0.55)] transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_32px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>Join a BOSS Orientation</span>
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={() => onBrowseShop('Table Top')}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200/90 bg-white px-5 py-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-[#0B4DA2]/45 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
                 >
                   <ShoppingBag className="h-4 w-4 text-[#0B4DA2] dark:text-sky-400" />
                   <span>See Bio Mineral Pot Noah+</span>
-                </button>
+                </motion.button>
               </div>
 
               {/* Clean Typographic Section Navigator */}
@@ -431,14 +465,15 @@ export function SuccessStoriesPage({
                   On this page
                 </span>
                 {QUICK_JUMP_LINKS.map((item) => (
-                  <button
+                  <motion.button
                     key={item.targetId}
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => smoothScrollToSection(item.targetId)}
                     className="whitespace-nowrap shrink-0 text-xs font-medium text-slate-600 underline-offset-4 transition-colors hover:text-[#0B4DA2] hover:underline dark:text-slate-300 dark:hover:text-sky-300 cursor-pointer"
                   >
                     {item.label}
-                  </button>
+                  </motion.button>
                 ))}
               </nav>
             </motion.div>
@@ -459,11 +494,20 @@ export function SuccessStoriesPage({
                 const py = ((e.clientY - rect.top) / rect.height) * 100;
                 const nx = px / 100 - 0.5;
                 const ny = py / 100 - 0.5;
-                setStageTilt({ rx: -ny * 5, ry: nx * 7, gx: px, gy: py });
+                if (tiltRafRef.current !== null) {
+                  window.cancelAnimationFrame(tiltRafRef.current);
+                }
+                tiltRafRef.current = window.requestAnimationFrame(() => {
+                  setStageTilt({ rx: -ny * 5, ry: nx * 7, gx: px, gy: py });
+                });
               }}
-              onMouseLeave={() =>
-                setStageTilt({ rx: 0, ry: 0, gx: 50, gy: 45 })
-              }
+              onMouseLeave={() => {
+                if (tiltRafRef.current !== null) {
+                  window.cancelAnimationFrame(tiltRafRef.current);
+                  tiltRafRef.current = null;
+                }
+                setStageTilt({ rx: 0, ry: 0, gx: 50, gy: 45 });
+              }}
               className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_32px_80px_-28px_rgba(15,35,85,0.22)] dark:border-white/14 dark:bg-[#090D16] dark:shadow-[0_36px_96px_-22px_rgba(0,0,0,0.92)] sm:rounded-3xl lg:col-span-5"
             >
               <span aria-hidden="true" className="studio-rim-top" />
@@ -486,25 +530,27 @@ export function SuccessStoriesPage({
                     Waters Philippines Inc. (WPI)
                   </span>
                   <div className="flex items-center gap-1">
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleMilestone(-1)}
                       aria-label="Previous milestone"
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/80 hover:text-[#0B4DA2] dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
+                    </motion.button>
                     <span className="tabular-nums min-w-[2.75rem] text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                       0{resolvedMilestoneIndex + 1} / 0{HERO_MILESTONES.length}
                     </span>
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleMilestone(1)}
                       aria-label="Next milestone"
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/80 hover:text-[#0B4DA2] dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
@@ -537,25 +583,24 @@ export function SuccessStoriesPage({
                   <img
                     src={flagshipProduct.image}
                     alt={flagshipProduct.title}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="cf-product-img relative h-full w-auto object-contain"
                   />
                 </motion.div>
 
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeMilestone.id}
-                    {...fadeSwapMotionProps(prefersReducedMotion)}
-                    className="relative min-h-[4.25rem] max-w-sm"
-                  >
-                    <p className="font-display text-sm font-bold text-slate-950 dark:text-white">
-                      {activeMilestone.label}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      {activeMilestone.caption}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={activeMilestone.id}
+                  {...fadeSwapMotionProps(prefersReducedMotion)}
+                  className="relative min-h-[4.25rem] max-w-sm"
+                >
+                  <p className="font-display text-sm font-bold text-slate-950 dark:text-white">
+                    {activeMilestone.label}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {activeMilestone.caption}
+                  </p>
+                </motion.div>
               </div>
 
               {/* Interactive Timeline Scrubber */}
@@ -567,11 +612,12 @@ export function SuccessStoriesPage({
                 {HERO_MILESTONES.map((milestone) => {
                   const active = milestone.id === activeMilestoneId;
                   return (
-                    <button
+                    <motion.button
                       key={milestone.id}
                       type="button"
                       role="tab"
                       aria-selected={active}
+                      {...studioTapProps(prefersReducedMotion)}
                       onClick={() => setActiveMilestoneId(milestone.id)}
                       className={`relative flex min-h-[52px] flex-col items-center justify-center px-2 py-2.5 transition-colors cursor-pointer ${
                         active
@@ -599,7 +645,7 @@ export function SuccessStoriesPage({
                       <span className="mt-0.5 hidden truncate text-[10px] font-medium sm:block">
                         {milestone.label.split(' ')[0]}
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -608,7 +654,10 @@ export function SuccessStoriesPage({
           </div>
 
           {/* Key Highlights Strip */}
-          <div className="relative mt-9 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_18px_48px_-26px_rgba(15,35,85,0.14)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion, 0.04)}
+            className="relative mt-9 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_18px_48px_-26px_rgba(15,35,85,0.14)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl"
+          >
             <span aria-hidden="true" className="studio-rim-top" />
             <div className="grid grid-cols-1 divide-y divide-slate-200/80 dark:divide-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
               {HERO_HIGHLIGHTS.map((item) => (
@@ -634,7 +683,7 @@ export function SuccessStoriesPage({
               ))}
             </div>
             <span aria-hidden="true" className="studio-rim-bottom" />
-          </div>
+          </motion.div>
         </div>
 
         {/* 2. Spotlight: Our Division Presidents & Distributors */}
@@ -660,14 +709,15 @@ export function SuccessStoriesPage({
                   </span>
                 </p>
 
-                <button
+                <motion.button
                   type="button"
+                  {...studioTapProps(prefersReducedMotion)}
                   onClick={() => setPortraitLightboxOpen(true)}
                   className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/14 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition-colors hover:border-sky-400/50 hover:bg-white/[0.1] hover:text-white cursor-pointer"
                 >
                   <Maximize2 className="h-3 w-3 text-sky-300" />
                   <span>Expand Portrait</span>
-                </button>
+                </motion.button>
               </div>
 
               {/* Full-Bleed Locked 4:3 Portrait Viewport — Zero Nested Box, Zero Cropping */}
@@ -691,6 +741,8 @@ export function SuccessStoriesPage({
                   <img
                     src={divisionPresidentsImg}
                     alt="Waters Philippines Inc. Division Presidents and Distributors editorial studio portrait"
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setGroupImageFailed(true)}
                     className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]"
@@ -737,10 +789,11 @@ export function SuccessStoriesPage({
                   {DIVISION_PRESIDENT_PILLARS.map((pillar, idx) => {
                     const isActive = idx === activePillarIdx;
                     return (
-                      <button
+                      <motion.button
                         key={pillar.title}
                         type="button"
                         aria-pressed={isActive}
+                        {...studioTapProps(prefersReducedMotion)}
                         onMouseEnter={() => setActivePillarIdx(idx)}
                         onClick={() => setActivePillarIdx(idx)}
                         className={`w-full rounded-xl px-2.5 py-3 text-left transition-colors cursor-pointer ${
@@ -771,7 +824,7 @@ export function SuccessStoriesPage({
                         <p className="mt-1.5 pl-6 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                           {pillar.description}
                         </p>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -783,7 +836,10 @@ export function SuccessStoriesPage({
 
         {/* 3. The Official Distributor Career Path (Sales Consultant to Division President) */}
         <div id="career-path-section" className="mb-14">
-          <div className="mb-7 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion)}
+            className="mb-7 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between"
+          >
             <div className="max-w-xl">
               <p className="text-xs font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
                 Sales Consultant to Division President
@@ -807,11 +863,12 @@ export function SuccessStoriesPage({
               {CAREER_STEP_FILTERS.map((tab) => {
                 const active = selectedStep === tab.id;
                 return (
-                  <button
+                  <motion.button
                     key={tab.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => setSelectedStep(tab.id)}
                     className={`relative min-h-[40px] shrink-0 overflow-hidden whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       active
@@ -833,14 +890,13 @@ export function SuccessStoriesPage({
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
-          </div>
+          </motion.div>
 
-          <AnimatePresence mode="wait">
-            {visibleSteps.length === 1 ? (
+          {visibleSteps.length === 1 ? (
               <motion.article
                 key={visibleSteps[0].id}
                 {...fadeSwapMotionProps(prefersReducedMotion)}
@@ -865,6 +921,8 @@ export function SuccessStoriesPage({
                       <img
                         src={getProductImage(visibleSteps[0].productId)}
                         alt={visibleSteps[0].productName}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="cf-product-img relative h-full w-auto object-contain"
                       />
@@ -872,14 +930,15 @@ export function SuccessStoriesPage({
                     <p className="relative text-xs font-bold text-slate-950 dark:text-white">
                       {visibleSteps[0].productName}
                     </p>
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioTapProps(prefersReducedMotion)}
                       onClick={() => onBrowseShop(visibleSteps[0].shopCategory)}
                       className="relative mt-2 inline-flex min-h-[34px] items-center gap-1 text-[11px] font-semibold text-[#0B4DA2] hover:underline dark:text-sky-400 cursor-pointer"
                     >
                       <ShoppingBag className="h-3 w-3" />
                       <span>Inspect in Shop</span>
-                    </button>
+                    </motion.button>
                   </div>
 
                   <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-8 lg:p-10">
@@ -890,9 +949,10 @@ export function SuccessStoriesPage({
                           {visibleSteps[0].stageRole}
                         </p>
                         <div className="flex items-center gap-1">
-                          <button
+                          <motion.button
                             type="button"
                             disabled={focusedStepIdx <= 0}
+                            {...studioIconTapProps(prefersReducedMotion)}
                             onClick={() =>
                               focusedStepIdx > 0 &&
                               setSelectedStep(
@@ -903,13 +963,14 @@ export function SuccessStoriesPage({
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] disabled:opacity-35 dark:border-white/12 dark:text-slate-300 dark:hover:border-sky-400/45 cursor-pointer disabled:cursor-not-allowed"
                           >
                             <ChevronLeft className="h-3.5 w-3.5" />
-                          </button>
-                          <button
+                          </motion.button>
+                          <motion.button
                             type="button"
                             disabled={
                               focusedStepIdx < 0 ||
                               focusedStepIdx >= CAREER_STEPS.length - 1
                             }
+                            {...studioIconTapProps(prefersReducedMotion)}
                             onClick={() =>
                               focusedStepIdx < CAREER_STEPS.length - 1 &&
                               setSelectedStep(
@@ -920,7 +981,7 @@ export function SuccessStoriesPage({
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] disabled:opacity-35 dark:border-white/12 dark:text-slate-300 dark:hover:border-sky-400/45 cursor-pointer disabled:cursor-not-allowed"
                           >
                             <ChevronRight className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
 
@@ -933,23 +994,25 @@ export function SuccessStoriesPage({
                     </div>
 
                     <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200/80 pt-5 dark:border-white/10">
-                      <button
+                      <motion.button
                         type="button"
+                        {...studioTapProps(prefersReducedMotion)}
                         onClick={() => setSelectedStep('all')}
                         className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-[#0B4DA2] dark:text-slate-300 dark:hover:text-sky-400 cursor-pointer"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         <span>View All 4 Career Steps</span>
-                      </button>
+                      </motion.button>
 
-                      <button
+                      <motion.button
                         type="button"
+                        {...studioButtonMotionProps(prefersReducedMotion)}
                         onClick={onNavigateRegistration}
-                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                        className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                       >
                         <span>Join a BOSS Orientation</span>
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 </div>
@@ -964,14 +1027,22 @@ export function SuccessStoriesPage({
                 {visibleSteps.map((step, idx) => (
                   <motion.article
                     key={step.id}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
+                    whileHover={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            y: -3,
+                            transition: { duration: 0.15, ease: STUDIO_EASE },
+                          }
+                    }
                     transition={{
-                      duration: prefersReducedMotion ? 0 : 0.25,
-                      delay: prefersReducedMotion ? 0 : idx * 0.04,
+                      duration: prefersReducedMotion ? 0 : 0.16,
+                      delay: prefersReducedMotion ? 0 : Math.min(idx * 0.025, 0.05),
                       ease: STUDIO_EASE,
                     }}
-                    className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-28px_rgba(15,35,85,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B4DA2]/40 hover:shadow-[0_28px_64px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/45 dark:hover:shadow-[0_28px_68px_-22px_rgba(56,189,248,0.2)] sm:rounded-3xl"
+                    className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-28px_rgba(15,35,85,0.14)] transition-[border-color,box-shadow] duration-200 hover:border-[#0B4DA2]/40 hover:shadow-[0_28px_64px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/45 dark:hover:shadow-[0_28px_68px_-22px_rgba(56,189,248,0.2)] sm:rounded-3xl"
                   >
                     <span aria-hidden="true" className="studio-rim-top" />
                     <div className="grid h-full grid-cols-1 items-stretch sm:grid-cols-12">
@@ -1002,6 +1073,8 @@ export function SuccessStoriesPage({
                           <img
                             src={getProductImage(step.productId)}
                             alt={step.productName}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="cf-product-img relative h-full w-auto object-contain"
                           />
@@ -1028,23 +1101,25 @@ export function SuccessStoriesPage({
                         </div>
 
                         <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200/80 pt-3.5 dark:border-white/10">
-                          <button
+                          <motion.button
                             type="button"
+                            {...studioTapProps(prefersReducedMotion)}
                             onClick={() => onBrowseShop(step.shopCategory)}
                             className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-500 transition-colors hover:text-[#0B4DA2] dark:text-slate-400 dark:hover:text-sky-300 cursor-pointer"
                           >
                             <ShoppingBag className="h-3.5 w-3.5" />
                             <span>View {step.productName}</span>
-                          </button>
+                          </motion.button>
 
-                          <button
+                          <motion.button
                             type="button"
+                            {...studioTapProps(prefersReducedMotion)}
                             onClick={() => setSelectedStep(step.id)}
                             className="inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
                           >
                             <span>Focus {step.shortLabel}</span>
                             <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
                     </div>
@@ -1053,7 +1128,6 @@ export function SuccessStoriesPage({
                 ))}
               </motion.div>
             )}
-          </AnimatePresence>
         </div>
 
         {/* 4. Why Everyday Breadwinners Succeed with Waters Philippines */}
@@ -1082,22 +1156,20 @@ export function SuccessStoriesPage({
               </div>
 
               <div className="mt-8 space-y-4 border-t border-slate-200/80 pt-5 dark:border-white/10">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeModelPillar.number}
-                    {...fadeSwapMotionProps(prefersReducedMotion)}
-                  >
-                    <p className="tabular-nums text-[11px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
-                      Selected Pillar {activeModelPillar.number} of 04
-                    </p>
-                    <p className="mt-1 font-display text-sm font-bold text-slate-950 dark:text-white">
-                      {activeModelPillar.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      {activeModelPillar.signal}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={activeModelPillar.number}
+                  {...fadeSwapMotionProps(prefersReducedMotion)}
+                >
+                  <p className="tabular-nums text-[11px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
+                    Selected Pillar {activeModelPillar.number} of 04
+                  </p>
+                  <p className="mt-1 font-display text-sm font-bold text-slate-950 dark:text-white">
+                    {activeModelPillar.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {activeModelPillar.signal}
+                  </p>
+                </motion.div>
 
                 <div className="border-t border-slate-200/70 pt-3.5 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
                   <span className="inline-flex items-center gap-1.5 font-medium">
@@ -1117,10 +1189,11 @@ export function SuccessStoriesPage({
                 {WINNING_MODEL_PILLARS.map((item, idx) => {
                   const isActive = idx === activeModelIdx;
                   return (
-                    <button
+                    <motion.button
                       key={item.number}
                       type="button"
                       aria-pressed={isActive}
+                      {...studioTapProps(prefersReducedMotion)}
                       onMouseEnter={() => setActiveModelIdx(idx)}
                       onClick={() => setActiveModelIdx(idx)}
                       className={`grid w-full grid-cols-1 gap-2 rounded-xl py-5 text-left transition-colors first:mt-0 last:mb-0 cursor-pointer sm:grid-cols-12 sm:gap-4 ${
@@ -1151,7 +1224,7 @@ export function SuccessStoriesPage({
                       <p className="px-3 pl-9 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:col-span-7 sm:pl-3">
                         {item.description}
                       </p>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -1181,12 +1254,21 @@ export function SuccessStoriesPage({
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {LEADERSHIP_PROFILES.map((leader) => {
+            {LEADERSHIP_PROFILES.map((leader, idx) => {
               const hasFailed = Boolean(portraitLoadFailed[leader.id]);
               return (
-                <article
+                <motion.article
                   key={leader.id}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-28px_rgba(15,35,85,0.16)] transition-all duration-200 hover:border-[#0B4DA2]/40 hover:shadow-[0_28px_72px_-24px_rgba(11,77,162,0.2)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/45 sm:rounded-3xl"
+                  {...inViewRevealProps(prefersReducedMotion, idx * 0.06)}
+                  whileHover={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          y: -3,
+                          transition: { duration: 0.22, ease: STUDIO_EASE },
+                        }
+                  }
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-28px_rgba(15,35,85,0.16)] transition-[border-color,box-shadow] duration-200 hover:border-[#0B4DA2]/40 hover:shadow-[0_28px_72px_-24px_rgba(11,77,162,0.2)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/45 sm:rounded-3xl"
                 >
                   <span aria-hidden="true" className="studio-rim-top" />
                   <div className="grid h-full grid-cols-1 items-stretch sm:grid-cols-12">
@@ -1199,6 +1281,8 @@ export function SuccessStoriesPage({
                         <img
                           src={leader.imageSrc}
                           alt={`${leader.name}, ${leader.role} of Waters Philippines`}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           onError={() =>
                             setPortraitLoadFailed((prev) => ({
@@ -1243,7 +1327,7 @@ export function SuccessStoriesPage({
                     </div>
                   </div>
                   <span aria-hidden="true" className="studio-rim-bottom" />
-                </article>
+                </motion.article>
               );
             })}
           </div>
@@ -1274,17 +1358,19 @@ export function SuccessStoriesPage({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <motion.button
                 type="button"
+                {...studioButtonMotionProps(prefersReducedMotion)}
                 onClick={onNavigateRegistration}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-sky-100 cursor-pointer"
+                className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] transition-colors duration-150 hover:bg-sky-100 cursor-pointer"
               >
                 <UserPlus className="h-4 w-4 text-[#0B4DA2]" />
                 <span>Join a BOSS Orientation</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                {...studioButtonMotionProps(prefersReducedMotion)}
                 onClick={() => {
                   setSelectedStep('all');
                   smoothScrollToSection('division-presidents-spotlight');
@@ -1293,7 +1379,7 @@ export function SuccessStoriesPage({
               >
                 <Award className="h-4 w-4 text-sky-300" />
                 <span>Explore Success Stories</span>
-              </button>
+              </motion.button>
             </div>
           </div>
 
@@ -1337,20 +1423,22 @@ export function SuccessStoriesPage({
                     Distributors
                   </p>
                 </div>
-                <button
+                <motion.button
                   type="button"
+                  {...studioIconTapProps(prefersReducedMotion)}
                   onClick={() => setPortraitLightboxOpen(false)}
                   aria-label="Close studio portrait"
                   className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                 >
                   <X className="h-4.5 w-4.5" />
-                </button>
+                </motion.button>
               </div>
 
               <div className="relative aspect-[4/3] max-h-[75dvh] w-full bg-[#050810]">
                 <img
                   src={divisionPresidentsImg}
                   alt="Waters Philippines Inc. Division Presidents and Distributors editorial studio portrait"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-contain object-center"
                 />

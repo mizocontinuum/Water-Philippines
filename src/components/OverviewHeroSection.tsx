@@ -1,9 +1,15 @@
-import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight, Check, ChevronRight, CreditCard } from 'lucide-react';
 import bmp1000Img from '../assets/images/waters_bmp_1000_cutout.png';
 import { WaterDropSvg } from './WaterDropSvg';
-import { DURATION_SLOW, STUDIO_EASE } from '../utils/motion';
+import {
+  DURATION_SLOW,
+  STUDIO_EASE,
+  studioButtonMotionProps,
+  studioTapProps,
+  tabIndicatorTransition,
+} from '../utils/motion';
 
 interface SystemStage {
   id: string;
@@ -73,6 +79,23 @@ export function OverviewHeroSection({
   const prefersReducedMotion = useReducedMotion();
   const [selectedStageId, setSelectedStageId] = useState<string>('filtration');
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, px: 0, py: 0 });
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const tiltRafRef = useRef<number | null>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const beamDriftY = useTransform(scrollYProgress, [0, 1], [0, 72]);
+  const auroraDriftY = useTransform(scrollYProgress, [0, 1], [0, -48]);
+
+  useEffect(() => {
+    return () => {
+      if (tiltRafRef.current !== null) {
+        window.cancelAnimationFrame(tiltRafRef.current);
+      }
+    };
+  }, []);
 
   const activeStage =
     SYSTEM_STAGES.find((stage) => stage.id === selectedStageId) ??
@@ -80,6 +103,7 @@ export function OverviewHeroSection({
 
   return (
     <section
+      ref={sectionRef}
       id="top"
       data-section="Section 1: Overview Hero"
       aria-label="Bio-Mineral Pot BMP Noah Series Overview"
@@ -91,24 +115,32 @@ export function OverviewHeroSection({
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
-        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
-        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
-        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
-        <div className="aurora-mid opacity-80" />
+        <motion.div
+          style={prefersReducedMotion ? undefined : { y: beamDriftY }}
+          className="absolute inset-0 will-change-transform"
+        >
+          <div className="studio-beam-sky absolute -left-24 -top-28 h-[560px] w-96 -rotate-18" />
+          <div className="studio-beam-soft absolute left-1/3 -top-32 h-[580px] w-88 -rotate-18" />
+          <div className="studio-beam-cyan absolute -right-12 -top-24 h-[560px] w-96 -rotate-18" />
+        </motion.div>
+        <motion.div
+          style={prefersReducedMotion ? undefined : { y: auroraDriftY }}
+          className="aurora-mid opacity-80 will-change-transform"
+        />
         <div
-          className="absolute -left-24 -top-28 h-[500px] w-[500px] rounded-full blur-[130px]"
+          className="absolute -left-24 -top-28 h-[500px] w-[500px] rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%)'
-              : 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 72%)',
+              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, transparent 70%)',
           }}
         />
         <div
-          className="absolute -bottom-24 right-0 h-[480px] w-[560px] rounded-full blur-[135px]"
+          className="absolute -bottom-24 right-0 h-[480px] w-[560px] rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.14) 0%, transparent 72%)'
-              : 'radial-gradient(circle, rgba(11, 77, 162, 0.14) 0%, transparent 72%)',
+              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.12) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(11, 77, 162, 0.12) 0%, transparent 70%)',
           }}
         />
       </div>
@@ -117,10 +149,14 @@ export function OverviewHeroSection({
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-11">
           {/* Left Editorial Column — Balanced 5-Col Measure */}
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+            initial={
+              prefersReducedMotion
+                ? false
+                : { opacity: 0, y: 10 }
+            }
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              duration: prefersReducedMotion ? 0 : DURATION_SLOW,
+              duration: prefersReducedMotion ? 0 : 0.2,
               ease: STUDIO_EASE,
             }}
             className="lg:col-span-5"
@@ -144,16 +180,23 @@ export function OverviewHeroSection({
 
             {/* Clean 2x2 Architectural Benefits */}
             <ul className="mt-6 grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
-              {CORE_BENEFITS.map((item) => (
-                <li
+              {CORE_BENEFITS.map((item, idx) => (
+                <motion.li
                   key={item}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.16,
+                    delay: prefersReducedMotion ? 0 : 0.04 + idx * 0.025,
+                    ease: STUDIO_EASE,
+                  }}
                   className="flex items-center gap-2.5 text-[13.5px] font-semibold text-slate-800 dark:text-slate-200"
                 >
                   <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#0B4DA2]/10 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-400">
                     <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                   </span>
                   <span>{item}</span>
-                </li>
+                </motion.li>
               ))}
             </ul>
 
@@ -184,34 +227,40 @@ export function OverviewHeroSection({
               </div>
 
               <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <button
+                <motion.button
                   type="button"
                   onClick={onApplyInstallment}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6 text-[13.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] active:translate-y-0 dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
+                  className="studio-btn-glint inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6 text-[13.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.55)] transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                 >
                   <CreditCard className="h-4 w-4" />
                   <span>Apply for Installment</span>
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
                   onClick={onExploreModels}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200/90 bg-white px-5 text-[13.5px] font-semibold text-slate-800 shadow-2xs transition-all duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/14 dark:bg-white/[0.04] dark:text-white dark:shadow-none dark:hover:border-sky-400/50 dark:hover:bg-white/[0.08] cursor-pointer sm:w-auto"
+                  {...studioTapProps(prefersReducedMotion)}
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200/90 bg-white px-5 text-[13.5px] font-semibold text-slate-800 shadow-2xs transition-colors duration-150 hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/14 dark:bg-white/[0.04] dark:text-white dark:shadow-none dark:hover:border-sky-400/50 dark:hover:bg-white/[0.08] cursor-pointer sm:w-auto"
                 >
                   <span>See Noah Models &amp; Prices</span>
                   <ArrowRight className="h-4 w-4 dark:text-sky-400" />
-                </button>
+                </motion.button>
               </div>
             </div>
           </motion.div>
 
           {/* Right Column — Dual-Theme Interactive 3D Hardware Card */}
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+            initial={
+              prefersReducedMotion
+                ? false
+                : { opacity: 0, y: 12 }
+            }
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              duration: prefersReducedMotion ? 0 : 0.48,
-              delay: prefersReducedMotion ? 0 : 0.08,
+              duration: prefersReducedMotion ? 0 : DURATION_SLOW,
+              delay: prefersReducedMotion ? 0 : 0.03,
               ease: STUDIO_EASE,
             }}
             className="lg:col-span-7"
@@ -247,16 +296,25 @@ export function OverviewHeroSection({
                     const rect = e.currentTarget.getBoundingClientRect();
                     const nx = (e.clientX - rect.left) / rect.width - 0.5;
                     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-                    setTilt({
-                      rx: -ny * 10,
-                      ry: nx * 16,
-                      px: nx * 14,
-                      py: ny * 10,
+                    if (tiltRafRef.current !== null) {
+                      window.cancelAnimationFrame(tiltRafRef.current);
+                    }
+                    tiltRafRef.current = window.requestAnimationFrame(() => {
+                      setTilt({
+                        rx: -ny * 10,
+                        ry: nx * 16,
+                        px: nx * 14,
+                        py: ny * 10,
+                      });
                     });
                   }}
-                  onPointerLeave={() =>
-                    setTilt({ rx: 0, ry: 0, px: 0, py: 0 })
-                  }
+                  onPointerLeave={() => {
+                    if (tiltRafRef.current !== null) {
+                      window.cancelAnimationFrame(tiltRafRef.current);
+                      tiltRafRef.current = null;
+                    }
+                    setTilt({ rx: 0, ry: 0, px: 0, py: 0 });
+                  }}
                   className="relative flex min-h-[280px] touch-pan-y items-center justify-center overflow-hidden bg-gradient-to-b from-[#ECF4FF] via-[#F6FAFF] to-[#FFFFFF] px-4 py-6 dark:from-[#11192A] dark:via-[#0B101B] dark:to-[#080B12] md:col-span-6 md:min-h-[340px] lg:min-h-[360px]"
                   style={{
                     perspective: '1250px',
@@ -266,22 +324,22 @@ export function OverviewHeroSection({
                   {/* Dual Studio Key-Light */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl transition-transform duration-300"
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full"
                     style={{
                       transform: `translate3d(calc(-50% + ${tilt.px * 0.45}px), calc(-50% + ${tilt.py * 0.35}px), -42px)`,
                       background: isDark
-                        ? 'radial-gradient(ellipse at 50% 42%, rgba(56, 189, 248, 0.34) 0%, rgba(11, 77, 162, 0.24) 52%, transparent 76%)'
-                        : 'radial-gradient(ellipse at 50% 42%, rgba(255,255,255,0.96) 0%, rgba(11, 77, 162, 0.2) 54%, transparent 76%)',
+                        ? 'radial-gradient(ellipse at 50% 42%, rgba(56, 189, 248, 0.28) 0%, rgba(11, 77, 162, 0.18) 48%, transparent 74%)'
+                        : 'radial-gradient(ellipse at 50% 42%, rgba(255,255,255,0.92) 0%, rgba(11, 77, 162, 0.16) 50%, transparent 74%)',
                     }}
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 top-[46%] h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl opacity-80 transition-transform duration-300"
+                    className="pointer-events-none absolute left-1/2 top-[46%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-80"
                     style={{
                       transform: `translate3d(calc(-50% - ${tilt.px * 0.35}px), calc(-50% - ${tilt.py * 0.25}px), -72px)`,
                       background: isDark
-                        ? 'radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.28) 0%, transparent 72%)'
-                        : 'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, transparent 72%)',
+                        ? 'radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.22) 0%, transparent 70%)'
+                        : 'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.18) 0%, transparent 70%)',
                     }}
                   />
 
@@ -414,27 +472,28 @@ export function OverviewHeroSection({
                   >
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-1/2 h-24 w-32 -translate-x-1/2 -translate-y-1/2 -z-10 rounded-full blur-2xl transition-all duration-300"
+                      className="pointer-events-none absolute left-1/2 h-28 w-36 -translate-x-1/2 -translate-y-1/2 -z-10 rounded-full transition-[top,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style={{
                         top: activeStage.glowTop,
                         transform: 'translate(-50%, -50%) translateZ(-12px)',
                         background: isDark
-                          ? 'radial-gradient(circle, rgba(56, 189, 248, 0.52) 0%, rgba(11, 77, 162, 0.2) 55%, transparent 75%)'
-                          : 'radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(11, 77, 162, 0.14) 55%, transparent 75%)',
+                          ? 'radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(11, 77, 162, 0.16) 50%, transparent 74%)'
+                          : 'radial-gradient(circle, rgba(56, 189, 248, 0.34) 0%, rgba(11, 77, 162, 0.12) 50%, transparent 74%)',
                       }}
                     />
 
                     <img
                       src={bmp1000Img}
                       alt="Waters Bio-Mineral Pot BMP 1000 Noah+"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       draggable={false}
-                      className="h-full w-auto select-none object-contain transition-[filter] duration-300"
+                      className="h-full w-auto select-none object-contain"
                       style={{
                         transform: 'translateZ(20px)',
                         filter: isDark
-                          ? `drop-shadow(${Math.round(-tilt.px * 0.35)}px 28px 34px rgba(0, 0, 0, 0.65)) drop-shadow(0 8px 20px rgba(56, 189, 248, 0.25)) brightness(1.02) contrast(1.04) saturate(1.06)`
-                          : `drop-shadow(${Math.round(-tilt.px * 0.35)}px 28px 30px rgba(15, 35, 85, 0.24)) drop-shadow(0 8px 16px rgba(11, 77, 162, 0.18)) drop-shadow(0 2px 5px rgba(15, 35, 85, 0.12)) brightness(1.01) contrast(1.05) saturate(1.08)`,
+                          ? 'drop-shadow(0 24px 28px rgba(0, 0, 0, 0.6)) contrast(1.04) saturate(1.06)'
+                          : 'drop-shadow(0 22px 24px rgba(15, 35, 85, 0.22)) contrast(1.04) saturate(1.07)',
                       }}
                     />
 
@@ -442,12 +501,14 @@ export function OverviewHeroSection({
                     {SYSTEM_STAGES.map((stage) => {
                       const isActive = stage.id === activeStage.id;
                       return (
-                        <button
+                        <motion.button
                           key={stage.id}
                           type="button"
                           onClick={() => setSelectedStageId(stage.id)}
                           aria-label={`Inspect ${stage.index} ${stage.title}`}
                           aria-pressed={isActive}
+                          whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+                          transition={{ duration: 0.12 }}
                           style={{
                             top: stage.pinTop,
                             left: stage.pinLeft,
@@ -467,7 +528,7 @@ export function OverviewHeroSection({
                           >
                             {stage.index}
                           </span>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </motion.div>
@@ -482,22 +543,31 @@ export function OverviewHeroSection({
                   {SYSTEM_STAGES.map((stage) => {
                     const isActive = stage.id === activeStage.id;
                     return (
-                      <button
+                      <motion.button
                         key={stage.id}
                         type="button"
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => setSelectedStageId(stage.id)}
-                        className={`group flex flex-1 flex-col justify-center px-4 py-4 text-left transition-colors duration-150 cursor-pointer sm:px-6 sm:py-4.5 ${
+                        {...studioTapProps(prefersReducedMotion)}
+                        className={`group relative flex flex-1 flex-col justify-center px-4 py-4 text-left transition-colors duration-150 cursor-pointer sm:px-6 sm:py-4.5 ${
                           isActive
                             ? 'bg-gradient-to-r from-sky-50/90 via-sky-50/45 to-white dark:from-sky-500/14 dark:via-sky-500/5 dark:to-transparent'
                             : 'bg-white hover:bg-slate-50/85 dark:bg-transparent dark:hover:bg-white/[0.03]'
                         }`}
                       >
+                        {isActive && (
+                          <motion.span
+                            layoutId={prefersReducedMotion ? undefined : 'heroStageActiveBar'}
+                            transition={tabIndicatorTransition(prefersReducedMotion)}
+                            aria-hidden="true"
+                            className="absolute inset-y-2 left-0 w-[2.5px] rounded-r-full bg-[#0B4DA2] dark:bg-sky-400"
+                          />
+                        )}
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex items-center gap-2.5">
                             <span
-                              className={`tabular-nums inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10.5px] font-bold transition-all duration-150 ${
+                              className={`tabular-nums inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10.5px] font-bold transition-colors duration-150 ${
                                 isActive
                                   ? 'bg-[#0B4DA2] text-white shadow-[0_6px_14px_-4px_rgba(11,77,162,0.55)] dark:bg-sky-400 dark:text-slate-950 dark:shadow-[0_6px_16px_-4px_rgba(56,189,248,0.6)]'
                                   : 'bg-slate-100 text-slate-500 group-hover:bg-sky-50 group-hover:text-[#0B4DA2] dark:bg-white/[0.06] dark:text-slate-400 dark:group-hover:bg-sky-400/15 dark:group-hover:text-sky-300'
@@ -537,7 +607,7 @@ export function OverviewHeroSection({
                         >
                           {stage.metric}
                         </p>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>

@@ -4,9 +4,12 @@ import { ArrowRight, Droplets, Maximize2, X } from 'lucide-react';
 import plantComparisonImg from '../assets/images/plant_growth_comparison_1797222088908.jpg';
 import waterBeakerImg from '../assets/images/water_beaker_comparison_1797222087045.jpg';
 import {
+  STUDIO_EASE,
   backdropMotionProps,
   inViewRevealProps,
   modalPanelMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
 } from '../utils/motion';
 
 interface SampleColumn {
@@ -130,28 +133,31 @@ export function ComparisonSection({
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         <div className="grid-tex absolute inset-0 opacity-40 dark:opacity-75" />
-        <div className="absolute right-1/4 -top-24 h-[460px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/20 via-transparent to-transparent blur-3xl dark:from-sky-400/10" />
+        <div className="studio-beam-soft absolute right-1/4 -top-24 h-[480px] w-88 -rotate-18" />
         <div
-          className="absolute left-1/4 top-0 h-[360px] w-[480px] -translate-x-1/2 rounded-full blur-[135px]"
+          className="absolute left-1/4 top-0 h-[400px] w-[520px] -translate-x-1/2 rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 72%)'
-              : 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 72%)',
+              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)',
           }}
         />
         <div
-          className="absolute bottom-0 right-1/5 h-[360px] w-[440px] rounded-full blur-[135px]"
+          className="absolute bottom-0 right-1/5 h-[400px] w-[480px] rounded-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.1) 0%, transparent 74%)'
-              : 'radial-gradient(circle, rgba(11, 77, 162, 0.08) 0%, transparent 74%)',
+              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.09) 0%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(11, 77, 162, 0.07) 0%, transparent 72%)',
           }}
         />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Editorial Section Header */}
-        <div className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10">
+        <motion.div
+          {...inViewRevealProps(prefersReducedMotion)}
+          className="grid grid-cols-1 items-end gap-6 border-b border-slate-200/80 pb-8 dark:border-white/10 lg:grid-cols-12 lg:gap-10"
+        >
           <div className="lg:col-span-8">
             <p className="text-[13px] font-semibold tracking-[0.04em] text-[#0B4DA2] dark:text-sky-400">
               Side-by-Side Proof · Verified Live Tests
@@ -176,7 +182,7 @@ export function ComparisonSection({
               3 samples aligned per test view
             </span>
           </div>
-        </div>
+        </motion.div>
 
         {/* Side-by-Side Comparison Cards */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:mt-10 lg:grid-cols-2 lg:gap-7">
@@ -185,7 +191,12 @@ export function ComparisonSection({
             return (
               <motion.article
                 key={card.id}
-                {...inViewRevealProps(prefersReducedMotion, idx * 0.08)}
+                {...inViewRevealProps(prefersReducedMotion, idx * 0.04)}
+                whileHover={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: -3, transition: { duration: 0.16, ease: STUDIO_EASE } }
+                }
                 className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/85 bg-white p-5 shadow-[0_20px_52px_-30px_rgba(11,77,162,0.16)] transition-colors duration-300 hover:border-[#0B4DA2]/35 dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_26px_64px_-30px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/35 sm:p-7"
               >
                 <span aria-hidden="true" className="studio-rim-top" />
@@ -236,24 +247,26 @@ export function ComparisonSection({
                         alt={card.imageAlt}
                         referrerPolicy="no-referrer"
                         loading="lazy"
+                        decoding="async"
                         onError={() =>
                           setFailedImages((prev) => ({
                             ...prev,
                             [card.id]: true,
                           }))
                         }
-                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        className="h-full w-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                       />
                     )}
 
-                    <button
+                    <motion.button
                       type="button"
                       onClick={() => setZoomedCard(card)}
                       aria-label={`View larger ${card.kicker} photo`}
+                      {...studioIconTapProps(prefersReducedMotion)}
                       className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white/90 text-slate-700 shadow-sm backdrop-blur-md transition-colors duration-150 hover:bg-white hover:text-[#0B4DA2] focus-visible:outline-2 focus-visible:outline-[#0B4DA2] dark:border-white/15 dark:bg-[#06080D]/75 dark:text-white dark:hover:border-sky-400/60 dark:hover:bg-[#06080D] dark:hover:text-sky-300 dark:focus-visible:outline-sky-400 cursor-pointer"
                     >
                       <Maximize2 className="h-4 w-4" />
-                    </button>
+                    </motion.button>
                   </div>
 
                   {/* Aligned 3-Sample Breakdown */}
@@ -283,22 +296,26 @@ export function ComparisonSection({
         </div>
 
         {/* Footnote Disclaimer & Primary Action */}
-        <div className="mt-8 flex flex-col items-start justify-between gap-5 border-t border-slate-200/80 pt-6 dark:border-white/10 lg:flex-row lg:items-center">
+        <motion.div
+          {...inViewRevealProps(prefersReducedMotion, 0.08)}
+          className="mt-8 flex flex-col items-start justify-between gap-5 border-t border-slate-200/80 pt-6 dark:border-white/10 lg:flex-row lg:items-center"
+        >
           <p className="max-w-[66ch] text-[12.5px] leading-[1.65] text-slate-500 dark:text-slate-400 sm:text-[13px]">
             *Product information shown for the BMP Noah alkaline stage.
             Demonstration results may vary depending on water source, sample and
             test conditions.
           </p>
 
-          <button
+          <motion.button
             type="button"
             onClick={onExploreNoahPlus}
-            className="group inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-6 text-[13.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.5)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-[#0B4DA2] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 dark:focus-visible:outline-sky-400 cursor-pointer sm:w-auto"
+            {...studioButtonMotionProps(prefersReducedMotion)}
+            className="studio-btn-glint group inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-6 text-[13.5px] font-semibold text-white shadow-[0_14px_30px_-10px_rgba(11,77,162,0.5)] transition-colors duration-150 hover:bg-[#083B7E] focus-visible:outline-2 focus-visible:outline-[#0B4DA2] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 dark:focus-visible:outline-sky-400 cursor-pointer sm:w-auto"
           >
             <span>See What Comes With BMP Noah+</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       </div>
 
       {/* Demonstration Lightbox Modal */}
@@ -316,7 +333,7 @@ export function ComparisonSection({
             <motion.div
               {...modalPanelMotionProps(prefersReducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97"
+              className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white/98 shadow-2xl backdrop-blur-md dark:border-white/14 dark:bg-[#0B101A]/98"
             >
               <span aria-hidden="true" className="studio-rim-top" />
               <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-white/10 sm:px-6">
@@ -331,21 +348,23 @@ export function ComparisonSection({
                     {zoomedCard.title}
                   </h3>
                 </div>
-                <button
+                <motion.button
                   type="button"
                   onClick={() => setZoomedCard(null)}
                   aria-label="Close enlarged demonstration view"
+                  {...studioIconTapProps(prefersReducedMotion)}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white cursor-pointer"
                 >
                   <X className="h-4.5 w-4.5" />
-                </button>
+                </motion.button>
               </div>
 
-              <div className="overflow-y-auto p-4 sm:p-6">
+              <div data-lenis-prevent className="overflow-y-auto p-4 sm:p-6">
                 <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-900/5 dark:bg-[#111827] dark:ring-white/10">
                   <img
                     src={zoomedCard.image}
                     alt={zoomedCard.imageAlt}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover object-center"
                   />

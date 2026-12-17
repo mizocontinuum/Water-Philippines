@@ -1,5 +1,11 @@
-import { useState, type FormEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowLeft,
   Building2,
@@ -17,7 +23,15 @@ import {
 } from 'lucide-react';
 import { isValidEmail } from '../data/products';
 import { submitOdooLead } from '../utils/leads';
-import { fadeSwapMotionProps } from '../utils/motion';
+import { smoothScrollToTop } from '../utils/scroll';
+import {
+  STUDIO_EASE,
+  fadeSwapMotionProps,
+  inViewRevealProps,
+  pageEnterMotionProps,
+  studioButtonMotionProps,
+  studioTapProps,
+} from '../utils/motion';
 
 interface ContactUsPageProps {
   onBackHome: () => void;
@@ -41,6 +55,13 @@ export function ContactUsPage({
   onNavigateRegistration,
 }: ContactUsPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const beamDriftY = useTransform(scrollYProgress, [0, 1], [0, 72]);
+
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -62,6 +83,16 @@ export function ContactUsPage({
     subject: string;
   } | null>(null);
 
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const clearError = (key: string) => {
     if (fieldErrors[key]) {
       setFieldErrors((prev) => {
@@ -76,7 +107,10 @@ export function ContactUsPage({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedField(kind);
-      window.setTimeout(() => setCopiedField(null), 1800);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedField(null), 1800);
     } catch {
       setCopiedField(null);
     }
@@ -152,7 +186,7 @@ export function ContactUsPage({
         company: company.trim(),
         subject: subject.trim(),
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      smoothScrollToTop(false);
     } catch {
       setSubmitError('Network error sending your inquiry. Please try again.');
     } finally {
@@ -170,12 +204,14 @@ export function ContactUsPage({
 
   return (
     <section
+      ref={sectionRef}
       id="contact-us-page"
       className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
       {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
-      <div
+      <motion.div
         aria-hidden="true"
+        style={prefersReducedMotion ? undefined : { y: beamDriftY }}
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
@@ -183,19 +219,20 @@ export function ContactUsPage({
         <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
         <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
         <div className="aurora-mid opacity-85" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Studio Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-          <button
+          <motion.button
             type="button"
+            {...studioTapProps(prefersReducedMotion)}
             onClick={onBackHome}
             className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
-          </button>
+          </motion.button>
 
           <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
             Waters Cares &middot; Customer &amp; Partner Support
@@ -203,7 +240,10 @@ export function ContactUsPage({
         </div>
 
         {/* Page Header */}
-        <div className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-7 pt-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
+        <motion.div
+          {...pageEnterMotionProps(prefersReducedMotion)}
+          className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-7 pt-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between"
+        >
           <div>
             <p className="text-[13px] font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
               Waters Cares &middot; Customer &amp; Partner Support
@@ -217,34 +257,35 @@ export function ContactUsPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
+            <motion.button
               type="button"
+              {...studioTapProps(prefersReducedMotion)}
               onClick={onBrowseShop}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Browse Shop</span>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              {...studioButtonMotionProps(prefersReducedMotion)}
               onClick={onNavigateCredit}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0B4DA2] px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+              className="studio-btn-glint inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
             >
               <CreditCard className="h-4 w-4" />
               <span>Credit Application</span>
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           {/* Left 7 Cols: Contact Form */}
           <div className="lg:col-span-7">
-            <AnimatePresence mode="wait">
-              {submittedReceipt ? (
+            {submittedReceipt ? (
                 <motion.div
                   key="contact-receipt"
                   {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl sm:p-8"
+                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-6 shadow-xs backdrop-blur-none dark:border-white/12 dark:bg-[#0B101A]/98 sm:rounded-3xl sm:p-8"
                 >
                 <span aria-hidden="true" className="studio-rim-top" />
                 <div className="flex items-center gap-3.5">
@@ -289,20 +330,22 @@ export function ContactUsPage({
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <button
+                  <motion.button
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={resetForm}
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                   >
                     Send Another Inquiry
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    {...studioButtonMotionProps(prefersReducedMotion)}
                     onClick={onBackHome}
-                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    className="studio-btn-glint inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Return to Home
-                  </button>
+                  </motion.button>
                 </div>
                 <span aria-hidden="true" className="studio-rim-bottom" />
                 </motion.div>
@@ -312,7 +355,7 @@ export function ContactUsPage({
                   onSubmit={handleSubmit}
                   noValidate
                   {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-7"
+                  className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-none dark:border-white/12 dark:bg-[#0B101A]/98 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-7"
                 >
                 <span aria-hidden="true" className="studio-rim-top" />
                 <div className="mb-5 border-b border-slate-200/80 pb-4 dark:border-white/10">
@@ -324,14 +367,34 @@ export function ContactUsPage({
                   </p>
                 </div>
 
-                {submitError && (
-                  <div
-                    role="alert"
-                    className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-                  >
-                    {submitError}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {submitError && (
+                    <motion.div
+                      key="contact-submit-error"
+                      role="alert"
+                      initial={
+                        prefersReducedMotion
+                          ? { opacity: 1 }
+                          : { opacity: 0, y: -6, height: 0 }
+                      }
+                      animate={{ opacity: 1, y: 0, height: 'auto' }}
+                      exit={
+                        prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: -4, height: 0 }
+                      }
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.2,
+                        ease: STUDIO_EASE,
+                      }}
+                      className="overflow-hidden"
+                    >
+                      <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                        {submitError}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <div className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -426,10 +489,11 @@ export function ContactUsPage({
                       {SUBJECT_PRESETS.map((preset) => {
                         const selected = subject === preset;
                         return (
-                          <button
+                          <motion.button
                             key={preset}
                             type="button"
                             aria-pressed={selected}
+                            {...studioTapProps(prefersReducedMotion)}
                             onClick={() => {
                               setSubject(preset);
                               clearError('subject');
@@ -441,7 +505,7 @@ export function ContactUsPage({
                             }`}
                           >
                             {preset}
-                          </button>
+                          </motion.button>
                         );
                       })}
                     </div>
@@ -469,24 +533,27 @@ export function ContactUsPage({
                   <span className="text-center text-xs text-slate-500 dark:text-slate-400 sm:text-left">
                     Direct to Waters Philippines Support Desk
                   </span>
-                  <button
+                  <motion.button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-all hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    {...studioButtonMotionProps(prefersReducedMotion)}
+                    className="studio-btn-glint inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
                     <span>{submitting ? 'Submitting...' : 'Submit'}</span>
-                  </button>
+                  </motion.button>
                 </div>
                 <span aria-hidden="true" className="studio-rim-bottom" />
                 </motion.form>
               )}
-            </AnimatePresence>
           </div>
 
           {/* Right 5 Cols: Waters Philippines Office & Direct Details */}
           <aside className="space-y-5 lg:col-span-5">
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-2xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl sm:p-7">
+            <motion.div
+              {...inViewRevealProps(prefersReducedMotion, 0.05)}
+              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-6 shadow-2xs backdrop-blur-none dark:border-white/12 dark:bg-[#0B101A]/98 sm:rounded-3xl sm:p-7"
+            >
               <span aria-hidden="true" className="studio-rim-top" />
               <div className="flex items-center gap-3 border-b border-slate-200/80 pb-4 dark:border-white/10">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-[#0B4DA2] dark:bg-sky-400/15 dark:text-sky-400">
@@ -534,24 +601,37 @@ export function ContactUsPage({
                       </a>
                     </div>
                   </div>
-                  <button
+                  <motion.button
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => handleCopy('phone', '+639178928377')}
                     aria-label="Copy phone number"
                     className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:text-white cursor-pointer"
                   >
                     {copiedField === 'phone' ? (
-                      <>
+                      <motion.span
+                        key="copied-phone"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.11, ease: STUDIO_EASE }}
+                        className="inline-flex items-center gap-1"
+                      >
                         <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                         <span>Copied</span>
-                      </>
+                      </motion.span>
                     ) : (
-                      <>
+                      <motion.span
+                        key="copy-phone"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.11, ease: STUDIO_EASE }}
+                        className="inline-flex items-center gap-1"
+                      >
                         <Copy className="h-3 w-3" />
                         <span>Copy</span>
-                      </>
+                      </motion.span>
                     )}
-                  </button>
+                  </motion.button>
                 </div>
 
                 <div className="flex items-start justify-between gap-3">
@@ -571,24 +651,37 @@ export function ContactUsPage({
                       </a>
                     </div>
                   </div>
-                  <button
+                  <motion.button
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => handleCopy('email', 'info@waters.com.ph')}
                     aria-label="Copy email address"
                     className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:text-white cursor-pointer"
                   >
                     {copiedField === 'email' ? (
-                      <>
+                      <motion.span
+                        key="copied-email"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.11, ease: STUDIO_EASE }}
+                        className="inline-flex items-center gap-1"
+                      >
                         <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                         <span>Copied</span>
-                      </>
+                      </motion.span>
                     ) : (
-                      <>
+                      <motion.span
+                        key="copy-email"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.11, ease: STUDIO_EASE }}
+                        className="inline-flex items-center gap-1"
+                      >
                         <Copy className="h-3 w-3" />
                         <span>Copy</span>
-                      </>
+                      </motion.span>
                     )}
-                  </button>
+                  </motion.button>
                 </div>
 
                 <div className="flex items-start gap-3.5 border-t border-slate-200/80 pt-4 dark:border-white/10">
@@ -609,9 +702,12 @@ export function ContactUsPage({
                 </div>
               </div>
               <span aria-hidden="true" className="studio-rim-bottom" />
-            </div>
+            </motion.div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-2xs backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl">
+            <motion.div
+              {...inViewRevealProps(prefersReducedMotion, 0.12)}
+              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-6 shadow-2xs backdrop-blur-none dark:border-white/12 dark:bg-[#0B101A]/98 sm:rounded-3xl"
+            >
               <span aria-hidden="true" className="studio-rim-top" />
               <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
                 Quick Actions
@@ -623,25 +719,37 @@ export function ContactUsPage({
                 Submit an installment application or register as a member directly online.
               </p>
               <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-                <button
+                <motion.button
                   type="button"
+                  {...studioTapProps(prefersReducedMotion)}
+                  whileHover={
+                    prefersReducedMotion
+                      ? undefined
+                      : { x: 2, transition: { duration: 0.16, ease: STUDIO_EASE } }
+                  }
                   onClick={onNavigateCredit}
                   className="flex min-h-[42px] items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-left text-xs font-semibold text-slate-800 transition-colors hover:border-[#0B4DA2]/40 hover:bg-sky-50/70 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.03] dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer"
                 >
                   <span>Apply for Monthly Installment</span>
                   <CreditCard className="h-4 w-4 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  {...studioTapProps(prefersReducedMotion)}
+                  whileHover={
+                    prefersReducedMotion
+                      ? undefined
+                      : { x: 2, transition: { duration: 0.16, ease: STUDIO_EASE } }
+                  }
                   onClick={onNavigateRegistration}
                   className="flex min-h-[42px] items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-left text-xs font-semibold text-slate-800 transition-colors hover:border-[#0B4DA2]/40 hover:bg-sky-50/70 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.03] dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer"
                 >
                   <span>Member Registration</span>
                   <UserPlus className="h-4 w-4 shrink-0 text-[#0B4DA2] dark:text-sky-400" />
-                </button>
+                </motion.button>
               </div>
               <span aria-hidden="true" className="studio-rim-bottom" />
-            </div>
+            </motion.div>
           </aside>
         </div>
       </div>

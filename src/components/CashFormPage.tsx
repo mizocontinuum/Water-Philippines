@@ -1,5 +1,11 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -21,7 +27,14 @@ import {
   type SearchableSelectOption,
 } from './SearchableSelect';
 import { submitOdooLead } from '../utils/leads';
-import { fadeSwapMotionProps } from '../utils/motion';
+import { smoothScrollToTop } from '../utils/scroll';
+import {
+  STUDIO_EASE,
+  fadeSwapMotionProps,
+  pageEnterMotionProps,
+  studioButtonMotionProps,
+  studioTapProps,
+} from '../utils/motion';
 
 interface CashFormPageProps {
   onBackHome: () => void;
@@ -32,6 +45,13 @@ type CashPaymentType = 'Cash' | 'Card';
 
 export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const beamDriftY = useTransform(scrollYProgress, [0, 1], [0, 72]);
+
   const [paymentType, setPaymentType] = useState<CashPaymentType | ''>('');
   const [lastName, setLastName] = useState<string>('');
   const [firstName, setFirstName] = useState<string>('');
@@ -243,7 +263,7 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
         sellerName: sellerName.trim(),
         addressSummary,
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      smoothScrollToTop(false);
     } catch {
       setSubmitError('Network error submitting your order. Please try again.');
     } finally {
@@ -261,32 +281,35 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
 
   return (
     <section
+      ref={sectionRef}
       id="cash-form-page"
       className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
       {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
-      <div
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        style={prefersReducedMotion ? undefined : { y: beamDriftY }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden will-change-transform"
       >
         <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
-        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
-        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
-        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="studio-beam-sky absolute -left-24 -top-28 h-[560px] w-96 -rotate-18" />
+        <div className="studio-beam-soft absolute left-1/3 -top-32 h-[580px] w-88 -rotate-18" />
+        <div className="studio-beam-cyan absolute -right-12 -top-24 h-[560px] w-96 -rotate-18" />
         <div className="aurora-mid opacity-85" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Studio Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-          <button
+          <motion.button
             type="button"
+            {...studioTapProps(prefersReducedMotion)}
             onClick={onBackHome}
             className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
-          </button>
+          </motion.button>
 
           <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
             Waters Direct Order &middot; Cash &amp; Card Form
@@ -294,7 +317,10 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
         </div>
 
         {/* Page Header */}
-        <div className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-6 pt-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
+        <motion.div
+          {...pageEnterMotionProps(prefersReducedMotion)}
+          className="mb-8 flex flex-col gap-5 border-b border-slate-200/80 pb-6 pt-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between"
+        >
           <div>
             <p className="text-[13px] font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
               Waters Direct Order &middot; Cash &amp; Card Form
@@ -308,51 +334,72 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {selectedProduct && totalAmountPhp !== null && (
-              <div className="flex items-center gap-3.5 rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-2xs dark:border-white/12 dark:bg-[#0D131F]">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EDF5FF] p-1 dark:bg-[#11192A]">
-                  <img
-                    src={selectedProduct.image}
-                    alt={selectedProduct.title}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-auto object-contain"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                    {selectedProduct.title} × {parsedQty}
-                  </p>
-                  <p className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
-                    Total:{' '}
-                    <span className="font-semibold text-[#0B4DA2] dark:text-sky-400">
-                      ₱
-                      {totalAmountPhp.toLocaleString('en-PH', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </span>
-                  </p>
-                </div>
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {selectedProduct && totalAmountPhp !== null && (
+                <motion.div
+                  key="cash-selected-summary"
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 0, scale: 0.96, y: 4 }
+                  }
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.96, y: 4 }
+                  }
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.2,
+                    ease: STUDIO_EASE,
+                  }}
+                  className="flex items-center gap-3.5 rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-2xs dark:border-white/12 dark:bg-[#0D131F]"
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EDF5FF] p-1 dark:bg-[#11192A]">
+                    <img
+                      src={selectedProduct.image}
+                      alt={selectedProduct.title}
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-auto object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                      {selectedProduct.title} × {parsedQty}
+                    </p>
+                    <p className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
+                      Total:{' '}
+                      <span className="font-semibold text-[#0B4DA2] dark:text-sky-400">
+                        ₱
+                        {totalAmountPhp.toLocaleString('en-PH', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                    </p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            <button
+            <motion.button
               type="button"
+              {...studioTapProps(prefersReducedMotion)}
               onClick={() => onBrowseShop('All Products')}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Browse Shop</span>
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
 
-        <AnimatePresence mode="wait">
-          {submittedReceipt ? (
+        {submittedReceipt ? (
             <motion.div
               key="cash-receipt"
               {...fadeSwapMotionProps(prefersReducedMotion)}
-              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
+              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-6 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] dark:border-white/12 dark:bg-[#0B101A]/98 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-8"
             >
             <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-center gap-3.5">
@@ -405,20 +452,22 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button
+              <motion.button
                 type="button"
+                {...studioTapProps(prefersReducedMotion)}
                 onClick={resetForm}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
               >
                 Submit Another Order
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                {...studioButtonMotionProps(prefersReducedMotion)}
                 onClick={onBackHome}
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                className="studio-btn-glint inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
               >
                 Return to Home
-              </button>
+              </motion.button>
             </div>
             <span aria-hidden="true" className="studio-rim-bottom" />
             </motion.div>
@@ -430,16 +479,36 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
               {...fadeSwapMotionProps(prefersReducedMotion)}
               className="space-y-6"
             >
-            {submitError && (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-              >
-                {submitError}
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {submitError && (
+                <motion.div
+                  key="cash-submit-error"
+                  role="alert"
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 0, y: -6, height: 0 }
+                  }
+                  animate={{ opacity: 1, y: 0, height: 'auto' }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: -4, height: 0 }
+                  }
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.2,
+                    ease: STUDIO_EASE,
+                  }}
+                  className="overflow-hidden"
+                >
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                    {submitError}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-7">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 p-5 shadow-[0_22px_56px_-28px_rgba(15,35,85,0.12)] dark:border-white/12 dark:bg-[#0B101A]/98 dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.8)] sm:rounded-3xl sm:p-7">
               <span aria-hidden="true" className="studio-rim-top" />
               <div className="mb-5 border-b border-slate-200/80 pb-4 dark:border-white/10">
                 <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
@@ -460,8 +529,9 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
                   </span>
                   <div className="flex flex-wrap items-center gap-8 sm:gap-16">
                     {(['Cash', 'Card'] as const).map((option) => (
-                      <label
+                      <motion.label
                         key={option}
+                        {...studioTapProps(prefersReducedMotion)}
                         className="inline-flex min-h-[28px] cursor-pointer items-center gap-2.5 text-sm text-slate-800 dark:text-slate-200"
                       >
                         <input
@@ -476,7 +546,7 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
                           className="h-4 w-4 accent-[#0B4DA2] dark:accent-sky-400 cursor-pointer"
                         />
                         <span>{option}</span>
-                      </label>
+                      </motion.label>
                     ))}
                   </div>
                   {fieldErrors.paymentType && (
@@ -610,18 +680,40 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
                       hasError={Boolean(fieldErrors.city)}
                       ariaLabel="City / Municipality"
                     />
-                    {city === 'OTHER CITY' && (
-                      <input
-                        type="text"
-                        value={customCity}
-                        onChange={(e) => {
-                          setCustomCity(e.target.value);
-                          clearFieldError('city');
-                        }}
-                        placeholder="Enter city / municipality"
-                        className={inputBase}
-                      />
-                    )}
+                    <AnimatePresence initial={false}>
+                      {city === 'OTHER CITY' && (
+                        <motion.div
+                          key="cash-other-city"
+                          initial={
+                            prefersReducedMotion
+                              ? { opacity: 1 }
+                              : { opacity: 0, y: -4, height: 0 }
+                          }
+                          animate={{ opacity: 1, y: 0, height: 'auto' }}
+                          exit={
+                            prefersReducedMotion
+                              ? { opacity: 0 }
+                              : { opacity: 0, y: -4, height: 0 }
+                          }
+                          transition={{
+                            duration: prefersReducedMotion ? 0 : 0.2,
+                            ease: STUDIO_EASE,
+                          }}
+                          className="overflow-hidden"
+                        >
+                          <input
+                            type="text"
+                            value={customCity}
+                            onChange={(e) => {
+                              setCustomCity(e.target.value);
+                              clearFieldError('city');
+                            }}
+                            placeholder="Enter city / municipality"
+                            className={inputBase}
+                          />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                     {fieldErrors.city && (
                       <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.city}
@@ -786,21 +878,21 @@ export function CashFormPage({ onBackHome, onBrowseShop }: CashFormPageProps) {
 
                 {/* Submit Bar */}
                 <div className="flex flex-col items-stretch justify-end border-t border-slate-200/80 pt-5 dark:border-white/10 sm:flex-row">
-                  <button
+                  <motion.button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
+                    {...studioButtonMotionProps(prefersReducedMotion)}
+                    className="studio-btn-glint inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-[#0B4DA2] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(11,77,162,0.5)] transition-colors hover:bg-[#083B7E] disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer sm:w-auto"
                   >
                     <Send className="h-4 w-4" />
                     <span>{submitting ? 'Submitting...' : 'Submit'}</span>
-                  </button>
+                  </motion.button>
                 </div>
               </div>
               <span aria-hidden="true" className="studio-rim-bottom" />
             </div>
             </motion.form>
           )}
-        </AnimatePresence>
       </div>
     </section>
   );

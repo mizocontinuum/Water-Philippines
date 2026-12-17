@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -34,6 +40,9 @@ import {
   fadeSwapMotionProps,
   inViewRevealProps,
   modalPanelMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
+  studioTapProps,
   tabIndicatorTransition,
 } from '../utils/motion';
 import { smoothScrollToSection } from '../utils/scroll';
@@ -428,6 +437,16 @@ export function EarningOpportunityPage({
   onBrowseShop,
 }: EarningOpportunityPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end end'],
+  });
+  const beamDriftY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [0, 56]
+  );
   const [activeCoreIdx, setActiveCoreIdx] = useState(0);
   const [selectedStream, setSelectedStream] = useState<StreamFilter>('all');
   const [activeRankIdx, setActiveRankIdx] = useState(0);
@@ -445,6 +464,16 @@ export function EarningOpportunityPage({
     null
   );
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const tiltRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tiltRafRef.current !== null) {
+        window.cancelAnimationFrame(tiltRafRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!lightboxPhoto) return;
@@ -519,32 +548,35 @@ export function EarningOpportunityPage({
 
   return (
     <section
+      ref={sectionRef}
       id="earning-opportunity-page"
       className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F6FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
       {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
-      <div
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        style={prefersReducedMotion ? undefined : { y: beamDriftY }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden will-change-transform"
       >
         <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
-        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
-        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
-        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="studio-beam-sky absolute -left-24 -top-28 h-[560px] w-96 -rotate-18" />
+        <div className="studio-beam-soft absolute left-1/3 -top-32 h-[580px] w-88 -rotate-18" />
+        <div className="studio-beam-cyan absolute -right-12 -top-24 h-[560px] w-96 -rotate-18" />
         <div className="aurora-mid opacity-85" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Studio Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-          <button
+          <motion.button
             type="button"
+            {...studioTapProps(prefersReducedMotion)}
             onClick={onBackHome}
             className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
-          </button>
+          </motion.button>
 
           <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
             Waters Philippines Inc. (WPI) &middot; Distributor Earning Guide
@@ -582,22 +614,24 @@ export function EarningOpportunityPage({
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={onNavigateRegistration}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_32px_-10px_rgba(11,77,162,0.55)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_32px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
+                  className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_14px_32px_-10px_rgba(11,77,162,0.55)] transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:shadow-[0_14px_32px_-10px_rgba(56,189,248,0.45)] dark:hover:bg-sky-100 cursor-pointer"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>Register for BOSS Seminar</span>
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={onNavigateContact}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200/90 bg-white px-5 py-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-[#0B4DA2]/45 hover:text-[#0B4DA2] dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-white cursor-pointer"
                 >
                   <CalendarCheck className="h-4 w-4 text-[#0B4DA2] dark:text-sky-400" />
                   <span>Schedule 1-on-1 Orientation</span>
-                </button>
+                </motion.button>
               </div>
 
               <nav
@@ -608,14 +642,15 @@ export function EarningOpportunityPage({
                   Guide Index
                 </span>
                 {QUICK_JUMP_LINKS.map((item) => (
-                  <button
+                  <motion.button
                     key={item.targetId}
                     type="button"
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => smoothScrollToSection(item.targetId)}
                     className="whitespace-nowrap shrink-0 text-xs font-medium text-slate-600 underline-offset-4 transition-colors hover:text-[#0B4DA2] hover:underline dark:text-slate-300 dark:hover:text-sky-300 cursor-pointer"
                   >
                     {item.label}
-                  </button>
+                  </motion.button>
                 ))}
               </nav>
             </motion.div>
@@ -636,11 +671,20 @@ export function EarningOpportunityPage({
                 const py = ((e.clientY - rect.top) / rect.height) * 100;
                 const nx = px / 100 - 0.5;
                 const ny = py / 100 - 0.5;
-                setStageTilt({ rx: -ny * 5, ry: nx * 7, gx: px, gy: py });
+                if (tiltRafRef.current !== null) {
+                  window.cancelAnimationFrame(tiltRafRef.current);
+                }
+                tiltRafRef.current = window.requestAnimationFrame(() => {
+                  setStageTilt({ rx: -ny * 5, ry: nx * 7, gx: px, gy: py });
+                });
               }}
-              onMouseLeave={() =>
-                setStageTilt({ rx: 0, ry: 0, gx: 50, gy: 45 })
-              }
+              onMouseLeave={() => {
+                if (tiltRafRef.current !== null) {
+                  window.cancelAnimationFrame(tiltRafRef.current);
+                  tiltRafRef.current = null;
+                }
+                setStageTilt({ rx: 0, ry: 0, gx: 50, gy: 45 });
+              }}
               className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_32px_80px_-28px_rgba(15,35,85,0.22)] dark:border-white/14 dark:bg-[#090D16] dark:shadow-[0_36px_96px_-22px_rgba(0,0,0,0.92)] sm:rounded-3xl lg:col-span-5"
             >
               <span aria-hidden="true" className="studio-rim-top" />
@@ -662,25 +706,27 @@ export function EarningOpportunityPage({
                     Hybrid Engine &middot; Pillar {activeCore.index}
                   </span>
                   <div className="flex items-center gap-1">
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleCore(-1)}
                       aria-label="Previous business pillar"
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/80 hover:text-[#0B4DA2] dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
+                    </motion.button>
                     <span className="tabular-nums min-w-[2.75rem] text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                       {activeCore.index} / 0{CORE_MODEL_PILLARS.length}
                     </span>
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleCore(1)}
                       aria-label="Next business pillar"
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/80 hover:text-[#0B4DA2] dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
@@ -706,40 +752,33 @@ export function EarningOpportunityPage({
                     aria-hidden="true"
                     className="pointer-events-none absolute -bottom-2 h-6 w-32 rounded-full bg-[#0B4DA2]/18 blur-xl dark:bg-sky-400/25"
                   />
-                  <AnimatePresence mode="wait">
-                    <motion.img
-                      key={coreProduct.id}
-                      src={coreProduct.image}
-                      alt={coreProduct.title}
-                      referrerPolicy="no-referrer"
-                      initial={
-                        prefersReducedMotion ? false : { opacity: 0, scale: 0.94 }
-                      }
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={
-                        prefersReducedMotion ? undefined : { opacity: 0, scale: 0.96 }
-                      }
-                      transition={{ duration: 0.22, ease: STUDIO_EASE }}
-                      className="cf-product-img relative h-full w-auto object-contain"
-                    />
-                  </AnimatePresence>
+                  <motion.img
+                    key={coreProduct.id}
+                    src={coreProduct.image}
+                    alt={coreProduct.title}
+                    referrerPolicy="no-referrer"
+                    initial={
+                      prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.14, ease: STUDIO_EASE }}
+                    className="cf-product-img relative h-full w-auto object-contain"
+                  />
                 </motion.div>
 
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeCore.id}
-                    {...fadeSwapMotionProps(prefersReducedMotion)}
-                    className="relative min-h-[4.5rem] max-w-sm"
-                  >
-                    <p className="font-display text-sm font-bold text-slate-950 dark:text-white">
-                      {activeCore.title}
-                    </p>
-                    <p className="tabular-nums mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      {coreProduct.title} &middot; {coreProduct.downpayment}{' '}
-                      &middot; {coreProduct.monthly}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={activeCore.id}
+                  {...fadeSwapMotionProps(prefersReducedMotion)}
+                  className="relative min-h-[4.5rem] max-w-sm"
+                >
+                  <p className="font-display text-sm font-bold text-slate-950 dark:text-white">
+                    {activeCore.title}
+                  </p>
+                  <p className="tabular-nums mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {coreProduct.title} &middot; {coreProduct.downpayment}{' '}
+                    &middot; {coreProduct.monthly}
+                  </p>
+                </motion.div>
               </div>
 
               <div
@@ -750,11 +789,12 @@ export function EarningOpportunityPage({
                 {CORE_MODEL_PILLARS.map((pillar, idx) => {
                   const active = idx === activeCoreIdx;
                   return (
-                    <button
+                    <motion.button
                       key={pillar.id}
                       type="button"
                       role="tab"
                       aria-selected={active}
+                      {...studioTapProps(prefersReducedMotion)}
                       onClick={() => setActiveCoreIdx(idx)}
                       className={`relative flex min-h-[54px] flex-col items-center justify-center px-2 py-2.5 transition-colors cursor-pointer ${
                         active
@@ -782,7 +822,7 @@ export function EarningOpportunityPage({
                       <span className="mt-0.5 truncate text-[11px] font-medium">
                         {pillar.shortTab}
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -791,7 +831,10 @@ export function EarningOpportunityPage({
           </div>
 
           {/* Full-Width 3-Column Studio Benchmark Strip */}
-          <div className="relative mt-9 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_18px_48px_-26px_rgba(15,35,85,0.14)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion, 0.04)}
+            className="relative mt-9 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_18px_48px_-26px_rgba(15,35,85,0.14)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl"
+          >
             <span aria-hidden="true" className="studio-rim-top" />
             <div className="grid grid-cols-1 divide-y divide-slate-200/80 dark:divide-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
               {HERO_BENCHMARKS.map((item) => (
@@ -817,7 +860,7 @@ export function EarningOpportunityPage({
               ))}
             </div>
             <span aria-hidden="true" className="studio-rim-bottom" />
-          </div>
+          </motion.div>
         </div>
 
         {/* 1. The Core Business Model (Why It Works) */}
@@ -855,6 +898,8 @@ export function EarningOpportunityPage({
                     <img
                       src={mentorshipStudioImg}
                       alt="Waters Philippines field mentorship and consultant coaching around water demonstrations"
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => markImageFailed('mentorship')}
                       className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
@@ -873,8 +918,9 @@ export function EarningOpportunityPage({
                           credit &amp; delivery
                         </p>
                       </div>
-                      <button
+                      <motion.button
                         type="button"
+                        {...studioIconTapProps(prefersReducedMotion)}
                         onClick={() =>
                           setLightboxPhoto({
                             src: mentorshipStudioImg,
@@ -887,7 +933,7 @@ export function EarningOpportunityPage({
                         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
                       >
                         <Maximize2 className="h-3.5 w-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 ) : (
@@ -937,10 +983,11 @@ export function EarningOpportunityPage({
                 {CORE_MODEL_PILLARS.map((pillar, idx) => {
                   const isActive = idx === activeCoreIdx;
                   return (
-                    <button
+                    <motion.button
                       key={pillar.id}
                       type="button"
                       aria-pressed={isActive}
+                      {...studioTapProps(prefersReducedMotion)}
                       onMouseEnter={() => setActiveCoreIdx(idx)}
                       onClick={() => setActiveCoreIdx(idx)}
                       className={`w-full rounded-xl px-4 py-5 text-left transition-colors cursor-pointer ${
@@ -982,7 +1029,7 @@ export function EarningOpportunityPage({
                           </li>
                         ))}
                       </ul>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -993,7 +1040,10 @@ export function EarningOpportunityPage({
 
         {/* 2. The 5 Primary Streams of Income */}
         <div id="earning-income-streams" className="mb-16">
-          <div className="mb-7 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion)}
+            className="mb-7 flex flex-col gap-5 border-b border-slate-200/80 pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between"
+          >
             <div className="max-w-xl">
               <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
                 02 &middot; Compensation Architecture
@@ -1016,11 +1066,12 @@ export function EarningOpportunityPage({
               {STREAM_FILTERS.map((tab) => {
                 const active = selectedStream === tab.id;
                 return (
-                  <button
+                  <motion.button
                     key={tab.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => setSelectedStream(tab.id)}
                     className={`relative min-h-[40px] shrink-0 overflow-hidden whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       active
@@ -1042,14 +1093,13 @@ export function EarningOpportunityPage({
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
-          </div>
+          </motion.div>
 
-          <AnimatePresence mode="wait">
-            {visibleStreams.length === 1 ? (
+          {visibleStreams.length === 1 ? (
               <motion.article
                 key={visibleStreams[0].id}
                 {...fadeSwapMotionProps(prefersReducedMotion)}
@@ -1070,6 +1120,8 @@ export function EarningOpportunityPage({
                       <img
                         src={getProduct(visibleStreams[0].productId).image}
                         alt={visibleStreams[0].productName}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="cf-product-img relative h-full w-auto object-contain"
                       />
@@ -1077,8 +1129,9 @@ export function EarningOpportunityPage({
                     <p className="relative text-xs font-bold text-slate-950 dark:text-white">
                       {visibleStreams[0].productName}
                     </p>
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioTapProps(prefersReducedMotion)}
                       onClick={() =>
                         onBrowseShop(visibleStreams[0].shopCategory)
                       }
@@ -1086,7 +1139,7 @@ export function EarningOpportunityPage({
                     >
                       <ShoppingBag className="h-3 w-3" />
                       <span>View in Shop</span>
-                    </button>
+                    </motion.button>
                   </div>
 
                   <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-8 lg:p-10">
@@ -1096,9 +1149,10 @@ export function EarningOpportunityPage({
                           Income Stream {visibleStreams[0].number} of 05
                         </p>
                         <div className="flex items-center gap-1">
-                          <button
+                          <motion.button
                             type="button"
                             disabled={focusedStreamIdx <= 0}
+                            {...studioIconTapProps(prefersReducedMotion)}
                             onClick={() =>
                               focusedStreamIdx > 0 &&
                               setSelectedStream(
@@ -1109,13 +1163,14 @@ export function EarningOpportunityPage({
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] disabled:opacity-35 dark:border-white/12 dark:text-slate-300 dark:hover:border-sky-400/45 cursor-pointer disabled:cursor-not-allowed"
                           >
                             <ChevronLeft className="h-3.5 w-3.5" />
-                          </button>
-                          <button
+                          </motion.button>
+                          <motion.button
                             type="button"
                             disabled={
                               focusedStreamIdx < 0 ||
                               focusedStreamIdx >= INCOME_STREAMS.length - 1
                             }
+                            {...studioIconTapProps(prefersReducedMotion)}
                             onClick={() =>
                               focusedStreamIdx < INCOME_STREAMS.length - 1 &&
                               setSelectedStream(
@@ -1126,7 +1181,7 @@ export function EarningOpportunityPage({
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] disabled:opacity-35 dark:border-white/12 dark:text-slate-300 dark:hover:border-sky-400/45 cursor-pointer disabled:cursor-not-allowed"
                           >
                             <ChevronRight className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
 
@@ -1151,23 +1206,25 @@ export function EarningOpportunityPage({
                     </div>
 
                     <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200/80 pt-5 dark:border-white/10">
-                      <button
+                      <motion.button
                         type="button"
+                        {...studioTapProps(prefersReducedMotion)}
                         onClick={() => setSelectedStream('all')}
                         className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-[#0B4DA2] dark:text-slate-300 dark:hover:text-sky-400 cursor-pointer"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         <span>View All 5 Income Streams</span>
-                      </button>
+                      </motion.button>
 
-                      <button
+                      <motion.button
                         type="button"
+                        {...studioButtonMotionProps(prefersReducedMotion)}
                         onClick={onNavigateRegistration}
-                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                        className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0B4DA2] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                       >
                         <span>Review Official Brackets at BOSS</span>
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 </div>
@@ -1186,15 +1243,23 @@ export function EarningOpportunityPage({
                     <motion.article
                       key={stream.id}
                       initial={
-                        prefersReducedMotion ? false : { opacity: 0, y: 12 }
+                        prefersReducedMotion ? false : { opacity: 0, y: 8 }
                       }
                       animate={{ opacity: 1, y: 0 }}
+                      whileHover={
+                        prefersReducedMotion
+                          ? undefined
+                          : {
+                              y: -3,
+                              transition: { duration: 0.15, ease: STUDIO_EASE },
+                            }
+                      }
                       transition={{
-                        duration: prefersReducedMotion ? 0 : 0.25,
-                        delay: prefersReducedMotion ? 0 : idx * 0.04,
+                        duration: prefersReducedMotion ? 0 : 0.16,
+                        delay: prefersReducedMotion ? 0 : Math.min(idx * 0.025, 0.05),
                         ease: STUDIO_EASE,
                       }}
-                      className={`group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-28px_rgba(15,35,85,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B4DA2]/40 hover:shadow-[0_28px_64px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/45 sm:rounded-3xl ${
+                      className={`group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-28px_rgba(15,35,85,0.14)] transition-[border-color,box-shadow] duration-200 hover:border-[#0B4DA2]/40 hover:shadow-[0_28px_64px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] dark:hover:border-sky-400/45 sm:rounded-3xl ${
                         isWideMarquee ? 'lg:col-span-2' : ''
                       }`}
                     >
@@ -1220,6 +1285,8 @@ export function EarningOpportunityPage({
                             <img
                               src={prod.image}
                               alt={stream.productName}
+                              loading="lazy"
+                              decoding="async"
                               referrerPolicy="no-referrer"
                               className="cf-product-img relative h-full w-auto object-contain"
                             />
@@ -1258,14 +1325,15 @@ export function EarningOpportunityPage({
                             <span className="tabular-nums text-[11px] font-medium text-slate-400 dark:text-slate-500">
                               Stream {stream.number} / 05
                             </span>
-                            <button
+                            <motion.button
                               type="button"
+                              {...studioTapProps(prefersReducedMotion)}
                               onClick={() => setSelectedStream(stream.id)}
                               className="inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
                             >
                               <span>Focus {stream.shortLabel}</span>
                               <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
+                            </motion.button>
                           </div>
                         </div>
                       </div>
@@ -1275,11 +1343,11 @@ export function EarningOpportunityPage({
                 })}
               </motion.div>
             )}
-          </AnimatePresence>
 
           {/* Interactive Rank Advancement Stepper */}
-          <div
+          <motion.div
             id="earning-rank-ladder"
+            {...inViewRevealProps(prefersReducedMotion)}
             className="relative mt-8 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_54px_-28px_rgba(15,35,85,0.14)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl"
           >
             <span aria-hidden="true" className="studio-rim-top" />
@@ -1306,11 +1374,12 @@ export function EarningOpportunityPage({
               {RANK_LADDER.map((tier, idx) => {
                 const isSelected = idx === activeRankIdx;
                 return (
-                  <button
+                  <motion.button
                     key={tier.step}
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
+                    {...studioTapProps(prefersReducedMotion)}
                     onClick={() => setActiveRankIdx(idx)}
                     className={`relative p-5 text-left transition-colors sm:p-6 cursor-pointer ${
                       isSelected
@@ -1347,38 +1416,36 @@ export function EarningOpportunityPage({
                     <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                       {tier.focus}
                     </p>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeRank.step}
-                {...fadeSwapMotionProps(prefersReducedMotion)}
-                className="grid grid-cols-1 gap-4 border-t border-slate-200/80 bg-[#F7FAFF] px-6 py-5 dark:border-white/10 dark:bg-[#080C15] lg:grid-cols-12 lg:items-center"
-              >
-                <div className="lg:col-span-7">
-                  <p className="tabular-nums text-[11px] font-semibold text-[#0B4DA2] dark:text-sky-400">
-                    Rank {activeRank.step} Bracket Focus &middot;{' '}
-                    {activeRank.rank}
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-                    {activeRank.unlocks}
-                  </p>
-                </div>
-                <div className="border-t border-slate-200/70 pt-3 dark:border-white/10 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Operational Scope
-                  </p>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-white">
-                    {activeRank.scope}
-                  </p>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+            <motion.div
+              key={activeRank.step}
+              {...fadeSwapMotionProps(prefersReducedMotion)}
+              className="grid grid-cols-1 gap-4 border-t border-slate-200/80 bg-[#F7FAFF] px-6 py-5 dark:border-white/10 dark:bg-[#080C15] lg:grid-cols-12 lg:items-center"
+            >
+              <div className="lg:col-span-7">
+                <p className="tabular-nums text-[11px] font-semibold text-[#0B4DA2] dark:text-sky-400">
+                  Rank {activeRank.step} Bracket Focus &middot;{' '}
+                  {activeRank.rank}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                  {activeRank.unlocks}
+                </p>
+              </div>
+              <div className="border-t border-slate-200/70 pt-3 dark:border-white/10 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Operational Scope
+                </p>
+                <p className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-white">
+                  {activeRank.scope}
+                </p>
+              </div>
+            </motion.div>
             <span aria-hidden="true" className="studio-rim-bottom" />
-          </div>
+          </motion.div>
         </div>
 
         {/* 3. The Proven Sales System ("Home Detox Party" & Demo Method) */}
@@ -1397,22 +1464,24 @@ export function EarningOpportunityPage({
                     03 &middot; The Proven Sales System
                   </p>
                   <div className="flex items-center gap-1">
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleDemo(-1)}
                       aria-label="Previous demo step"
                       className="grid h-7 w-7 place-items-center rounded-lg border border-white/15 text-slate-300 transition-colors hover:border-sky-400/50 hover:text-white cursor-pointer"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
                       type="button"
+                      {...studioIconTapProps(prefersReducedMotion)}
                       onClick={() => cycleDemo(1)}
                       aria-label="Next demo step"
                       className="grid h-7 w-7 place-items-center rounded-lg border border-white/15 text-slate-300 transition-colors hover:border-sky-400/50 hover:text-white cursor-pointer"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
@@ -1428,6 +1497,8 @@ export function EarningOpportunityPage({
                       <img
                         src={homeDetoxDemoImg}
                         alt="Filipino family experiencing a live Waters Bio Mineral Pot water quality demonstration in their dining room"
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => markImageFailed('homeDemo')}
                         className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
@@ -1441,8 +1512,9 @@ export function EarningOpportunityPage({
                           Stage {activeDemo.number} / 04 &middot;{' '}
                           {activeDemo.subtitle}
                         </p>
-                        <button
+                        <motion.button
                           type="button"
+                          {...studioIconTapProps(prefersReducedMotion)}
                           onClick={() =>
                             setLightboxPhoto({
                               src: homeDetoxDemoImg,
@@ -1455,7 +1527,7 @@ export function EarningOpportunityPage({
                           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
                         >
                           <Maximize2 className="h-3.5 w-3.5" />
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   ) : (
@@ -1469,23 +1541,21 @@ export function EarningOpportunityPage({
                 </div>
               </div>
 
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeDemo.number}
-                  {...fadeSwapMotionProps(prefersReducedMotion)}
-                  className="mt-5 border-t border-white/12 pt-4"
-                >
-                  <p className="font-display text-base font-bold text-white">
-                    {activeDemo.title}
-                  </p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                    {activeDemo.detail}
-                  </p>
-                  <p className="mt-2.5 text-[11px] font-semibold text-emerald-300">
-                    Field Result: {activeDemo.outcome}
-                  </p>
-                </motion.div>
-              </AnimatePresence>
+              <motion.div
+                key={activeDemo.number}
+                {...fadeSwapMotionProps(prefersReducedMotion)}
+                className="mt-5 border-t border-white/12 pt-4"
+              >
+                <p className="font-display text-base font-bold text-white">
+                  {activeDemo.title}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                  {activeDemo.detail}
+                </p>
+                <p className="mt-2.5 text-[11px] font-semibold text-emerald-300">
+                  Field Result: {activeDemo.outcome}
+                </p>
+              </motion.div>
             </div>
 
             {/* Right Interactive 4-Step Sales System Ledger */}
@@ -1494,10 +1564,11 @@ export function EarningOpportunityPage({
                 {DEMO_WORKFLOW.map((step, idx) => {
                   const isActive = idx === activeDemoIdx;
                   return (
-                    <button
+                    <motion.button
                       key={step.number}
                       type="button"
                       aria-pressed={isActive}
+                      {...studioTapProps(prefersReducedMotion)}
                       onMouseEnter={() => setActiveDemoIdx(idx)}
                       onClick={() => setActiveDemoIdx(idx)}
                       className={`grid w-full grid-cols-1 gap-2 rounded-xl py-4.5 text-left transition-colors cursor-pointer sm:grid-cols-12 sm:gap-4 ${
@@ -1528,7 +1599,7 @@ export function EarningOpportunityPage({
                       <p className="px-3 pl-9 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:col-span-7 sm:pl-3">
                         {step.detail}
                       </p>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -1566,6 +1637,8 @@ export function EarningOpportunityPage({
                       <img
                         src={bossSeminarImg}
                         alt="Waters Philippines Business Opportunity Service Seminar theater presentation"
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => markImageFailed('bossSeminar')}
                         className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
@@ -1578,8 +1651,9 @@ export function EarningOpportunityPage({
                         <p className="text-[11px] font-semibold text-sky-300">
                           BOSS Orientation &amp; Weekly Workshops
                         </p>
-                        <button
+                        <motion.button
                           type="button"
+                          {...studioIconTapProps(prefersReducedMotion)}
                           onClick={() =>
                             setLightboxPhoto({
                               src: bossSeminarImg,
@@ -1593,7 +1667,7 @@ export function EarningOpportunityPage({
                           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
                         >
                           <Maximize2 className="h-3.5 w-3.5" />
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   ) : (
@@ -1608,19 +1682,17 @@ export function EarningOpportunityPage({
               </div>
 
               <div className="mt-6 space-y-3.5 border-t border-slate-200/80 pt-5 dark:border-white/10">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeSupport.number}
-                    {...fadeSwapMotionProps(prefersReducedMotion)}
-                  >
-                    <p className="tabular-nums text-[11px] font-semibold text-[#0B4DA2] dark:text-sky-400">
-                      Pillar {activeSupport.number} &middot; {activeSupport.role}
-                    </p>
-                    <p className="mt-0.5 font-display text-sm font-bold text-slate-950 dark:text-white">
-                      {activeSupport.title}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={activeSupport.number}
+                  {...fadeSwapMotionProps(prefersReducedMotion)}
+                >
+                  <p className="tabular-nums text-[11px] font-semibold text-[#0B4DA2] dark:text-sky-400">
+                    Pillar {activeSupport.number} &middot; {activeSupport.role}
+                  </p>
+                  <p className="mt-0.5 font-display text-sm font-bold text-slate-950 dark:text-white">
+                    {activeSupport.title}
+                  </p>
+                </motion.div>
 
                 <div className="border-t border-slate-200/70 pt-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
                   <span className="inline-flex items-center gap-1.5 font-medium">
@@ -1637,10 +1709,11 @@ export function EarningOpportunityPage({
               {SUPPORT_PILLARS.map((item, idx) => {
                 const isActive = idx === activeSupportIdx;
                 return (
-                  <button
+                  <motion.button
                     key={item.number}
                     type="button"
                     aria-pressed={isActive}
+                    {...studioTapProps(prefersReducedMotion)}
                     onMouseEnter={() => setActiveSupportIdx(idx)}
                     onClick={() => setActiveSupportIdx(idx)}
                     className={`relative flex flex-col justify-between p-6 text-left transition-colors cursor-pointer sm:p-8 ${
@@ -1664,7 +1737,7 @@ export function EarningOpportunityPage({
                         {item.description}
                       </p>
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -1674,7 +1747,10 @@ export function EarningOpportunityPage({
 
         {/* 5. Interactive Philippine Peso (₱) Earning & Volume Scenarios */}
         <div id="earning-scenarios" className="mb-16">
-          <div className="mb-7 max-w-3xl">
+          <motion.div
+            {...inViewRevealProps(prefersReducedMotion)}
+            className="mb-7 max-w-3xl"
+          >
             <p className="text-xs font-semibold tracking-[0.02em] text-[#0B4DA2] dark:text-sky-400">
               05 &middot; Interactive Field Planning Scenarios (PHP ₱)
             </p>
@@ -1685,11 +1761,19 @@ export function EarningOpportunityPage({
               Adjust monthly closes, purifier model mix, and active builder count
               using real Waters catalog pricing in Philippine Pesos (₱):
             </p>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Scenario A: Part-Time Distributor */}
-            <article className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_24px_60px_-28px_rgba(15,35,85,0.16)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] sm:rounded-3xl sm:p-8">
+            <motion.article
+              {...inViewRevealProps(prefersReducedMotion)}
+              whileHover={
+                prefersReducedMotion
+                  ? undefined
+                  : { y: -3, transition: { duration: 0.22, ease: STUDIO_EASE } }
+              }
+              className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_24px_60px_-28px_rgba(15,35,85,0.16)] transition-[border-color,box-shadow] duration-200 hover:border-[#0B4DA2]/35 dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/35 sm:rounded-3xl sm:p-8"
+            >
               <span aria-hidden="true" className="studio-rim-top" />
               <div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1709,9 +1793,10 @@ export function EarningOpportunityPage({
                     className="flex items-center gap-1 rounded-lg border border-slate-200/90 bg-slate-50 p-1 dark:border-white/12 dark:bg-white/[0.04]"
                   >
                     {([1, 2, 3, 4, 5] as const).map((n) => (
-                      <button
+                      <motion.button
                         key={n}
                         type="button"
+                        {...studioTapProps(prefersReducedMotion)}
                         onClick={() => setPartTimeUnits(n)}
                         className={`tabular-nums min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           partTimeUnits === n
@@ -1720,7 +1805,7 @@ export function EarningOpportunityPage({
                         }`}
                       >
                         {n}
-                      </button>
+                      </motion.button>
                     ))}
                   </div>
                 </div>
@@ -1737,20 +1822,38 @@ export function EarningOpportunityPage({
                   aria-label="Select catalog purifier model"
                   className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-slate-200/80 bg-slate-50 p-1 dark:border-white/10 dark:bg-white/[0.03]"
                 >
-                  {INSTALLMENT_BENCHMARKS.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setPartTimeModelId(m.id)}
-                      className={`min-h-[36px] truncate rounded-lg px-2 text-xs font-semibold transition-colors cursor-pointer ${
-                        partTimeModelId === m.id
-                          ? 'bg-white text-[#0B4DA2] shadow-2xs dark:bg-[#111A2B] dark:text-sky-300'
-                          : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                      }`}
-                    >
-                      {m.shortName}
-                    </button>
-                  ))}
+                  {INSTALLMENT_BENCHMARKS.map((m) => {
+                    const activeModel = partTimeModelId === m.id;
+                    return (
+                      <motion.button
+                        key={m.id}
+                        type="button"
+                        {...studioTapProps(prefersReducedMotion)}
+                        onClick={() => setPartTimeModelId(m.id)}
+                        className={`relative min-h-[36px] truncate rounded-lg px-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          activeModel
+                            ? 'text-[#0B4DA2] dark:text-sky-300'
+                            : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                        }`}
+                      >
+                        {activeModel && (
+                          <motion.span
+                            layoutId={
+                              prefersReducedMotion
+                                ? undefined
+                                : 'earning-scenario-model-pill'
+                            }
+                            transition={tabIndicatorTransition(
+                              prefersReducedMotion
+                            )}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-[#111A2B]"
+                          />
+                        )}
+                        <span className="relative z-10">{m.shortName}</span>
+                      </motion.button>
+                    );
+                  })}
                 </div>
 
                 {/* Live PHP Tabular Readout */}
@@ -1801,10 +1904,18 @@ export function EarningOpportunityPage({
                 </ul>
               </div>
               <span aria-hidden="true" className="studio-rim-bottom" />
-            </article>
+            </motion.article>
 
             {/* Scenario B: Full-Time Team Builder */}
-            <article className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_24px_60px_-28px_rgba(15,35,85,0.16)] dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] sm:rounded-3xl sm:p-8">
+            <motion.article
+              {...inViewRevealProps(prefersReducedMotion, 0.06)}
+              whileHover={
+                prefersReducedMotion
+                  ? undefined
+                  : { y: -3, transition: { duration: 0.22, ease: STUDIO_EASE } }
+              }
+              className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_24px_60px_-28px_rgba(15,35,85,0.16)] transition-[border-color,box-shadow] duration-200 hover:border-[#0B4DA2]/35 dark:border-white/12 dark:bg-[#0B101A] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] dark:hover:border-sky-400/35 sm:rounded-3xl sm:p-8"
+            >
               <span aria-hidden="true" className="studio-rim-top" />
               <div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1824,9 +1935,10 @@ export function EarningOpportunityPage({
                     className="flex items-center gap-1 rounded-lg border border-slate-200/90 bg-slate-50 p-1 dark:border-white/12 dark:bg-white/[0.04]"
                   >
                     {([3, 6, 10] as const).map((b) => (
-                      <button
+                      <motion.button
                         key={b}
                         type="button"
+                        {...studioTapProps(prefersReducedMotion)}
                         onClick={() => setTeamBuilders(b)}
                         className={`tabular-nums min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           teamBuilders === b
@@ -1835,7 +1947,7 @@ export function EarningOpportunityPage({
                         }`}
                       >
                         {b} Builders
-                      </button>
+                      </motion.button>
                     ))}
                   </div>
                 </div>
@@ -1853,9 +1965,10 @@ export function EarningOpportunityPage({
                   </span>
                   <div className="flex items-center gap-1">
                     {([3, 4, 5, 6] as const).map((u) => (
-                      <button
+                      <motion.button
                         key={u}
                         type="button"
+                        {...studioTapProps(prefersReducedMotion)}
                         onClick={() => setBuilderPersonalUnits(u)}
                         className={`tabular-nums min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           builderPersonalUnits === u
@@ -1864,7 +1977,7 @@ export function EarningOpportunityPage({
                         }`}
                       >
                         {u} Units
-                      </button>
+                      </motion.button>
                     ))}
                   </div>
                 </div>
@@ -1901,14 +2014,16 @@ export function EarningOpportunityPage({
                       {100 - personalSharePercent}% Team
                     </span>
                   </div>
-                  <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
-                    <div
-                      className="h-full bg-slate-900 transition-all duration-300 dark:bg-white"
-                      style={{ width: `${personalSharePercent}%` }}
-                    />
-                    <div
-                      className="h-full bg-[#0B4DA2] transition-all duration-300 dark:bg-sky-400"
-                      style={{ width: `${100 - personalSharePercent}%` }}
+                  <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full bg-[#0B4DA2] dark:bg-sky-400">
+                    <motion.div
+                      initial={false}
+                      animate={{ scaleX: personalSharePercent / 100 }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.34,
+                        ease: STUDIO_EASE,
+                      }}
+                      style={{ transformOrigin: 'left center' }}
+                      className="h-full w-full bg-slate-900 dark:bg-white"
                     />
                   </div>
                 </div>
@@ -1938,7 +2053,7 @@ export function EarningOpportunityPage({
                 </ul>
               </div>
               <span aria-hidden="true" className="studio-rim-bottom" />
-            </article>
+            </motion.article>
           </div>
 
           {/* Transparent Non-Guarantee Disclaimer */}
@@ -1984,23 +2099,25 @@ export function EarningOpportunityPage({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <motion.button
                 type="button"
+                {...studioButtonMotionProps(prefersReducedMotion)}
                 onClick={onNavigateRegistration}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-sky-100 cursor-pointer"
+                className="studio-btn-glint inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] transition-colors duration-150 hover:bg-sky-100 cursor-pointer"
               >
                 <Award className="h-4 w-4 text-[#0B4DA2]" />
                 <span>Register for BOSS Seminar</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                {...studioButtonMotionProps(prefersReducedMotion)}
                 onClick={onNavigateContact}
                 className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-white/18 bg-white/[0.06] px-5 py-2.5 text-xs font-semibold text-slate-100 transition-colors hover:border-sky-400/55 hover:bg-white/[0.1] cursor-pointer"
               >
                 <CalendarCheck className="h-4 w-4 text-sky-300" />
                 <span>Schedule 1-on-1 Orientation</span>
-              </button>
+              </motion.button>
             </div>
           </div>
 
@@ -2034,19 +2151,21 @@ export function EarningOpportunityPage({
                 <p className="font-display text-sm font-bold text-white">
                   {lightboxPhoto.title}
                 </p>
-                <button
+                <motion.button
                   type="button"
+                  {...studioIconTapProps(prefersReducedMotion)}
                   onClick={() => setLightboxPhoto(null)}
                   aria-label="Close studio photo viewer"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
-                </button>
+                </motion.button>
               </div>
               <div className="max-h-[75vh] overflow-hidden bg-[#050811]">
                 <img
                   src={lightboxPhoto.src}
                   alt={lightboxPhoto.title}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="max-h-[75vh] w-full object-contain"
                 />

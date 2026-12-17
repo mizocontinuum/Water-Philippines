@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import Lenis from 'lenis';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -42,8 +43,15 @@ import {
   fadeSwapMotionProps,
   modalPanelMotionProps,
   pageEnterMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
+  studioTapProps,
 } from './utils/motion';
-import { smoothScrollToSection } from './utils/scroll';
+import {
+  registerSmoothScroller,
+  smoothScrollToSection,
+  smoothScrollToTop,
+} from './utils/scroll';
 
 interface CartEntry {
   product: ProductSlide;
@@ -107,6 +115,51 @@ export default function App() {
     return 'light';
   });
 
+  const pendingHomeSectionRef = useRef<string | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion || typeof window === 'undefined') {
+      registerSmoothScroller(null);
+      lenisRef.current = null;
+      return;
+    }
+
+    const lenis = new Lenis({
+      lerp: 0.1,
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 1,
+    });
+
+    lenisRef.current = lenis;
+    registerSmoothScroller(lenis);
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = window.requestAnimationFrame(raf);
+    };
+    rafId = window.requestAnimationFrame(raf);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      registerSmoothScroller(null);
+      lenisRef.current = null;
+      lenis.destroy();
+    };
+  }, [prefersReducedMotion]);
+
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (cartOpen || searchOpen || accountOpen) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [cartOpen, searchOpen, accountOpen]);
+
   useEffect(() => {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
@@ -168,6 +221,7 @@ export default function App() {
       }
       return [...prev, { product, quantity: 1 }];
     });
+    setCheckoutError('');
     setCheckoutStep('cart');
     setCartOpen(true);
   };
@@ -237,69 +291,84 @@ export default function App() {
   };
 
   const navigateToShop = (category: ShopCategory = 'All Products') => {
+    pendingHomeSectionRef.current = null;
     setShopCategory(category);
     setActivePage('shop');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToCredit = (productId?: string) => {
+    pendingHomeSectionRef.current = null;
     setCreditPreselectProductId(productId ?? null);
     setActivePage('credit');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToCash = () => {
+    pendingHomeSectionRef.current = null;
     setActivePage('cash');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToRegistration = () => {
+    pendingHomeSectionRef.current = null;
     setActivePage('registration');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToStories = () => {
+    pendingHomeSectionRef.current = null;
     setActivePage('stories');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToEarning = () => {
+    pendingHomeSectionRef.current = null;
     setActivePage('earning');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToWhyJoin = () => {
+    pendingHomeSectionRef.current = null;
     setActivePage('why-join');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToContact = () => {
+    pendingHomeSectionRef.current = null;
     setActivePage('contact');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToHomeSection = (sectionId: string) => {
     if (activePage !== 'home') {
+      pendingHomeSectionRef.current = sectionId;
       setActivePage('home');
-      window.setTimeout(() => {
-        if (sectionId === 'top') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else {
-          smoothScrollToSection(sectionId);
-        }
-      }, 60);
       return;
     }
-    smoothScrollToSection(sectionId);
+    if (sectionId === 'top') {
+      smoothScrollToTop(false);
+    } else {
+      smoothScrollToSection(sectionId);
+    }
   };
+
+  useEffect(() => {
+    const targetSection = pendingHomeSectionRef.current;
+    pendingHomeSectionRef.current = null;
+    if (activePage === 'home' && targetSection && targetSection !== 'top') {
+      window.requestAnimationFrame(() => {
+        smoothScrollToSection(targetSection);
+      });
+    } else {
+      smoothScrollToTop(true);
+    }
+  }, [activePage]);
 
   const isDark = theme === 'dark';
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#F7FAFF] text-slate-900 dark:bg-[#06080D] dark:text-slate-100">
       <Navbar
-        onOpenAccount={() => setAccountOpen(true)}
+        onOpenAccount={() => {
+          setAccountError('');
+          setAccountOpen(true);
+        }}
         onOpenCart={() => {
+          setCheckoutError('');
           setCheckoutStep('cart');
           setCartOpen(true);
         }}
@@ -448,7 +517,7 @@ export default function App() {
           >
             <motion.div
               {...modalPanelMotionProps(prefersReducedMotion)}
-              className="relative flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97"
+              className="relative flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/98 shadow-2xl backdrop-blur-md dark:border-white/14 dark:bg-[#0B101A]/98"
             >
               <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-center gap-3 border-b border-slate-200 dark:border-white/10 px-4 py-3 sm:px-5 sm:py-3.5">
@@ -461,17 +530,21 @@ export default function App() {
                 placeholder="Search BMP 1000 Noah+, 1100 Noah, 2000 Noah+, 1100S / 1100A H/C..."
                 className="w-full min-w-0 bg-transparent text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
               />
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                {...studioIconTapProps(prefersReducedMotion)}
+                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </motion.button>
             </div>
 
-            <div className="flex-1 divide-y divide-slate-200/80 dark:divide-white/[0.08] overflow-y-auto p-2">
+            <div
+              data-lenis-prevent
+              className="flex-1 divide-y divide-slate-200/80 dark:divide-white/[0.08] overflow-y-auto p-2"
+            >
               {filteredProducts.length === 0 ? (
                 <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
                   No Waters models matched &ldquo;{searchQuery}&rdquo;.
@@ -482,9 +555,9 @@ export default function App() {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 transition hover:bg-slate-50 dark:hover:bg-white/[0.05]"
+                      className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.05]"
                     >
-                      <button
+                      <motion.button
                         type="button"
                         onClick={() => {
                           setSearchOpen(false);
@@ -495,12 +568,14 @@ export default function App() {
                             navigateToShop(item.category);
                           }
                         }}
+                        {...studioTapProps(prefersReducedMotion)}
                         className="flex min-w-0 flex-1 items-center gap-3.5 text-left cursor-pointer"
                       >
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-sky-100 bg-[#EDF5FF] p-1 dark:border-white/10 dark:bg-[#11192A]">
                           <img
                             src={item.image}
                             alt={item.title}
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className={
                               item.imageFit === 'cover'
@@ -517,19 +592,20 @@ export default function App() {
                             {item.category} · {item.priceLabel}
                           </p>
                         </div>
-                      </button>
+                      </motion.button>
 
-                      <button
+                      <motion.button
                         type="button"
                         onClick={() => {
                           setSearchOpen(false);
                           handleAddToCart(item);
                         }}
-                        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#0B4DA2] px-3 text-xs font-semibold text-white hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                        {...studioTapProps(prefersReducedMotion)}
+                        className="studio-btn-glint inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#0B4DA2] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                       >
                         <span>Add</span>
                         <ArrowRight className="h-3 w-3" />
-                      </button>
+                      </motion.button>
                     </div>
                   );
                 })
@@ -555,8 +631,9 @@ export default function App() {
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm dark:bg-black/80 sm:p-4"
           >
             <motion.div
+              data-lenis-prevent
               {...modalPanelMotionProps(prefersReducedMotion)}
-              className="relative max-h-[90dvh] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/97 p-5 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97 sm:p-6"
+              className="relative max-h-[90dvh] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/98 p-5 shadow-2xl backdrop-blur-md dark:border-white/14 dark:bg-[#0B101A]/98 sm:p-6"
             >
               <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-start justify-between gap-3">
@@ -573,14 +650,15 @@ export default function App() {
                   </p>
                 </div>
               </div>
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setAccountOpen(false)}
                 aria-label="Close account dialog"
-                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                {...studioIconTapProps(prefersReducedMotion)}
+                className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4.5 w-4.5" />
-              </button>
+              </motion.button>
             </div>
 
             {isSignedIn ? (
@@ -588,20 +666,22 @@ export default function App() {
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="font-semibold text-slate-950 dark:text-white">{memberName}</p>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {accountInputEmail || 'Member verified for faster checkout'}
+                    {accountInputEmail.trim() || 'Member verified for faster checkout'}
                   </p>
                 </div>
-                <button
+                <motion.button
                   type="button"
                   onClick={() => {
                     setIsSignedIn(false);
                     setMemberName('');
+                    setAccountError('');
                     setAccountOpen(false);
                   }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                  {...studioTapProps(prefersReducedMotion)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                 >
                   Sign out
-                </button>
+                </motion.button>
               </div>
             ) : (
               <form onSubmit={handleAccountSubmit} className="mt-5 space-y-3.5">
@@ -612,7 +692,10 @@ export default function App() {
                   <input
                     type="text"
                     value={accountInputName}
-                    onChange={(e) => setAccountInputName(e.target.value)}
+                    onChange={(e) => {
+                      setAccountInputName(e.target.value);
+                      if (accountError) setAccountError('');
+                    }}
                     placeholder="e.g. Maria Santos"
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                   />
@@ -624,22 +707,32 @@ export default function App() {
                   <input
                     type="email"
                     value={accountInputEmail}
-                    onChange={(e) => setAccountInputEmail(e.target.value)}
+                    onChange={(e) => {
+                      setAccountInputEmail(e.target.value);
+                      if (accountError) setAccountError('');
+                    }}
                     placeholder="maria@example.com"
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                   />
                 </div>
-                {accountError && (
-                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                    {accountError}
-                  </p>
-                )}
-                <button
+                <AnimatePresence>
+                  {accountError && (
+                    <motion.p
+                      key="account-err"
+                      {...fadeSwapMotionProps(prefersReducedMotion)}
+                      className="text-xs font-medium text-rose-600 dark:text-rose-400"
+                    >
+                      {accountError}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+                <motion.button
                   type="submit"
-                  className="w-full rounded-xl bg-[#0B4DA2] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
+                  className="studio-btn-glint w-full rounded-xl bg-[#0B4DA2] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   Continue as Member
-                </button>
+                </motion.button>
               </form>
             )}
             </motion.div>
@@ -663,7 +756,7 @@ export default function App() {
           >
             <motion.div
               {...drawerMotionProps(prefersReducedMotion, 'right')}
-              className="relative flex h-dvh w-full max-w-md flex-col overflow-hidden border-l border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-[#0B101A]/97"
+              className="relative flex h-dvh w-full max-w-md flex-col overflow-hidden border-l border-slate-200/90 bg-white/98 shadow-2xl backdrop-blur-md dark:border-white/12 dark:bg-[#0B101A]/98"
             >
               <span aria-hidden="true" className="studio-rim-top" />
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 px-4 py-4 sm:px-6">
@@ -677,19 +770,22 @@ export default function App() {
                       : `Your Cart (${bagCount})`}
                 </h2>
               </div>
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close cart"
-                className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                {...studioIconTapProps(prefersReducedMotion)}
+                className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </motion.button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-              <AnimatePresence mode="wait">
-                {checkoutStep === 'confirmed' && confirmedOrder ? (
+            <div
+              data-lenis-prevent
+              className="flex-1 overflow-y-auto p-4 sm:p-6"
+            >
+              {checkoutStep === 'confirmed' && confirmedOrder ? (
                   <motion.div
                     key="cart-step-confirmed"
                     {...fadeSwapMotionProps(prefersReducedMotion)}
@@ -727,16 +823,17 @@ export default function App() {
                       </span>
                     </div>
                   </div>
-                  <button
+                  <motion.button
                     type="button"
                     onClick={() => {
                       setCartOpen(false);
                       setCheckoutStep('cart');
                     }}
-                    className="mt-6 w-full rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    {...studioButtonMotionProps(prefersReducedMotion)}
+                    className="studio-btn-glint mt-6 w-full rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Continue Browsing
-                  </button>
+                  </motion.button>
                   </motion.div>
                 ) : checkoutStep === 'details' ? (
                   <motion.form
@@ -751,28 +848,36 @@ export default function App() {
                       Payment Option
                     </p>
                     <div className="mt-2 grid grid-cols-2 gap-2">
-                      <button
+                      <motion.button
                         type="button"
-                        onClick={() => setPaymentMethod('cod')}
-                        className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                        onClick={() => {
+                          setPaymentMethod('cod');
+                          if (checkoutError) setCheckoutError('');
+                        }}
+                        {...studioTapProps(prefersReducedMotion)}
+                        className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           paymentMethod === 'cod'
                             ? 'border-[#0B4DA2] bg-sky-50 text-[#0B4DA2] dark:border-sky-400 dark:bg-sky-400/15 dark:text-sky-300'
                             : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-white/12 dark:text-slate-400 dark:hover:border-white/25'
                         }`}
                       >
                         Cash on Delivery
-                      </button>
-                      <button
+                      </motion.button>
+                      <motion.button
                         type="button"
-                        onClick={() => setPaymentMethod('installment')}
-                        className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                        onClick={() => {
+                          setPaymentMethod('installment');
+                          if (checkoutError) setCheckoutError('');
+                        }}
+                        {...studioTapProps(prefersReducedMotion)}
+                        className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           paymentMethod === 'installment'
                             ? 'border-[#0B4DA2] bg-sky-50 text-[#0B4DA2] dark:border-sky-400 dark:bg-sky-400/15 dark:text-sky-300'
                             : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-white/12 dark:text-slate-400 dark:hover:border-white/25'
                         }`}
                       >
                         Monthly Installment
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
 
@@ -783,7 +888,10 @@ export default function App() {
                     <input
                       type="text"
                       value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
+                      onChange={(e) => {
+                        setCustomerName(e.target.value);
+                        if (checkoutError) setCheckoutError('');
+                      }}
                       placeholder="Juan Dela Cruz"
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                     />
@@ -795,7 +903,10 @@ export default function App() {
                     <input
                       type="tel"
                       value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      onChange={(e) => {
+                        setCustomerPhone(e.target.value);
+                        if (checkoutError) setCheckoutError('');
+                      }}
                       placeholder="0917 000 0000"
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                     />
@@ -807,16 +918,25 @@ export default function App() {
                     <textarea
                       rows={3}
                       value={customerAddress}
-                      onChange={(e) => setCustomerAddress(e.target.value)}
+                      onChange={(e) => {
+                        setCustomerAddress(e.target.value);
+                        if (checkoutError) setCheckoutError('');
+                      }}
                       placeholder="House/Unit No., Street, Barangay, City"
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#0B4DA2] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-white/[0.06]"
                     />
                   </div>
-                  {checkoutError && (
-                    <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                      {checkoutError}
-                    </p>
-                  )}
+                  <AnimatePresence>
+                    {checkoutError && (
+                      <motion.p
+                        key="checkout-err"
+                        {...fadeSwapMotionProps(prefersReducedMotion)}
+                        className="text-xs font-medium text-rose-600 dark:text-rose-400"
+                      >
+                        {checkoutError}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
                   </motion.form>
                 ) : cart.length === 0 ? (
                   <motion.div
@@ -831,16 +951,17 @@ export default function App() {
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Explore Waters purifiers, filters, and wellness systems in the Shop.
                   </p>
-                  <button
+                  <motion.button
                     type="button"
                     onClick={() => {
                       setCartOpen(false);
                       navigateToShop('All Products');
                     }}
-                    className="mt-5 inline-flex h-10 items-center rounded-xl bg-[#0B4DA2] px-5 text-xs font-semibold text-white transition hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    {...studioButtonMotionProps(prefersReducedMotion)}
+                    className="studio-btn-glint mt-5 inline-flex h-10 items-center rounded-xl bg-[#0B4DA2] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Browse Shop
-                  </button>
+                  </motion.button>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -848,15 +969,22 @@ export default function App() {
                     {...fadeSwapMotionProps(prefersReducedMotion)}
                     className="space-y-4"
                   >
+                  <AnimatePresence initial={false}>
                   {cart.map(({ product, quantity }) => (
-                    <div
+                    <motion.div
                       key={product.id}
+                      layout={prefersReducedMotion ? false : 'position'}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -6 }}
+                      transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
                       className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-white/10 dark:bg-white/[0.03]"
                     >
                       <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-xl border border-sky-100 bg-[#EDF5FF] p-1.5 dark:border-white/10 dark:bg-[#11192A]">
                         <img
                           src={product.image}
                           alt={product.title}
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="cf-product-img h-full w-auto object-contain"
                         />
@@ -869,40 +997,43 @@ export default function App() {
                           {product.priceLabel} · or {product.monthly}
                         </p>
                         <div className="mt-2 flex items-center gap-2">
-                          <button
+                          <motion.button
                             type="button"
                             onClick={() => updateQty(product.id, -1)}
                             aria-label="Decrease quantity"
-                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                            {...studioIconTapProps(prefersReducedMotion)}
+                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                           >
                             <Minus className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                           <span className="tabular-nums min-w-[1.5rem] text-center text-sm font-semibold text-slate-950 dark:text-white">
                             {quantity}
                           </span>
-                          <button
+                          <motion.button
                             type="button"
                             onClick={() => updateQty(product.id, 1)}
                             aria-label="Increase quantity"
-                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                            {...studioIconTapProps(prefersReducedMotion)}
+                            className="grid min-h-[34px] min-w-[34px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                           >
                             <Plus className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
-                      <button
+                      <motion.button
                         type="button"
                         onClick={() => updateQty(product.id, -quantity)}
                         aria-label={`Remove ${product.title}`}
-                        className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 cursor-pointer"
+                        {...studioIconTapProps(prefersReducedMotion)}
+                        className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                      </motion.button>
+                    </motion.div>
                   ))}
+                  </AnimatePresence>
                   </motion.div>
                 )}
-              </AnimatePresence>
             </div>
 
             {cart.length > 0 && checkoutStep !== 'confirmed' && (
@@ -919,29 +1050,38 @@ export default function App() {
                 </div>
 
                 {checkoutStep === 'cart' ? (
-                  <button
+                  <motion.button
                     type="button"
-                    onClick={() => setCheckoutStep('details')}
-                    className="mt-4 w-full rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                    onClick={() => {
+                      setCheckoutError('');
+                      setCheckoutStep('details');
+                    }}
+                    {...studioButtonMotionProps(prefersReducedMotion)}
+                    className="studio-btn-glint mt-4 w-full rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                   >
                     Proceed to Checkout
-                  </button>
+                  </motion.button>
                 ) : (
                   <div className="mt-4 flex items-center gap-2">
-                    <button
+                    <motion.button
                       type="button"
-                      onClick={() => setCheckoutStep('cart')}
-                      className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+                      onClick={() => {
+                        setCheckoutError('');
+                        setCheckoutStep('cart');
+                      }}
+                      {...studioTapProps(prefersReducedMotion)}
+                      className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
                     >
                       Back
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
                       type="submit"
                       form="checkout-form"
-                      className="flex-1 rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                      {...studioButtonMotionProps(prefersReducedMotion)}
+                      className="studio-btn-glint flex-1 rounded-xl bg-[#0B4DA2] px-6 py-3 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                     >
                       Confirm Order
-                    </button>
+                    </motion.button>
                   </div>
                 )}
               </div>
@@ -951,5 +1091,6 @@ export default function App() {
         )}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

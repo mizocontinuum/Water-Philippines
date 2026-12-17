@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  dropdownMotionProps,
+  fadeSwapMotionProps,
+  studioIconTapProps,
+  studioTapProps,
+} from '../utils/motion';
 
 interface DatePickerFieldProps {
   id: string;
@@ -113,6 +120,7 @@ export function DatePickerField({
   defaultViewYear,
   ariaLabel,
 }: DatePickerFieldProps) {
+  const prefersReducedMotion = useReducedMotion();
   const today = useMemo(() => new Date(), []);
   const selectedDate = useMemo(() => parseIsoDate(value), [value]);
 
@@ -287,8 +295,9 @@ export function DatePickerField({
           placeholder="MM/DD/YYYY"
           className="w-full bg-transparent px-3.5 py-2.5 text-sm tabular-nums text-slate-900 placeholder:text-transparent focus:outline-none dark:text-slate-100"
         />
-        <button
+        <motion.button
           type="button"
+          {...studioTapProps(prefersReducedMotion)}
           onClick={() => {
             setOpen((prev) => !prev);
             setViewMode('days');
@@ -298,173 +307,194 @@ export function DatePickerField({
           className="flex shrink-0 items-center justify-center border-l border-slate-200/95 bg-slate-50 px-3 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08] cursor-pointer"
         >
           <Calendar className="h-4 w-4" />
-        </button>
+        </motion.button>
       </div>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label={`${ariaLabel ?? 'Date'} calendar`}
-          className="absolute left-0 top-full z-40 mt-2.5 w-[min(308px,calc(100vw-2rem))] rounded-2xl border border-slate-200/95 bg-white/97 p-3.5 shadow-[0_22px_52px_-12px_rgba(15,35,85,0.22)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#0B101A]/97 dark:shadow-[0_24px_56px_-12px_rgba(0,0,0,0.88)]"
-        >
-          {/* Top center pointer triangle */}
-          <span
-            aria-hidden="true"
-            className="absolute -top-[6px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-slate-200/95 bg-white dark:border-white/15 dark:bg-[#0B101A]"
-          />
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="date-picker-popover"
+            role="dialog"
+            aria-label={`${ariaLabel ?? 'Date'} calendar`}
+            {...dropdownMotionProps(prefersReducedMotion)}
+            style={{ transformOrigin: 'top left' }}
+            className="absolute left-0 top-full z-40 mt-2.5 w-[min(308px,calc(100vw-2rem))] rounded-2xl border border-slate-200/95 bg-white/98 p-3.5 shadow-[0_22px_52px_-12px_rgba(15,35,85,0.22)] backdrop-blur-md dark:border-white/15 dark:bg-[#0B101A]/98 dark:shadow-[0_24px_56px_-12px_rgba(0,0,0,0.88)]"
+          >
+            {/* Top center pointer triangle */}
+            <span
+              aria-hidden="true"
+              className="absolute -top-[6px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-slate-200/95 bg-white dark:border-white/15 dark:bg-[#0B101A]"
+            />
 
-          {/* Rounded Month/Year Header Bar */}
-          <div className="flex items-center justify-between rounded-xl bg-slate-100/90 px-1.5 py-1.5 dark:bg-white/[0.06]">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous"
-              className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+            {/* Rounded Month/Year Header Bar */}
+            <div className="flex items-center justify-between rounded-xl bg-slate-100/90 px-1.5 py-1.5 dark:bg-white/[0.06]">
+              <motion.button
+                type="button"
+                {...studioIconTapProps(prefersReducedMotion)}
+                onClick={handlePrev}
+                aria-label="Previous"
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </motion.button>
 
-            <button
-              type="button"
-              onClick={() =>
-                setViewMode((prev) =>
-                  prev === 'days'
-                    ? 'months'
-                    : prev === 'months'
-                      ? 'years'
-                      : 'days'
-                )
-              }
-              className="rounded-lg px-3 py-1 font-display text-[15px] font-bold tracking-tight text-slate-900 transition-colors hover:bg-white dark:text-white dark:hover:bg-white/10 cursor-pointer"
-            >
-              {viewMode === 'days'
-                ? `${MONTH_NAMES[viewMonth]} ${viewYear}`
-                : viewMode === 'months'
-                  ? `${viewYear}`
-                  : `${yearPageStart} – ${yearPageStart + 11}`}
-            </button>
+              <motion.button
+                type="button"
+                {...studioTapProps(prefersReducedMotion)}
+                onClick={() =>
+                  setViewMode((prev) =>
+                    prev === 'days'
+                      ? 'months'
+                      : prev === 'months'
+                        ? 'years'
+                        : 'days'
+                  )
+                }
+                className="rounded-lg px-3 py-1 font-display text-[15px] font-bold tracking-tight text-slate-900 transition-colors hover:bg-white dark:text-white dark:hover:bg-white/10 cursor-pointer"
+              >
+                {viewMode === 'days'
+                  ? `${MONTH_NAMES[viewMonth]} ${viewYear}`
+                  : viewMode === 'months'
+                    ? `${viewYear}`
+                    : `${yearPageStart} – ${yearPageStart + 11}`}
+              </motion.button>
 
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next"
-              className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          {viewMode === 'days' && (
-            <table className="mt-2.5 w-full border-collapse text-center text-[13px] tabular-nums">
-              <thead>
-                <tr className="bg-slate-50/95 text-[12px] font-semibold text-slate-800 dark:bg-white/[0.04] dark:text-slate-200">
-                  <th className="w-8 rounded-tl-md py-2 font-semibold">#</th>
-                  {WEEKDAYS.map((wd, idx) => (
-                    <th
-                      key={wd}
-                      className={`py-2 font-semibold ${
-                        idx === WEEKDAYS.length - 1 ? 'rounded-tr-md' : ''
-                      }`}
-                    >
-                      {wd}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {calendarWeeks.map((row) => (
-                  <tr key={row.weekNo}>
-                    <td className="bg-slate-50/80 py-1.5 text-[12px] font-bold text-slate-700 dark:bg-white/[0.03] dark:text-slate-400">
-                      {row.weekNo}
-                    </td>
-                    {row.cells.map((day, idx) => {
-                      if (day === null) {
-                        return <td key={`empty-${row.weekNo}-${idx}`} className="py-1" />;
-                      }
-                      const selected = isSelected(day);
-                      const todayMark = isToday(day);
-                      return (
-                        <td key={day} className="p-0.5">
-                          <button
-                            type="button"
-                            onClick={() => handlePickDay(day)}
-                            className={`relative mx-auto flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-[13px] transition-colors cursor-pointer ${
-                              selected
-                                ? 'bg-[#0B4DA2] font-semibold text-white dark:bg-sky-400 dark:text-slate-950'
-                                : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
-                            }`}
-                          >
-                            <span>{day}</span>
-                            {todayMark && !selected && (
-                              <span
-                                aria-hidden="true"
-                                className="absolute bottom-1 left-1/2 h-[2px] w-3.5 -translate-x-1/2 rounded-full bg-rose-600 dark:bg-rose-400"
-                              />
-                            )}
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          {viewMode === 'months' && (
-            <div className="mt-3 grid grid-cols-3 gap-1.5">
-              {SHORT_MONTHS.map((mName, idx) => {
-                const active = idx === viewMonth;
-                return (
-                  <button
-                    key={mName}
-                    type="button"
-                    onClick={() => {
-                      setViewMonth(idx);
-                      setViewMode('days');
-                    }}
-                    className={`rounded-lg py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#0B4DA2] font-semibold text-white dark:bg-sky-400 dark:text-slate-950'
-                        : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    {mName}
-                  </button>
-                );
-              })}
+              <motion.button
+                type="button"
+                {...studioIconTapProps(prefersReducedMotion)}
+                onClick={handleNext}
+                aria-label="Next"
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </motion.button>
             </div>
-          )}
 
-          {viewMode === 'years' && (
-            <div className="mt-3 grid grid-cols-3 gap-1.5">
-              {Array.from({ length: 12 }, (_, idx) => yearPageStart + idx).map(
-                (yr) => {
-                  const active = yr === viewYear;
+            {viewMode === 'days' && (
+              <motion.div
+                key={`days-${viewYear}-${viewMonth}`}
+                {...fadeSwapMotionProps(prefersReducedMotion)}
+              >
+                <table className="mt-2.5 w-full border-collapse text-center text-[13px] tabular-nums">
+                  <thead>
+                    <tr className="bg-slate-50/95 text-[12px] font-semibold text-slate-800 dark:bg-white/[0.04] dark:text-slate-200">
+                      <th className="w-8 rounded-tl-md py-2 font-semibold">#</th>
+                      {WEEKDAYS.map((wd, idx) => (
+                        <th
+                          key={wd}
+                          className={`py-2 font-semibold ${
+                            idx === WEEKDAYS.length - 1 ? 'rounded-tr-md' : ''
+                          }`}
+                        >
+                          {wd}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {calendarWeeks.map((row) => (
+                      <tr key={row.weekNo}>
+                        <td className="bg-slate-50/80 py-1.5 text-[12px] font-bold text-slate-700 dark:bg-white/[0.03] dark:text-slate-400">
+                          {row.weekNo}
+                        </td>
+                        {row.cells.map((day, idx) => {
+                          if (day === null) {
+                            return <td key={`empty-${row.weekNo}-${idx}`} className="py-1" />;
+                          }
+                          const selected = isSelected(day);
+                          const todayMark = isToday(day);
+                          return (
+                            <td key={day} className="p-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handlePickDay(day)}
+                                className={`relative mx-auto flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-[13px] transition-[background-color,color,transform] duration-100 active:scale-95 cursor-pointer ${
+                                  selected
+                                    ? 'bg-[#0B4DA2] font-semibold text-white dark:bg-sky-400 dark:text-slate-950'
+                                    : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
+                                }`}
+                              >
+                                <span>{day}</span>
+                                {todayMark && !selected && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute bottom-1 left-1/2 h-[2px] w-3.5 -translate-x-1/2 rounded-full bg-rose-600 dark:bg-rose-400"
+                                  />
+                                )}
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </motion.div>
+            )}
+
+            {viewMode === 'months' && (
+              <motion.div
+                key={`months-${viewYear}`}
+                {...fadeSwapMotionProps(prefersReducedMotion)}
+                className="mt-3 grid grid-cols-3 gap-1.5"
+              >
+                {SHORT_MONTHS.map((mName, idx) => {
+                  const active = idx === viewMonth;
                   return (
                     <button
-                      key={yr}
+                      key={mName}
                       type="button"
                       onClick={() => {
-                        setViewYear(yr);
-                        setViewMode('months');
+                        setViewMonth(idx);
+                        setViewMode('days');
                       }}
-                      className={`tabular-nums rounded-lg py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                      className={`rounded-lg py-2.5 text-sm font-medium transition-[background-color,color,transform] duration-100 active:scale-95 cursor-pointer ${
                         active
                           ? 'bg-[#0B4DA2] font-semibold text-white dark:bg-sky-400 dark:text-slate-950'
                           : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
                       }`}
                     >
-                      {yr}
+                      {mName}
                     </button>
                   );
-                }
-              )}
-            </div>
-          )}
-          <span aria-hidden="true" className="studio-rim-bottom rounded-b-2xl" />
-        </div>
-      )}
+                })}
+              </motion.div>
+            )}
+
+            {viewMode === 'years' && (
+              <motion.div
+                key={`years-${yearPageStart}`}
+                {...fadeSwapMotionProps(prefersReducedMotion)}
+                className="mt-3 grid grid-cols-3 gap-1.5"
+              >
+                {Array.from({ length: 12 }, (_, idx) => yearPageStart + idx).map(
+                  (yr) => {
+                    const active = yr === viewYear;
+                    return (
+                      <button
+                        key={yr}
+                        type="button"
+                        onClick={() => {
+                          setViewYear(yr);
+                          setViewMode('months');
+                        }}
+                        className={`tabular-nums rounded-lg py-2.5 text-sm font-medium transition-[background-color,color,transform] duration-100 active:scale-95 cursor-pointer ${
+                          active
+                            ? 'bg-[#0B4DA2] font-semibold text-white dark:bg-sky-400 dark:text-slate-950'
+                            : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
+                        }`}
+                      >
+                        {yr}
+                      </button>
+                    );
+                  }
+                )}
+              </motion.div>
+            )}
+            <span aria-hidden="true" className="studio-rim-bottom rounded-b-2xl" />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowLeft,
   Check,
@@ -23,6 +29,9 @@ import {
   backdropMotionProps,
   drawerMotionProps,
   modalPanelMotionProps,
+  studioButtonMotionProps,
+  studioIconTapProps,
+  studioTapProps,
   tabIndicatorTransition,
 } from '../utils/motion';
 
@@ -74,6 +83,16 @@ export function ShopPage({
   initialSearch = '',
 }: ShopPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end end'],
+  });
+  const beamDriftY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [0, 48]
+  );
   const [onlyFeatured, setOnlyFeatured] = useState(false);
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(SHOP_PRICE_MAX);
@@ -190,52 +209,75 @@ export function ShopPage({
           />
         </button>
 
-        {openSections.categories && (
-          <div className="mt-3 space-y-0.5">
-            {SHOP_CATEGORIES.map((category) => {
-              const isActive = selectedCategory === category;
-              const count = categoryCounts[category] || 0;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => {
-                    onSelectCategory(category);
-                    setMobileFiltersOpen(false);
-                  }}
-                  className={`relative flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[14px] transition-colors duration-150 cursor-pointer ${
-                    isActive
-                      ? 'font-semibold text-[#0B4DA2] dark:text-sky-300'
-                      : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.04] dark:hover:text-slate-100'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId={
-                        prefersReducedMotion
-                          ? undefined
-                          : `shop-active-category-${scope}`
-                      }
-                      transition={tabIndicatorTransition(prefersReducedMotion)}
-                      className="absolute inset-0 rounded-xl border border-[#0B4DA2]/20 bg-[#EDF5FF] dark:border-sky-400/30 dark:bg-sky-400/12"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="relative z-10 truncate">{category}</span>
-                  <span
-                    className={`tabular-nums relative z-10 text-xs ${
-                      isActive
-                        ? 'text-[#0B4DA2] dark:text-sky-300'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {openSections.categories && (
+            <motion.div
+              key={`shop-cat-${scope}`}
+              initial={
+                prefersReducedMotion ? false : { height: 0, opacity: 0 }
+              }
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0 }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.22,
+                ease: STUDIO_EASE,
+              }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 space-y-0.5">
+                {SHOP_CATEGORIES.map((category) => {
+                  const isActive = selectedCategory === category;
+                  const count = categoryCounts[category] || 0;
+                  return (
+                    <motion.button
+                      key={category}
+                      type="button"
+                      {...studioTapProps(prefersReducedMotion)}
+                      onClick={() => {
+                        onSelectCategory(category);
+                        setMobileFiltersOpen(false);
+                      }}
+                      className={`relative flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[14px] transition-colors duration-150 cursor-pointer ${
+                        isActive
+                          ? 'font-semibold text-[#0B4DA2] dark:text-sky-300'
+                          : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.04] dark:hover:text-slate-100'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId={
+                            prefersReducedMotion
+                              ? undefined
+                              : `shop-active-category-${scope}`
+                          }
+                          transition={tabIndicatorTransition(
+                            prefersReducedMotion
+                          )}
+                          className="absolute inset-0 rounded-xl border border-[#0B4DA2]/20 bg-[#EDF5FF] dark:border-sky-400/30 dark:bg-sky-400/12"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10 truncate">{category}</span>
+                      <span
+                        className={`tabular-nums relative z-10 text-xs ${
+                          isActive
+                            ? 'text-[#0B4DA2] dark:text-sky-300'
+                            : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {/* Tags Section */}
@@ -254,37 +296,58 @@ export function ShopPage({
           />
         </button>
 
-        {openSections.tags && (
-          <div className="mt-3">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={onlyFeatured}
-              onClick={() => setOnlyFeatured((prev) => !prev)}
-              className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[14px] transition-colors duration-150 cursor-pointer ${
-                onlyFeatured
-                  ? 'border border-[#0B4DA2]/25 bg-[#EDF5FF] text-[#0B4DA2] dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300'
-                  : 'border border-transparent text-slate-700 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-white/[0.04]'
-              }`}
+        <AnimatePresence initial={false}>
+          {openSections.tags && (
+            <motion.div
+              key={`shop-tags-${scope}`}
+              initial={
+                prefersReducedMotion ? false : { height: 0, opacity: 0 }
+              }
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0 }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.2,
+                ease: STUDIO_EASE,
+              }}
+              className="overflow-hidden"
             >
-              <span className="flex items-center gap-3">
-                <span
-                  className={`flex h-4.5 w-4.5 items-center justify-center rounded-md border transition-colors ${
+              <div className="mt-3">
+                <motion.button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={onlyFeatured}
+                  {...studioTapProps(prefersReducedMotion)}
+                  onClick={() => setOnlyFeatured((prev) => !prev)}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[14px] transition-colors duration-150 cursor-pointer ${
                     onlyFeatured
-                      ? 'border-[#0B4DA2] bg-[#0B4DA2] text-white dark:border-sky-400 dark:bg-sky-400 dark:text-slate-950'
-                      : 'border-slate-300 bg-white dark:border-white/25 dark:bg-white/[0.04]'
+                      ? 'border border-[#0B4DA2]/25 bg-[#EDF5FF] text-[#0B4DA2] dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300'
+                      : 'border border-transparent text-slate-700 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-white/[0.04]'
                   }`}
                 >
-                  {onlyFeatured && <Check className="h-3 w-3 stroke-[3]" />}
-                </span>
-                <span className="font-medium">Featured</span>
-              </span>
-              <span className="tabular-nums text-xs text-slate-400 dark:text-slate-500">
-                {featuredCount}
-              </span>
-            </button>
-          </div>
-        )}
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={`flex h-4.5 w-4.5 items-center justify-center rounded-md border transition-colors ${
+                        onlyFeatured
+                          ? 'border-[#0B4DA2] bg-[#0B4DA2] text-white dark:border-sky-400 dark:bg-sky-400 dark:text-slate-950'
+                          : 'border-slate-300 bg-white dark:border-white/25 dark:bg-white/[0.04]'
+                      }`}
+                    >
+                      {onlyFeatured && <Check className="h-3 w-3 stroke-[3]" />}
+                    </span>
+                    <span className="font-medium">Featured</span>
+                  </span>
+                  <span className="tabular-nums text-xs text-slate-400 dark:text-slate-500">
+                    {featuredCount}
+                  </span>
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {/* Price Range Section */}
@@ -303,107 +366,137 @@ export function ShopPage({
           />
         </button>
 
-        {openSections.price && (
-          <div className="mt-4">
-            <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-300">
-              <span className="tabular-nums">{formatPhp(minPrice)}</span>
-              <span className="tabular-nums">{formatPhp(maxPrice)}</span>
-            </div>
+        <AnimatePresence initial={false}>
+          {openSections.price && (
+            <motion.div
+              key={`shop-price-${scope}`}
+              initial={
+                prefersReducedMotion ? false : { height: 0, opacity: 0 }
+              }
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0 }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.22,
+                ease: STUDIO_EASE,
+              }}
+              className="overflow-hidden"
+            >
+              <div className="mt-4">
+                <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-300">
+                  <span className="tabular-nums">{formatPhp(minPrice)}</span>
+                  <span className="tabular-nums">{formatPhp(maxPrice)}</span>
+                </div>
 
-            {/* Dual-Handle Precision Range Slider */}
-            <div className="relative mt-4 flex h-6 items-center">
-              <div className="h-1 w-full rounded-full bg-slate-200 dark:bg-white/12" />
-              <div
-                className="absolute h-1 rounded-full bg-gradient-to-r from-[#0B4DA2] to-sky-400 dark:from-sky-400 dark:to-cyan-300"
-                style={{
-                  left: `${minPercent}%`,
-                  width: `${Math.max(0, maxPercent - minPercent)}%`,
-                }}
-              />
+                {/* Dual-Handle Precision Range Slider */}
+                <div className="relative mt-4 flex h-6 items-center">
+                  <div className="h-1 w-full rounded-full bg-slate-200 dark:bg-white/12" />
+                  <div
+                    className="absolute h-1 rounded-full bg-gradient-to-r from-[#0B4DA2] to-sky-400 dark:from-sky-400 dark:to-cyan-300"
+                    style={{
+                      left: `${minPercent}%`,
+                      width: `${Math.max(0, maxPercent - minPercent)}%`,
+                    }}
+                  />
 
-              {/* Visual Thumb Circles */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -ml-2.5 h-5 w-5 rounded-full border-2 border-[#0B4DA2] bg-white shadow-sm dark:border-sky-400 dark:bg-[#0B1220]"
-                style={{ left: `${minPercent}%` }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -ml-2.5 h-5 w-5 rounded-full border-2 border-[#0B4DA2] bg-white shadow-[0_0_0_4px_rgba(11,77,162,0.12)] dark:border-sky-400 dark:bg-[#0B1220] dark:shadow-[0_0_0_4px_rgba(56,189,248,0.16)]"
-                style={{ left: `${maxPercent}%` }}
-              />
+                  {/* Visual Thumb Circles */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -ml-2.5 h-5 w-5 rounded-full border-2 border-[#0B4DA2] bg-white shadow-sm dark:border-sky-400 dark:bg-[#0B1220]"
+                    style={{ left: `${minPercent}%` }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -ml-2.5 h-5 w-5 rounded-full border-2 border-[#0B4DA2] bg-white shadow-[0_0_0_4px_rgba(11,77,162,0.12)] dark:border-sky-400 dark:bg-[#0B1220] dark:shadow-[0_0_0_4px_rgba(56,189,248,0.16)]"
+                    style={{ left: `${maxPercent}%` }}
+                  />
 
-              <input
-                type="range"
-                aria-label="Minimum price in PHP"
-                min={0}
-                max={SHOP_PRICE_MAX}
-                step={500}
-                value={minPrice}
-                onChange={(e) => {
-                  const val = Math.min(Number(e.target.value), maxPrice - 500);
-                  setMinPrice(Math.max(0, val));
-                }}
-                className="pointer-events-none absolute inset-0 z-20 h-full w-full appearance-none bg-transparent opacity-0 cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none"
-              />
-              <input
-                type="range"
-                aria-label="Maximum price in PHP"
-                min={0}
-                max={SHOP_PRICE_MAX}
-                step={500}
-                value={maxPrice}
-                onChange={(e) => {
-                  const val = Math.max(Number(e.target.value), minPrice + 500);
-                  setMaxPrice(Math.min(SHOP_PRICE_MAX, val));
-                }}
-                className="pointer-events-none absolute inset-0 z-30 h-full w-full appearance-none bg-transparent opacity-0 cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none"
-              />
-            </div>
+                  <input
+                    type="range"
+                    aria-label="Minimum price in PHP"
+                    min={0}
+                    max={SHOP_PRICE_MAX}
+                    step={500}
+                    value={minPrice}
+                    onChange={(e) => {
+                      const val = Math.min(
+                        Number(e.target.value),
+                        maxPrice - 500
+                      );
+                      setMinPrice(Math.max(0, val));
+                    }}
+                    className="pointer-events-none absolute inset-0 z-20 h-full w-full appearance-none bg-transparent opacity-0 cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none"
+                  />
+                  <input
+                    type="range"
+                    aria-label="Maximum price in PHP"
+                    min={0}
+                    max={SHOP_PRICE_MAX}
+                    step={500}
+                    value={maxPrice}
+                    onChange={(e) => {
+                      const val = Math.max(
+                        Number(e.target.value),
+                        minPrice + 500
+                      );
+                      setMaxPrice(Math.min(SHOP_PRICE_MAX, val));
+                    }}
+                    className="pointer-events-none absolute inset-0 z-30 h-full w-full appearance-none bg-transparent opacity-0 cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none"
+                  />
+                </div>
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="mt-5 w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer"
-              >
-                Reset all filters
-              </button>
-            )}
-          </div>
-        )}
+                {hasActiveFilters && (
+                  <motion.button
+                    type="button"
+                    {...studioTapProps(prefersReducedMotion)}
+                    onClick={resetFilters}
+                    className="mt-5 w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer"
+                  >
+                    Reset all filters
+                  </motion.button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </div>
   );
 
   return (
     <section
+      ref={sectionRef}
       id="shop-catalog"
       className="relative min-h-[calc(100dvh-76px)] overflow-x-clip bg-gradient-to-b from-[#EAF3FF] via-[#F7FAFF] to-[#FFFFFF] pb-20 pt-6 text-slate-900 dark:from-[#04060B] dark:via-[#070B14] dark:to-[#04060B] dark:text-slate-100 sm:pt-8"
     >
       {/* Higgsfield-Inspired Studio Light Beams & Architectural Grid */}
-      <div
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        style={{ y: beamDriftY }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden will-change-transform"
       >
         <div className="grid-tex absolute inset-0 opacity-55 dark:opacity-85" />
-        <div className="absolute -left-24 -top-28 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-sky-300/25 via-sky-100/10 to-transparent blur-2xl dark:from-sky-400/16 dark:via-sky-500/4" />
-        <div className="absolute left-1/3 -top-32 h-[560px] w-72 -rotate-18 bg-gradient-to-b from-sky-200/25 via-transparent to-transparent blur-3xl dark:from-white/[0.06] dark:via-sky-400/[0.03]" />
-        <div className="absolute -right-12 -top-24 h-[540px] w-80 -rotate-18 bg-gradient-to-b from-cyan-200/25 via-transparent to-transparent blur-2xl dark:from-cyan-400/14" />
+        <div className="studio-beam-sky absolute -left-24 -top-28 h-[560px] w-96 -rotate-18" />
+        <div className="studio-beam-soft absolute left-1/3 -top-32 h-[580px] w-88 -rotate-18" />
+        <div className="studio-beam-cyan absolute -right-12 -top-24 h-[560px] w-96 -rotate-18" />
         <div className="aurora-mid opacity-85" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Studio Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-          <button
+          <motion.button
             type="button"
+            {...studioTapProps(prefersReducedMotion)}
             onClick={onBackHome}
             className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#0B4DA2] transition-colors hover:text-[#083B7E] dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
-          </button>
+          </motion.button>
 
           <p className="tabular-nums text-[12px] font-medium text-slate-500 dark:text-slate-400">
             Waters Studio Catalog &middot; Direct Cash &amp; Installment
@@ -411,15 +504,26 @@ export function ShopPage({
         </div>
 
         {/* Top Storefront Editorial Header */}
-        <div className="border-b border-slate-200/80 pb-6 pt-6 dark:border-white/[0.09] sm:pb-8">
+        <motion.div
+          initial={
+            prefersReducedMotion ? false : { opacity: 0, y: 8 }
+          }
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: prefersReducedMotion ? 0 : 0.18,
+            ease: STUDIO_EASE,
+          }}
+          className="border-b border-slate-200/80 pb-6 pt-6 dark:border-white/[0.09] sm:pb-8"
+        >
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <button
+            <motion.button
               type="button"
+              {...studioTapProps(prefersReducedMotion)}
               onClick={onBackHome}
               className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-slate-600 transition-colors hover:text-[#0B4DA2] dark:text-slate-300 dark:hover:text-sky-300 cursor-pointer"
             >
               <span>Home</span>
-            </button>
+            </motion.button>
             <span aria-hidden="true">/</span>
             <span className="text-slate-900 dark:text-white">Shop</span>
             {selectedCategory !== 'All Products' && (
@@ -469,24 +573,25 @@ export function ShopPage({
                 <option value="price-desc">Price: High to Low</option>
               </select>
 
-              <button
+              <motion.button
                 type="button"
+                {...studioTapProps(prefersReducedMotion)}
                 onClick={() => setMobileFiltersOpen(true)}
                 className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 text-xs font-semibold text-slate-700 dark:border-white/12 dark:bg-[#0D131F]/90 dark:text-slate-200 lg:hidden cursor-pointer"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span>Filters</span>
-              </button>
+              </motion.button>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Two-Column Storefront Layout */}
         <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10">
           {/* Desktop Glass Studio Sidebar */}
           <aside
             aria-label="Shop product filters"
-            className="relative hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-[0_18px_48px_-28px_rgba(15,35,85,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_24px_56px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl lg:sticky lg:top-24 lg:block"
+            className="relative hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-[0_18px_48px_-28px_rgba(15,35,85,0.16)] dark:border-white/12 dark:bg-[#0B101A]/95 dark:shadow-[0_24px_56px_-24px_rgba(0,0,0,0.85)] sm:rounded-3xl lg:sticky lg:top-24 lg:block"
           >
             <span aria-hidden="true" className="studio-rim-top" />
             {renderSidebarContent('desktop')}
@@ -507,7 +612,7 @@ export function ShopPage({
             </div>
 
             {filteredProducts.length === 0 ? (
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200/85 bg-white/90 px-6 py-16 text-center backdrop-blur-xl dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/85 bg-white/95 px-6 py-16 text-center dark:border-white/12 dark:bg-[#0B101A]/95 sm:rounded-3xl">
                 <span aria-hidden="true" className="studio-rim-top" />
                 <Droplets className="mx-auto h-9 w-9 text-[#0B4DA2] dark:text-sky-400" />
                 <h2 className="mt-4 font-display text-lg font-bold text-slate-950 dark:text-white">
@@ -516,13 +621,14 @@ export function ShopPage({
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">
                   Try widening your price range or clearing active filters to explore the full lineup.
                 </p>
-                <button
+                <motion.button
                   type="button"
+                  {...studioButtonMotionProps(prefersReducedMotion)}
                   onClick={resetFilters}
-                  className="mt-5 inline-flex h-10 items-center rounded-xl bg-[#0B4DA2] px-5 text-xs font-semibold text-white transition hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                  className="studio-btn-glint mt-5 inline-flex h-10 items-center rounded-xl bg-[#0B4DA2] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#093E85] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
                 >
                   Reset Filters
-                </button>
+                </motion.button>
                 <span aria-hidden="true" className="studio-rim-bottom" />
               </div>
             ) : (
@@ -533,11 +639,23 @@ export function ShopPage({
                     <motion.article
                       key={item.id}
                       layout={prefersReducedMotion ? false : 'position'}
+                      initial={
+                        prefersReducedMotion ? false : { opacity: 0, y: 10 }
+                      }
+                      animate={{ opacity: 1, y: 0 }}
+                      whileHover={
+                        prefersReducedMotion
+                          ? undefined
+                          : {
+                              y: -3,
+                              transition: { duration: 0.2, ease: STUDIO_EASE },
+                            }
+                      }
                       transition={{
                         duration: prefersReducedMotion ? 0 : 0.22,
                         ease: STUDIO_EASE,
                       }}
-                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white/95 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B4DA2]/35 hover:shadow-[0_22px_48px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A]/95 dark:hover:border-sky-400/35 dark:hover:shadow-[0_24px_52px_-24px_rgba(56,189,248,0.22)] sm:rounded-3xl"
+                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white/95 transition-[border-color,box-shadow] duration-200 hover:border-[#0B4DA2]/35 hover:shadow-[0_22px_48px_-24px_rgba(11,77,162,0.22)] dark:border-white/12 dark:bg-[#0B101A]/95 dark:hover:border-sky-400/35 dark:hover:shadow-[0_24px_52px_-24px_rgba(56,189,248,0.22)] sm:rounded-3xl"
                     >
                       <span aria-hidden="true" className="studio-rim-top" />
                       {/* Uniform 4:3 Studio Frame */}
@@ -567,6 +685,8 @@ export function ShopPage({
                             <img
                               src={item.image}
                               alt={item.title}
+                              loading="lazy"
+                              decoding="async"
                               referrerPolicy="no-referrer"
                               onError={() =>
                                 setFailedImages((prev) => ({
@@ -581,6 +701,8 @@ export function ShopPage({
                           <img
                             src={item.image}
                             alt={item.title}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             onError={() =>
                               setFailedImages((prev) => ({
@@ -622,21 +744,23 @@ export function ShopPage({
                           </div>
 
                           <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-                            <button
+                            <motion.button
                               type="button"
+                              {...studioButtonMotionProps(prefersReducedMotion)}
                               onClick={() => onAddToCart(item)}
-                              className="inline-flex h-11 sm:h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0B4DA2] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
+                              className="studio-btn-glint inline-flex h-11 sm:h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0B4DA2] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <ShoppingBag className="h-3.5 w-3.5" />
                               <span>Add to Cart</span>
-                            </button>
-                            <button
+                            </motion.button>
+                            <motion.button
                               type="button"
+                              {...studioTapProps(prefersReducedMotion)}
                               onClick={() => setQuickViewItem(item)}
                               className="inline-flex h-11 sm:h-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                             >
                               Details
-                            </button>
+                            </motion.button>
                           </div>
                         </div>
                       </div>
@@ -666,23 +790,24 @@ export function ShopPage({
           >
             <motion.div
               {...drawerMotionProps(prefersReducedMotion, 'left')}
-              className="relative flex h-dvh w-full max-w-xs flex-col overflow-hidden border-r border-slate-200/90 bg-white/97 p-5 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-[#0B101A]/97"
+              className="relative flex h-dvh w-full max-w-xs flex-col overflow-hidden border-r border-slate-200/90 bg-white/98 p-5 shadow-2xl backdrop-blur-md dark:border-white/12 dark:bg-[#0B101A]/98"
             >
               <span aria-hidden="true" className="studio-rim-top" />
               <div className="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-white/10">
                 <h2 className="text-base font-bold text-slate-950 dark:text-white">
                   Filter Products
                 </h2>
-                <button
+                <motion.button
                   type="button"
+                  {...studioIconTapProps(prefersReducedMotion)}
                   onClick={() => setMobileFiltersOpen(false)}
                   aria-label="Close filters"
-                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10 cursor-pointer"
+                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-4.5 w-4.5" />
-                </button>
+                </motion.button>
               </div>
-              <div className="mt-5 flex-1 overflow-y-auto pr-1">
+              <div data-lenis-prevent className="mt-5 flex-1 overflow-y-auto pr-1">
                 {renderSidebarContent('mobile')}
               </div>
             </motion.div>
@@ -705,18 +830,20 @@ export function ShopPage({
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm dark:bg-black/80"
           >
             <motion.div
+              data-lenis-prevent
               {...modalPanelMotionProps(prefersReducedMotion)}
-              className="relative grid max-h-[90dvh] w-full max-w-3xl grid-cols-1 overflow-y-auto rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white/97 shadow-2xl backdrop-blur-2xl dark:border-white/14 dark:bg-[#0B101A]/97 md:grid-cols-2 md:overflow-hidden"
+              className="relative grid max-h-[90dvh] w-full max-w-3xl grid-cols-1 overflow-y-auto rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white/98 shadow-2xl backdrop-blur-md dark:border-white/14 dark:bg-[#0B101A]/98 md:grid-cols-2 md:overflow-hidden"
             >
               <span aria-hidden="true" className="studio-rim-top" />
-              <button
+              <motion.button
                 type="button"
+                {...studioIconTapProps(prefersReducedMotion)}
                 onClick={() => setQuickViewItem(null)}
                 aria-label="Close product details"
-                className="absolute right-3 top-3 z-10 grid min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-slate-200/90 bg-white/90 text-slate-600 transition hover:text-slate-950 dark:border-white/15 dark:bg-[#0D131F]/90 dark:text-slate-300 dark:hover:text-white cursor-pointer sm:right-4 sm:top-4"
+                className="absolute right-3 top-3 z-10 grid min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-slate-200/90 bg-white/90 text-slate-600 transition-colors hover:text-slate-950 dark:border-white/15 dark:bg-[#0D131F]/90 dark:text-slate-300 dark:hover:text-white cursor-pointer sm:right-4 sm:top-4"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </motion.button>
 
               <div className="flex shrink-0 aspect-[4/3] items-center justify-center bg-[#EEF5FF] dark:bg-[#0F1727] md:aspect-auto md:h-full">
                 {quickViewItem.imageFit === 'contain' ? (
@@ -724,6 +851,7 @@ export function ShopPage({
                     <img
                       src={quickViewItem.image}
                       alt={quickViewItem.title}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="cf-product-img max-h-56 sm:max-h-72 w-auto object-contain"
                     />
@@ -732,6 +860,7 @@ export function ShopPage({
                   <img
                     src={quickViewItem.image}
                     alt={quickViewItem.title}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
                   />
@@ -795,28 +924,30 @@ export function ShopPage({
                   </div>
 
                   <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                    <button
+                    <motion.button
                       type="button"
+                      {...studioButtonMotionProps(prefersReducedMotion)}
                       onClick={() => {
                         onAddToCart(quickViewItem);
                         setQuickViewItem(null);
                       }}
-                      className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer"
+                      className="studio-btn-glint inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0B4DA2] px-5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-[#083B7E] dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <ShoppingBag className="h-4 w-4" />
                       <span>Add to Cart</span>
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
                       type="button"
+                      {...studioTapProps(prefersReducedMotion)}
                       onClick={() => {
                         const targetId = quickViewItem.id;
                         setQuickViewItem(null);
                         onApplyInstallment(targetId);
                       }}
-                      className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 transition hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/15 dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0B4DA2]/40 hover:text-[#0B4DA2] dark:border-white/15 dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Apply Installment
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
               </div>
