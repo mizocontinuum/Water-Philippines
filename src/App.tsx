@@ -26,6 +26,7 @@ import { MemberRegistrationPage } from './components/MemberRegistrationPage';
 import { Navbar } from './components/Navbar';
 import { OverviewHeroSection } from './components/OverviewHeroSection';
 import { ShopPage } from './components/ShopPage';
+import { storefrontGateway } from './services/storefrontGateway';
 import { StudioFooter } from './components/StudioFooter';
 import { SuccessStoriesPage } from './components/SuccessStoriesPage';
 import { EarningOpportunityPage } from './components/EarningOpportunityPage';
@@ -276,7 +277,7 @@ export default function App() {
     );
   };
 
-  const handlePlaceOrder = (e: FormEvent) => {
+  const handlePlaceOrder = async (e: FormEvent) => {
     e.preventDefault();
     if (!customerName.trim()) {
       setCheckoutError('Please enter your full name.');
@@ -290,16 +291,42 @@ export default function App() {
       setCheckoutError('Please enter your delivery address.');
       return;
     }
+    if (cart.length === 0) {
+      setCheckoutError('Your cart is empty. Add a product before checking out.');
+      return;
+    }
+
     setCheckoutError('');
-    setConfirmedOrder({
-      orderNo: `WPH-2026-${Math.floor(1000 + Math.random() * 8999)}`,
-      total: subtotal,
-      method: paymentMethod,
-      recipient: customerName.trim(),
-      address: customerAddress.trim(),
-    });
-    setCart([]);
-    setCheckoutStep('confirmed');
+    try {
+      const order = await storefrontGateway.createOrder({
+        lines: cart.map(({ product, quantity }) => ({
+          productId: product.id,
+          title: product.title,
+          unitPricePhp: product.pricePhp,
+          quantity,
+        })),
+        recipient: customerName.trim(),
+        phone: customerPhone.trim(),
+        address: customerAddress.trim(),
+        paymentMethod,
+      });
+
+      setConfirmedOrder({
+        orderNo: order.orderNo,
+        total: order.totalPhp,
+        method: paymentMethod,
+        recipient: customerName.trim(),
+        address: customerAddress.trim(),
+      });
+      setCart([]);
+      setCheckoutStep('confirmed');
+    } catch (error) {
+      setCheckoutError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to create the demo order. Please try again.'
+      );
+    }
   };
 
   const handleAccountSubmit = (e: FormEvent) => {
@@ -849,17 +876,16 @@ export default function App() {
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
                   <p className="mt-4 text-xs font-semibold tracking-wide text-emerald-700 dark:text-emerald-400">
-                    Order #{confirmedOrder.orderNo} Confirmed — Preparing Shipment
+                    Demo Order #{confirmedOrder.orderNo} Created
                   </p>
                   <h3 className="mt-1.5 text-xl font-bold text-slate-950 dark:text-white">
                     Thank you, {confirmedOrder.recipient}
                   </h3>
+                  <p className="mt-2 max-w-sm text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+                    Demo preview only — this is not a real Odoo sales order, payment, or shipment.
+                  </p>
                   <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                    Our Waters Philippines delivery team will reach out shortly to confirm dispatch to{' '}
-                    <span className="font-medium text-slate-950 dark:text-white">
-                      {confirmedOrder.address}
-                    </span>
-                    .
+                    Delivery address: <span className="font-medium text-slate-950 dark:text-white">{confirmedOrder.address}</span>
                   </p>
                   <div className="mt-6 w-full divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-left text-sm dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
                     <div className="flex items-center justify-between py-3">
