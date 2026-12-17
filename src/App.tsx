@@ -32,6 +32,7 @@ import { EarningOpportunityPage } from './components/EarningOpportunityPage';
 import { WhyJoinWatersPage } from './components/WhyJoinWatersPage';
 import {
   SHOP_CATALOG,
+  SHOP_CATEGORIES,
   WATERS_PRODUCTS,
   isValidEmail,
   type ProductSlide,
@@ -59,6 +60,53 @@ interface CartEntry {
 }
 
 type PaymentMethod = 'cod' | 'installment';
+type AppPage =
+  | 'home'
+  | 'shop'
+  | 'credit'
+  | 'cash'
+  | 'registration'
+  | 'stories'
+  | 'earning'
+  | 'why-join'
+  | 'contact';
+
+const APP_PAGES: AppPage[] = [
+  'home',
+  'shop',
+  'credit',
+  'cash',
+  'registration',
+  'stories',
+  'earning',
+  'why-join',
+  'contact',
+];
+
+const getPageFromUrl = (): AppPage => {
+  if (typeof window === 'undefined') return 'home';
+  const requestedPage = new URLSearchParams(window.location.search).get('page');
+  return APP_PAGES.includes(requestedPage as AppPage)
+    ? (requestedPage as AppPage)
+    : 'home';
+};
+
+const getShopCategoryFromUrl = (): ShopCategory => {
+  if (typeof window === 'undefined') return 'All Products';
+  const requestedCategory = new URLSearchParams(window.location.search).get('category');
+  return SHOP_CATEGORIES.includes(requestedCategory as ShopCategory)
+    ? (requestedCategory as ShopCategory)
+    : 'All Products';
+};
+
+const getCreditProductFromUrl = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  const requestedProduct = new URLSearchParams(window.location.search).get('product');
+  return requestedProduct &&
+    WATERS_PRODUCTS.some((product) => product.id === requestedProduct)
+    ? requestedProduct
+    : null;
+};
 
 export default function App() {
   const prefersReducedMotion = useReducedMotion();
@@ -90,19 +138,11 @@ export default function App() {
   const [accountInputName, setAccountInputName] = useState('');
   const [accountInputEmail, setAccountInputEmail] = useState('');
   const [accountError, setAccountError] = useState('');
-  const [activePage, setActivePage] = useState<
-    | 'home'
-    | 'shop'
-    | 'credit'
-    | 'cash'
-    | 'registration'
-    | 'stories'
-    | 'earning'
-    | 'why-join'
-    | 'contact'
-  >('home');
-  const [shopCategory, setShopCategory] = useState<ShopCategory>('All Products');
-  const [creditPreselectProductId, setCreditPreselectProductId] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState<AppPage>(getPageFromUrl);
+  const [shopCategory, setShopCategory] = useState<ShopCategory>(getShopCategoryFromUrl);
+  const [creditPreselectProductId, setCreditPreselectProductId] = useState<string | null>(
+    getCreditProductFromUrl
+  );
   const [packageFocusTick, setPackageFocusTick] = useState(0);
   const [packageFilterRequest, setPackageFilterRequest] =
     useState<PackageFilterMode>('all');
@@ -290,52 +330,54 @@ export default function App() {
     });
   };
 
-  const navigateToShop = (category: ShopCategory = 'All Products') => {
+  const navigateToPage = (page: AppPage, options?: {
+    category?: ShopCategory;
+    productId?: string | null;
+  }) => {
     pendingHomeSectionRef.current = null;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', page);
+    url.searchParams.delete('category');
+    url.searchParams.delete('product');
+
+    if (page === 'shop') {
+      url.searchParams.set('category', options?.category ?? 'All Products');
+    }
+    if (page === 'credit' && options?.productId) {
+      url.searchParams.set('product', options.productId);
+    }
+
+    window.history.pushState({ watersPage: page }, '', url);
+    setActivePage(page);
+  };
+
+  const navigateToShop = (category: ShopCategory = 'All Products') => {
     setShopCategory(category);
-    setActivePage('shop');
+    navigateToPage('shop', { category });
   };
 
   const navigateToCredit = (productId?: string) => {
-    pendingHomeSectionRef.current = null;
     setCreditPreselectProductId(productId ?? null);
-    setActivePage('credit');
+    navigateToPage('credit', { productId });
   };
 
-  const navigateToCash = () => {
-    pendingHomeSectionRef.current = null;
-    setActivePage('cash');
-  };
+  const navigateToCash = () => {\n    navigateToPage('cash');\n  };
 
-  const navigateToRegistration = () => {
-    pendingHomeSectionRef.current = null;
-    setActivePage('registration');
-  };
+  const navigateToRegistration = () => {\n    navigateToPage('registration');\n  };
 
-  const navigateToStories = () => {
-    pendingHomeSectionRef.current = null;
-    setActivePage('stories');
-  };
+  const navigateToStories = () => {\n    navigateToPage('stories');\n  };
 
-  const navigateToEarning = () => {
-    pendingHomeSectionRef.current = null;
-    setActivePage('earning');
-  };
+  const navigateToEarning = () => {\n    navigateToPage('earning');\n  };
 
-  const navigateToWhyJoin = () => {
-    pendingHomeSectionRef.current = null;
-    setActivePage('why-join');
-  };
+  const navigateToWhyJoin = () => {\n    navigateToPage('why-join');\n  };
 
-  const navigateToContact = () => {
-    pendingHomeSectionRef.current = null;
-    setActivePage('contact');
-  };
+  const navigateToContact = () => {\n    navigateToPage('contact');\n  };
 
   const navigateToHomeSection = (sectionId: string) => {
     if (activePage !== 'home') {
       pendingHomeSectionRef.current = sectionId;
-      setActivePage('home');
+      navigateToPage('home');
       return;
     }
     if (sectionId === 'top') {
@@ -344,6 +386,18 @@ export default function App() {
       smoothScrollToSection(sectionId);
     }
   };
+
+  useEffect(() => {
+    const syncPageFromHistory = () => {
+      setActivePage(getPageFromUrl());
+      setShopCategory(getShopCategoryFromUrl());
+      setCreditPreselectProductId(getCreditProductFromUrl());
+      pendingHomeSectionRef.current = null;
+    };
+
+    window.addEventListener('popstate', syncPageFromHistory);
+    return () => window.removeEventListener('popstate', syncPageFromHistory);
+  }, []);
 
   useEffect(() => {
     const targetSection = pendingHomeSectionRef.current;
