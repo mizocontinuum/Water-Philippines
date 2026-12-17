@@ -1,0 +1,35 @@
+name: Frontend checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Use npm install for now because package.json and the committed
+      # package-lock.json currently describe different dependency sets.
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run TypeScript check
+        run: npm run lint
+
+      - name: Build production frontend
+        run: npm run build
